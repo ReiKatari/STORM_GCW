@@ -16,8 +16,15 @@ public:
 
     bool init(uint32_t hw_context_type, unsigned major, unsigned minor, bool depth, bool stencil);
     bool make_current();
-    void clear_current();
+    bool clear_current();
+    bool create_shared_context();
+    bool set_shared_context(void* shared_ctx);
+    bool make_shared_current();
+    void* raw_context() const;
+    void* raw_shared_context() const;
     bool ensure_fbo(uint32_t width, uint32_t height);
+    uint32_t fbo_width() const { return fbo_w_; }
+    uint32_t fbo_height() const { return fbo_h_; }
     uintptr_t fbo_id() const { return static_cast<uintptr_t>(fbo_); }
     void* get_proc_address(const char* sym) const;
     bool read_framebuffer_rgba(uint32_t width, uint32_t height, std::vector<uint32_t>& out_rgba, bool flip_y);

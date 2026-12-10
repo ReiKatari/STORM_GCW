@@ -89,7 +89,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GCW/1.0.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GCW/1.0.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -260,7 +260,7 @@ public sealed partial class GbcaRomLibrary
     {
         romBytes = [];
         innerEntryName = string.Empty;
-        const long maxRomBytes = 512L * 1024 * 1024;
+        const long maxRomBytes = 64L * 1024 * 1024;
 
         if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
 
@@ -306,18 +306,124 @@ public sealed partial class GbcaRomLibrary
         }
     }
 
+    public static bool TryInspectZipHead(string zipPath, out byte[] headBytes, out string innerEntryName, out long totalUncompSize)
+    {
+        headBytes = [];
+        innerEntryName = string.Empty;
+        totalUncompSize = 0;
+        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
+        try
+        {
+            using var archive = ZipFile.OpenRead(zipPath);
+            foreach (var entry in archive.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name) || entry.Length <= 0) continue;
+                string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
+                if (ext is ".iso" or ".gcm" or ".gcz" or ".rvz" or ".ciso" or ".wia" or ".wbfs" or ".wad" or ".dol" or ".elf" or ".chd")
+                {
+                    int toRead = (int)Math.Min(65536L, entry.Length);
+                    byte[] buf = new byte[toRead];
+                    int off = 0;
+                    using var stream = entry.Open();
+                    while (off < toRead)
+                    {
+                        int rd = stream.Read(buf, off, toRead - off);
+                        if (rd <= 0) break;
+                        off += rd;
+                    }
+                    if (off == 0) continue;
+                    headBytes = off == toRead ? buf : buf[..off];
+                    innerEntryName = Path.GetFileName(entry.Name);
+                    totalUncompSize = entry.Length;
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+        }
+        return false;
+    }
+
+    public static bool TryExtractArchiveToCacheFile(string archivePath, out string extractedPath, out string innerEntryName)
+    {
+        extractedPath = string.Empty;
+        innerEntryName = string.Empty;
+        if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath)) return false;
+        string cacheDir = Path.Combine(StormGcwPaths.CacheDirectory, "active_roms");
+        Directory.CreateDirectory(cacheDir);
+        string ext = Path.GetExtension(archivePath).ToLowerInvariant();
+
+        if (ext == ".zip")
+        {
+            try
+            {
+                using var archive = ZipFile.OpenRead(archivePath);
+                foreach (var entry in archive.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name) || entry.Length <= 0) continue;
+                    string iext = Path.GetExtension(entry.Name).ToLowerInvariant();
+                    if (iext is ".iso" or ".gcm" or ".gcz" or ".rvz" or ".ciso" or ".wia" or ".wbfs" or ".wad" or ".dol" or ".elf" or ".chd")
+                    {
+                        string safeName = StormGcwPaths.SanitizeFileKey(Path.GetFileName(entry.Name));
+                        string dst = Path.Combine(cacheDir, safeName);
+                        if (!File.Exists(dst) || new FileInfo(dst).Length != entry.Length)
+                        {
+                            using var src = entry.Open();
+                            using var outFs = File.Create(dst);
+                            src.CopyTo(outFs, 262144);
+                        }
+                        extractedPath = dst;
+                        innerEntryName = Path.GetFileName(entry.Name);
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            return false;
+        }
+
+        if (ext == ".7z")
+        {
+            if (TryExtractRomFrom7z(archivePath, out byte[] romBytes, out string inner))
+            {
+                string safeName = StormGcwPaths.SanitizeFileKey(inner);
+                string dst = Path.Combine(cacheDir, safeName);
+                File.WriteAllBytes(dst, romBytes);
+                extractedPath = dst;
+                innerEntryName = inner;
+                return true;
+            }
+        }
+        return false;
+    }
+
     public unsafe GbcaRomRecord? InspectRomFile(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return null;
 
-        bool isZip = string.Equals(Path.GetExtension(filePath), ".zip", StringComparison.OrdinalIgnoreCase) || string.Equals(Path.GetExtension(filePath), ".7z", StringComparison.OrdinalIgnoreCase);
+        bool isZip = string.Equals(Path.GetExtension(filePath), ".zip", StringComparison.OrdinalIgnoreCase);
+        bool is7z = string.Equals(Path.GetExtension(filePath), ".7z", StringComparison.OrdinalIgnoreCase);
         StormGcwRomInfo info = default;
         string raHashFromZip = string.Empty;
 
-        if (isZip)
+        if (isZip || is7z)
         {
-            bool extOk = Path.GetExtension(filePath).Equals(".7z", StringComparison.OrdinalIgnoreCase) ? TryExtractRomFrom7z(filePath, out byte[] romBytes, out string innerName) : TryExtractRomFromZip(filePath, out romBytes, out innerName);
-            if (!extOk) return null;
+            byte[] romBytes;
+            string innerName;
+            long uncompSize = 0;
+            if (is7z)
+            {
+                if (!TryExtractRomFrom7z(filePath, out romBytes, out innerName)) return null;
+                uncompSize = romBytes.LongLength;
+            }
+            else
+            {
+                if (!TryInspectZipHead(filePath, out romBytes, out innerName, out uncompSize)) return null;
+            }
 
             bool ok = false;
             if (NativeCoreBindings.IsAvailable)
@@ -326,7 +432,7 @@ public sealed partial class GbcaRomLibrary
                 {
                     int rc = NativeCoreBindings.storm_gcw_inspect_rom_buffer(p, (nuint)romBytes.Length, $"{filePath}/{innerName}", &info);
                     ok = rc == 0 && info.platform != (int)StormPlatform.None;
-                    if (ok)
+                    if (ok && romBytes.Length == uncompSize && uncompSize <= 64L * 1024 * 1024)
                     {
                         byte* hbuf = stackalloc byte[33];
                         if (NativeCoreBindings.storm_gcw_compute_ra_hash_buffer(p, (nuint)romBytes.Length, info.platform, hbuf) == 0)
@@ -341,6 +447,7 @@ public sealed partial class GbcaRomLibrary
             {
                 return null;
             }
+            if (uncompSize > 0) info.rom_size = (ulong)uncompSize;
         }
         else
         {
@@ -715,7 +822,9 @@ public sealed partial class GbcaRomLibrary
         {
             var systemsToTry = rom.Platform switch
             {
-                StormPlatform.Wii or StormPlatform.WiiBased => new[] { "wii", "gc" },
+                StormPlatform.Wii => new[] { "wii", "gc" },
+                StormPlatform.WiiBased => new[] { "wii", "mame", "gc" },
+                StormPlatform.Triforce => new[] { "mame", "gc" },
                 _ => new[] { "gc", "wii" },
             };
 
@@ -907,6 +1016,7 @@ public sealed partial class GbcaRomLibrary
     private static string RepoNameForKey(string sysKey) => sysKey switch
     {
         "wii" => "Nintendo_-_Wii",
+        "mame" => "MAME",
         _ => "Nintendo_-_GameCube",
     };
 
@@ -916,9 +1026,9 @@ public sealed partial class GbcaRomLibrary
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 
@@ -962,7 +1072,9 @@ public sealed partial class GbcaRomLibrary
     {
         var systemsToTry = platform switch
         {
-            StormPlatform.Wii or StormPlatform.WiiBased => new[] { "wii", "gc" },
+            StormPlatform.Wii => new[] { "wii", "gc" },
+            StormPlatform.WiiBased => new[] { "wii", "mame", "gc" },
+            StormPlatform.Triforce => new[] { "mame", "gc" },
             _ => new[] { "gc", "wii" },
         };
 
@@ -1136,6 +1248,7 @@ public sealed partial class GbcaRomLibrary
                 [
                     Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", $"{sysKey}.txt"),
                     Path.Combine(AppContext.BaseDirectory, "boxart_index", $"{sysKey}.txt"),
+                    $@"F:\STORM GCW\windows\assets\boxart_index\{sysKey}.txt",
                     Path.Combine(StormGcwPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt"),
                 ];
 

@@ -84,10 +84,10 @@ object GbcaPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.GAMECUBE -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
-            showPlatformActions = false,
+            showPlatformActions = true,
             useAnalogStick = true,
             showRightStick = true,
             wiimoteControllerMode = NativeCore.CTRL_GAMECUBE,
@@ -95,7 +95,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.PANASONIC_Q -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -106,7 +106,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -117,7 +117,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.TRIFORCE -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "arcade_neon_blue",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -128,7 +128,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_BASED -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "arcade_red_tent",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -190,6 +190,13 @@ object GbcaPrefs {
                 .putInt("ui_badge_defaults_version", 1)
                 .apply()
         }
+        if (prefs.getInt("ui_cover_defaults_version", 0) < 1) {
+            loaded = loaded.copy(showLibretroCovers = true)
+            prefs.edit()
+                .putString("core_config_json", json.encodeToString(loaded))
+                .putInt("ui_cover_defaults_version", 1)
+                .apply()
+        }
         coreConfigState.value = loaded
         applyAppLanguage(loaded.appLanguage)
 
@@ -233,25 +240,52 @@ object GbcaPrefs {
             }
         }
         walk("bios")
-        // Mirror GC/, Wii/, triforce.zip, ApprovedInis.json, triforcetdb-en.txt into dolphin-emu/Sys/
+        // Mirror GC/, Wii/, segaboot.gcm, ApprovedInis.json, triforcetdb-en.txt into dolphin-emu/Sys/ and dolphin_user/User/
         val sysDir = java.io.File(dir, "dolphin-emu/Sys").apply { mkdirs() }
-        fun mirrorFile(src: java.io.File, dst: java.io.File) {
-            if (!src.isFile || (dst.isFile && dst.length() == src.length())) return
+        val userDir = java.io.File(context.filesDir, "dolphin_user/User").apply { mkdirs() }
+        fun mirrorFile(src: java.io.File, dst: java.io.File, overwriteIfDiffSize: Boolean = true) {
+            if (!src.isFile) return
+            if (dst.isFile && dst.length() > 0L && (!overwriteIfDiffSize || dst.length() == src.length())) return
             dst.parentFile?.mkdirs()
             runCatching { src.copyTo(dst, overwrite = true) }
         }
-        fun mirrorDir(srcDir: java.io.File, dstDir: java.io.File) {
+        fun mirrorDir(srcDir: java.io.File, dstDir: java.io.File, overwriteIfDiffSize: Boolean = true) {
             if (!srcDir.isDirectory) return
             srcDir.walkTopDown().filter { it.isFile }.forEach { f ->
                 val rel = f.relativeTo(srcDir).path
-                mirrorFile(f, java.io.File(dstDir, rel))
+                mirrorFile(f, java.io.File(dstDir, rel), overwriteIfDiffSize)
             }
         }
         mirrorDir(java.io.File(dir, "GC"), java.io.File(sysDir, "GC"))
         mirrorDir(java.io.File(dir, "Wii"), java.io.File(sysDir, "Wii"))
+        mirrorDir(java.io.File(dir, "GC"), java.io.File(userDir, "GC"), overwriteIfDiffSize = false)
+        mirrorDir(java.io.File(dir, "Wii"), java.io.File(userDir, "Wii"), overwriteIfDiffSize = false)
         mirrorFile(java.io.File(dir, "triforce.zip"), java.io.File(sysDir, "triforce.zip"))
         mirrorFile(java.io.File(dir, "ApprovedInis.json"), java.io.File(sysDir, "ApprovedInis.json"))
         mirrorFile(java.io.File(dir, "triforcetdb-en.txt"), java.io.File(sysDir, "triforcetdb-en.txt"))
+
+        val segabootSub = java.io.File(sysDir, "Triforce/segaboot.gcm")
+        val segabootRoot = java.io.File(sysDir, "segaboot.gcm")
+        val triforceZip = java.io.File(dir, "triforce.zip")
+        if ((!segabootSub.isFile || segabootSub.length() == 0L || !segabootRoot.isFile || segabootRoot.length() == 0L) && triforceZip.isFile) {
+            runCatching {
+                java.util.zip.ZipInputStream(triforceZip.inputStream().buffered()).use { zis ->
+                    while (true) {
+                        val entry = zis.nextEntry ?: break
+                        if (!entry.isDirectory && entry.name.endsWith("triforce_bootrom.bin", ignoreCase = true)) {
+                            val bytes = zis.readBytes()
+                            if (bytes.isNotEmpty()) {
+                                listOf(segabootSub, segabootRoot).forEach { target ->
+                                    target.parentFile?.mkdirs()
+                                    target.writeBytes(bytes)
+                                }
+                            }
+                            break
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun detectDeviceCapabilities(context: Context) {
@@ -377,9 +411,15 @@ object GbcaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 10) {
+                if (decoded.layoutVersion < 11) {
                     val migrated = decoded.copy(
-                        layoutVersion = 10,
+                        layoutVersion = 11,
+                        showPlatformActions = true,
+                        rightStickMapping = if (decoded.layoutVersion < 11 && decoded.rightStickMapping == com.stormgcw.emulator.model.RightStickMapping.AB_LR.key) {
+                            com.stormgcw.emulator.model.RightStickMapping.C_STICK.key
+                        } else {
+                            decoded.rightStickMapping
+                        },
                         portraitControls = OrientationControlsLayout.defaultPortrait(system),
                         landscapeControls = OrientationControlsLayout.defaultLandscape(system),
                     )

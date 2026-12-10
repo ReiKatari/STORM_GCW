@@ -222,6 +222,7 @@ fun StormGamesWorldScreen(
                 }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> snapshot.allMainGames
                     SgwStoreTab.GAMECUBE -> snapshot.gamecubeGames
                     SgwStoreTab.PANASONIC_Q -> snapshot.panasonicQGames
                     SgwStoreTab.WII -> snapshot.wiiGames
@@ -490,6 +491,7 @@ fun StormGamesWorldScreen(
 
             // Platform & Section Segmented Tabs with Live Counts (5 supported systems)
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${snapshot.allMainGames.size})",
                 SgwStoreTab.GAMECUBE to "${stringResource(R.string.sgw_tab_gc)} (${snapshot.gamecubeGames.size})",
                 SgwStoreTab.PANASONIC_Q to "${stringResource(R.string.sgw_tab_panasonic_q)} (${snapshot.panasonicQGames.size})",
                 SgwStoreTab.WII to "${stringResource(R.string.sgw_tab_wii)} (${snapshot.wiiGames.size})",

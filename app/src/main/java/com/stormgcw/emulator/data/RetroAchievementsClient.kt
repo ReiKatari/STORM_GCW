@@ -134,7 +134,7 @@ object RetroAchievementsClient {
      */
     fun buildUserAgent(@Suppress("UNUSED_PARAMETER") activeCoreName: String? = currentCoreName): String {
         val cleanVersion = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
-        return "STORM-GCW/$cleanVersion (Android ${Build.VERSION.RELEASE}) storm-nes/$cleanVersion"
+        return "STORM-GCW/$cleanVersion (Android ${Build.VERSION.RELEASE}) storm-gcw/$cleanVersion"
     }
 
     fun isLoggedIn(): Boolean =

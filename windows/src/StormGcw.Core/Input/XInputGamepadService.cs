@@ -126,23 +126,46 @@ public sealed unsafe class XInputGamepadService
         if ((b & XINPUT_GAMEPAD_Y) != 0) mask |= (uint)StormKeyMask.Y;
         if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0) mask |= (uint)StormKeyMask.L;
         if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0) mask |= (uint)StormKeyMask.R;
-        if (state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.Z;
         if (state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L2;
+        if (state.Gamepad.bRightTrigger > 80)
+        {
+            mask |= (CurrentPlatform is StormPlatform.Wii or StormPlatform.WiiBased)
+                ? (uint)(StormKeyMask.R2 | StormKeyMask.Z)
+                : (uint)StormKeyMask.Z;
+        }
 
-        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
-        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
-        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
-        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
+        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0) mask |= (uint)StormKeyMask.Right;
+        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0) mask |= (uint)StormKeyMask.Left;
+        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0) mask |= (uint)StormKeyMask.Up;
+        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0) mask |= (uint)StormKeyMask.Down;
 
-        if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Start;
+        if ((b & XINPUT_GAMEPAD_START) != 0)
+        {
+            mask |= (CurrentPlatform is StormPlatform.Wii or StormPlatform.WiiBased)
+                ? (uint)StormKeyMask.Plus
+                : (uint)StormKeyMask.Start;
+        }
         if ((b & XINPUT_GAMEPAD_BACK) != 0)
         {
-            mask |= (CurrentPlatform is StormPlatform.Triforce or StormPlatform.WiiBased)
-                ? (uint)StormKeyMask.Coin
-                : (uint)StormKeyMask.Minus;
+            mask |= CurrentPlatform switch
+            {
+                StormPlatform.Triforce or StormPlatform.WiiBased => (uint)StormKeyMask.Coin,
+                StormPlatform.Wii => (uint)StormKeyMask.Minus,
+                _ => (uint)StormKeyMask.Z,
+            };
         }
-        if ((b & XINPUT_GAMEPAD_LEFT_THUMB) != 0) mask |= (uint)StormKeyMask.Shake;
-        if ((b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0) mask |= (uint)StormKeyMask.Home;
+        if ((b & XINPUT_GAMEPAD_LEFT_THUMB) != 0)
+        {
+            mask |= CurrentPlatform == StormPlatform.Triforce
+                ? (uint)StormKeyMask.Service
+                : (uint)StormKeyMask.Shake;
+        }
+        if ((b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0)
+        {
+            mask |= CurrentPlatform == StormPlatform.Triforce
+                ? (uint)StormKeyMask.Test
+                : (uint)StormKeyMask.Home;
+        }
 
         _ = xyAsTurbo;
         return new GamepadPollResult(mask, 0, lx, ly, rx, ry, state.Gamepad.bLeftTrigger, state.Gamepad.bRightTrigger);

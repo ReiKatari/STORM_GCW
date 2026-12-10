@@ -27,13 +27,14 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
-        GameCube = 0,
-        PanasonicQ = 1,
-        Wii = 2,
-        Triforce = 3,
-        WiiBased = 4,
-        Translations = 5,
-        Updates = 6,
+        All = 0,
+        GameCube = 1,
+        PanasonicQ = 2,
+        Wii = 3,
+        Triforce = 4,
+        WiiBased = 5,
+        Translations = 6,
+        Updates = 7,
     }
 
     private readonly Border _headerIconBox;
@@ -62,7 +63,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.GameCube;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -180,6 +181,7 @@ public sealed class CatalogView : Grid
 
         // 2. Platform & Section Tabs Row
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.RomCartridge, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.GameCube, AuroraIconKind.RomCartridge, "Nintendo GameCube", Color.Parse("#6366F1"));
         AddFilterChip(CatalogFilterKind.PanasonicQ, AuroraIconKind.RomCartridge, "Panasonic Q", Color.Parse("#64748B"));
         AddFilterChip(CatalogFilterKind.Wii, AuroraIconKind.GamepadController, "Nintendo Wii", Color.Parse("#06B6D4"));
@@ -431,6 +433,7 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
+                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                 CatalogFilterKind.GameCube => $"Nintendo GameCube ({gcCount})",
                 CatalogFilterKind.PanasonicQ => $"Panasonic Q ({qCount})",
                 CatalogFilterKind.Wii => $"Nintendo Wii ({wiiCount})",
@@ -472,6 +475,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.GameCube => allGames.Where(g => g.Platform == StormPlatform.GameCube),
             CatalogFilterKind.PanasonicQ => allGames.Where(g => g.Platform == StormPlatform.PanasonicQ),
             CatalogFilterKind.Wii => allGames.Where(g => g.Platform == StormPlatform.Wii),
@@ -601,7 +605,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

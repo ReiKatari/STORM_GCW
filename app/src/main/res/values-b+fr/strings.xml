@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Téléchargement : %1$.0f%% (%2$.2f Mo/s)</string>
     <string name="update_error_fmt">Erreur de téléchargement : %s</string>
     <string name="shader_off_name">Désactivé (Intégré)</string>
-    <string name="shader_off_desc">Utiliser le shader intégré STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Utiliser le shader intégré STORM / Dolphin</string>
     <string name="shader_custom_desc">Préréglage RetroArch personnalisé (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importé</string>
     <string name="shader_imported_preset">Préréglage RetroArch importé</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Grille LCD 3x nette à sous-pixels</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Lissage des contours diagonaux pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Mise à l’échelle nette sans scintillement</string>
     <string name="shader_desc_crt">Effet CRT rétro avec lignes de balayage</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Stick analogique droit</string>
     <string name="overlay_show_right_stick_sub">Ajouter un stick droit configurable a l\'ecran (croix, A/B/L/R, turbo, raccourcis)</string>
     <string name="overlay_right_stick_mapping">Fonction du stick droit</string>
+    <string name="rstick_map_c_stick">Stick C (Stick analogique droit)</string>
     <string name="rstick_map_dpad">Directions croix directionnelle</string>
     <string name="rstick_map_ab_lr">Boutons A / B / L / R</string>
     <string name="rstick_map_turbo">Boutons Turbo (TA / TB)</string>

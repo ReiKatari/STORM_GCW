@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Download: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Errore download: %s</string>
     <string name="shader_off_name">Disattivato (Integrato)</string>
-    <string name="shader_off_desc">Usa shader integrato STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Usa shader integrato STORM / Dolphin</string>
     <string name="shader_custom_desc">Preset RetroArch personalizzato (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importato</string>
     <string name="shader_imported_preset">Preset RetroArch importato</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Griglia subpixel LCD 3x nitida</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Smussatura contorni diagonali pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Scaling nitido senza sfarfallio</string>
     <string name="shader_desc_crt">Effetto CRT retrò con scanline</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Stick analogico destro</string>
     <string name="overlay_show_right_stick_sub">Aggiungi stick destro configurabile sullo schermo (croce, A/B/L/R, turbo, scorciatoie)</string>
     <string name="overlay_right_stick_mapping">Funzione stick destro</string>
+    <string name="rstick_map_c_stick">Stick C (Levetta analogica destra)</string>
     <string name="rstick_map_dpad">Direzioni croce direzionale</string>
     <string name="rstick_map_ab_lr">Pulsanti A / B / L / R</string>
     <string name="rstick_map_turbo">Pulsanti Turbo (TA / TB)</string>

@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">正在下载: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">下载错误: %s</string>
     <string name="shader_off_name">已禁用 (内置)</string>
-    <string name="shader_off_desc">使用内置 STORM / SkyEmu LCD 着色器</string>
+    <string name="shader_off_desc">使用内置 STORM / Dolphin 着色器</string>
     <string name="shader_custom_desc">自定义 RetroArch 预设 (.slangp)</string>
     <string name="shader_imported_shader">已导入 RetroArch 着色器</string>
     <string name="shader_imported_preset">已导入 RetroArch 预设</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">清晰的 3 倍 LCD 子像素网格</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">平滑像素画斜向边缘</string>
     <string name="shader_desc_sharp_bilinear">清晰无闪烁的画面缩放</string>
     <string name="shader_desc_crt">带扫描线的复古 CRT 显像管效果</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">右摇杆</string>
     <string name="overlay_show_right_stick_sub">在屏幕上添加可配置右摇杆（方向键、A/B/L/R、连发、快捷键）</string>
     <string name="overlay_right_stick_mapping">右摇杆功能</string>
+    <string name="rstick_map_c_stick">C摇杆 (右模拟摇杆)</string>
     <string name="rstick_map_dpad">十字键方向</string>
     <string name="rstick_map_ab_lr">A / B / L / R 按键</string>
     <string name="rstick_map_turbo">连发按键 (TA / TB)</string>

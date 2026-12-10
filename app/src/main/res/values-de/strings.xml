@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Herunterladen: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Download-Fehler: %s</string>
     <string name="shader_off_name">Deaktiviert (Integriert)</string>
-    <string name="shader_off_desc">Integrierten STORM / SkyEmu LCD-Shader verwenden</string>
+    <string name="shader_off_desc">Integrierten STORM / Dolphin-Shader verwenden</string>
     <string name="shader_custom_desc">Benutzerdefiniertes RetroArch-Preset (.slangp)</string>
     <string name="shader_imported_shader">Importierter RetroArch-Shader</string>
     <string name="shader_imported_preset">Importiertes RetroArch-Preset</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Scharfes 3x-LCD-Subpixelraster</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Glättung diagonaler Pixel-Art-Kanten</string>
     <string name="shader_desc_sharp_bilinear">Scharfe Skalierung ohne Flimmern</string>
     <string name="shader_desc_crt">Retro-CRT-Effekt mit Scanlines</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Rechter Analog-Stick</string>
     <string name="overlay_show_right_stick_sub">Konfigurierbaren rechten Stick hinzufugen (Steuerkreuz, A/B/L/R, Turbo, Kurztasten)</string>
     <string name="overlay_right_stick_mapping">Funktion des rechten Sticks</string>
+    <string name="rstick_map_c_stick">C-Stick (Rechter Analogstick)</string>
     <string name="rstick_map_dpad">Steuerkreuz-Richtungen</string>
     <string name="rstick_map_ab_lr">A / B / L / R Tasten</string>
     <string name="rstick_map_turbo">Turbo-Tasten (TA / TB)</string>

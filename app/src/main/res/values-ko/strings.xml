@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">다운로드 중: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">다운로드 오류: %s</string>
     <string name="shader_off_name">사용 안 함 (내장)</string>
-    <string name="shader_off_desc">내장 STORM / SkyEmu LCD 셰이더 사용</string>
+    <string name="shader_off_desc">내장 STORM / Dolphin 셰이더 사용</string>
     <string name="shader_custom_desc">사용자 지정 RetroArch 프리셋 (.slangp)</string>
     <string name="shader_imported_shader">가져온 RetroArch 셰이더</string>
     <string name="shader_imported_preset">가져온 RetroArch 프리셋</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">선명한 3배 LCD 서브픽셀 격자</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">픽셀 아트 대각선 윤곽 부드럽게 보정</string>
     <string name="shader_desc_sharp_bilinear">깜빡임 없는 선명한 스케일링</string>
     <string name="shader_desc_crt">주사선이 있는 레트로 CRT 효과</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">오른쪽 아날로그 스틱</string>
     <string name="overlay_show_right_stick_sub">화면 오른쪽 아날로그 스틱 추가 (십자키, A/B/L/R, 터보, 단축키)</string>
     <string name="overlay_right_stick_mapping">오른쪽 스틱 기능</string>
+    <string name="rstick_map_c_stick">C스틱 (오른쪽 아날로그 스틱)</string>
     <string name="rstick_map_dpad">십자키 방향</string>
     <string name="rstick_map_ab_lr">A / B / L / R 버튼</string>
     <string name="rstick_map_turbo">터보 버튼 (TA / TB)</string>

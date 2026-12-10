@@ -238,15 +238,11 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
             if (isZip)
             {
-                bool okArch = is7z ? GbcaRomLibrary.TryExtractRomFrom7z(rom.FilePath, out byte[] zipRomBytes, out string innerEntryName) : GbcaRomLibrary.TryExtractRomFromZip(rom.FilePath, out zipRomBytes, out innerEntryName);
-                if (!okArch)
+                if (!GbcaRomLibrary.TryExtractArchiveToCacheFile(rom.FilePath, out string extractedPath, out _))
                 {
                     return false;
                 }
-                fixed (byte* p = zipRomBytes)
-                {
-                    rc = NativeCoreBindings.storm_gcw_load_rom_buffer(_ctx, p, (nuint)zipRomBytes.Length, $"{rom.FilePath}/{innerEntryName}");
-                }
+                rc = NativeCoreBindings.storm_gcw_load_rom_file(_ctx, extractedPath);
             }
             else
             {

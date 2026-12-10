@@ -87,6 +87,7 @@ enum class OverlayLayoutPreset(val key: String) {
 }
 
 enum class RightStickMapping(val key: String) {
+    C_STICK("c_stick"),
     DPAD("dpad"),
     AB_LR("ab_lr"),
     TURBO_AB("turbo_ab"),
@@ -94,7 +95,7 @@ enum class RightStickMapping(val key: String) {
 
     companion object {
         fun fromKey(key: String?): RightStickMapping =
-            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: AB_LR
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: C_STICK
     }
 }
 
@@ -120,56 +121,54 @@ data class OrientationControlsLayout(
     val fastForwardBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
-    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.91f, 0.048f, 1.0f),
-    val turboAPos: CustomControlPos = CustomControlPos(0.900f, 0.635f, 1.0f),
-    val turboBPos: CustomControlPos = CustomControlPos(0.730f, 0.690f, 1.0f),
-    val rightStickPos: CustomControlPos = CustomControlPos(0.640f, 0.840f, 1.0f),
+    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.910f, 0.042f, 1.0f),
+    val turboAPos: CustomControlPos = CustomControlPos(0.895f, 0.560f, 1.0f),
+    val turboBPos: CustomControlPos = CustomControlPos(0.765f, 0.595f, 1.0f),
+    val rightStickPos: CustomControlPos = CustomControlPos(0.700f, 0.840f, 0.90f),
 ) {
     companion object {
         fun defaultPortrait(system: ConsoleSystem = ConsoleSystem.GAMECUBE): OrientationControlsLayout {
-            val qy = 0.048f
-            val isWii = system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED
+            val qy = 0.042f
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.195f, 0.765f, 1.0f),
-                abPos = CustomControlPos(0.815f, if (isWii) 0.775f else 0.785f, 1.0f),
-                btnAPos = CustomControlPos(0.900f, 0.755f, 1.0f),
-                btnBPos = CustomControlPos(0.730f, 0.815f, 1.0f),
-                selectPos = CustomControlPos(0.340f, 0.925f, 1.0f),
-                startPos = CustomControlPos(0.660f, 0.925f, 1.0f),
-                lPos = CustomControlPos(0.170f, 0.565f, 1.0f),
-                rPos = CustomControlPos(0.830f, 0.565f, 1.0f),
+                dpadPos = CustomControlPos(0.200f, 0.655f, 0.90f),
+                abPos = CustomControlPos(0.830f, 0.700f, 1.0f),
+                btnAPos = CustomControlPos(0.895f, 0.680f, 1.0f),
+                btnBPos = CustomControlPos(0.765f, 0.720f, 1.0f),
+                selectPos = CustomControlPos(0.340f, 0.942f, 1.0f),
+                startPos = CustomControlPos(0.660f, 0.942f, 1.0f),
+                lPos = CustomControlPos(0.125f, 0.502f, 0.90f),
+                rPos = CustomControlPos(0.875f, 0.502f, 0.90f),
                 rewindBtnPos = CustomControlPos(0.090f, qy, 1.0f),
                 fastForwardBtnPos = CustomControlPos(0.254f, qy, 1.0f),
                 menuBtnPos = CustomControlPos(0.418f, qy, 1.0f),
                 quickSaveBtnPos = CustomControlPos(0.582f, qy, 1.0f),
                 quickLoadBtnPos = CustomControlPos(0.746f, qy, 1.0f),
                 screenshotBtnPos = CustomControlPos(0.910f, qy, 1.0f),
-                turboAPos = CustomControlPos(0.900f, 0.635f, 1.0f),
-                turboBPos = CustomControlPos(0.730f, 0.690f, 1.0f),
-                rightStickPos = CustomControlPos(0.640f, 0.840f, 1.0f),
+                turboAPos = CustomControlPos(0.895f, 0.560f, 1.0f),
+                turboBPos = CustomControlPos(0.765f, 0.595f, 1.0f),
+                rightStickPos = CustomControlPos(0.700f, 0.840f, 0.90f),
             )
         }
 
         fun defaultLandscape(system: ConsoleSystem = ConsoleSystem.GAMECUBE): OrientationControlsLayout {
-            val isWii = system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.082f, 0.665f, 0.88f),
-                abPos = CustomControlPos(0.902f, if (isWii) 0.725f else 0.735f, 0.94f),
-                btnAPos = CustomControlPos(0.942f, 0.692f, 0.94f),
-                btnBPos = CustomControlPos(0.862f, 0.778f, 0.94f),
-                selectPos = CustomControlPos(0.082f, 0.915f, 1.0f),
-                startPos = CustomControlPos(0.918f, 0.915f, 1.0f),
-                lPos = CustomControlPos(0.082f, 0.275f, 1.0f),
-                rPos = CustomControlPos(0.918f, 0.275f, 1.0f),
-                menuBtnPos = CustomControlPos(0.028f, 0.105f, 1.0f),
-                rewindBtnPos = CustomControlPos(0.080f, 0.105f, 1.0f),
-                fastForwardBtnPos = CustomControlPos(0.132f, 0.105f, 1.0f),
-                quickSaveBtnPos = CustomControlPos(0.868f, 0.105f, 1.0f),
-                quickLoadBtnPos = CustomControlPos(0.920f, 0.105f, 1.0f),
-                screenshotBtnPos = CustomControlPos(0.972f, 0.105f, 1.0f),
-                turboAPos = CustomControlPos(0.942f, 0.525f, 0.94f),
-                turboBPos = CustomControlPos(0.862f, 0.605f, 0.94f),
-                rightStickPos = CustomControlPos(0.880f, 0.420f, 0.90f),
+                dpadPos = CustomControlPos(0.081f, 0.390f, 0.86f),
+                abPos = CustomControlPos(0.910f, 0.480f, 0.90f),
+                btnAPos = CustomControlPos(0.945f, 0.455f, 0.90f),
+                btnBPos = CustomControlPos(0.875f, 0.505f, 0.90f),
+                selectPos = CustomControlPos(0.081f, 0.915f, 0.92f),
+                startPos = CustomControlPos(0.905f, 0.915f, 0.92f),
+                lPos = CustomControlPos(0.081f, 0.175f, 0.88f),
+                rPos = CustomControlPos(0.905f, 0.175f, 0.88f),
+                menuBtnPos = CustomControlPos(0.025f, 0.072f, 0.90f),
+                rewindBtnPos = CustomControlPos(0.078f, 0.072f, 0.90f),
+                fastForwardBtnPos = CustomControlPos(0.131f, 0.072f, 0.90f),
+                quickSaveBtnPos = CustomControlPos(0.845f, 0.072f, 0.90f),
+                quickLoadBtnPos = CustomControlPos(0.905f, 0.072f, 0.90f),
+                screenshotBtnPos = CustomControlPos(0.965f, 0.072f, 0.90f),
+                turboAPos = CustomControlPos(0.945f, 0.305f, 0.90f),
+                turboBPos = CustomControlPos(0.875f, 0.355f, 0.90f),
+                rightStickPos = CustomControlPos(0.895f, 0.720f, 0.85f),
             )
         }
     }
@@ -190,7 +189,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 10,
+    val layoutVersion: Int = 11,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
@@ -218,7 +217,7 @@ data class SystemOverlayProfile(
     val abSpacingPercent: Int = 132,
     val useAnalogStick: Boolean = true,
     val showRightStick: Boolean = true,
-    val rightStickMapping: String = RightStickMapping.AB_LR.key,
+    val rightStickMapping: String = RightStickMapping.C_STICK.key,
     val showTurboButtons: Boolean = false,
     val wiimoteControllerMode: Int = NativeCore.CTRL_AUTO,
     val wiimoteGyroEnabled: Boolean = true,
@@ -348,7 +347,7 @@ data class GbcaCoreConfig(
     val showTranslateButton: Boolean = false,
 
     // Cover & Badge toggles
-    val showLibretroCovers: Boolean = false,
+    val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
     val showPlatformBadge: Boolean = true,
     val showRegionBadge: Boolean = true,

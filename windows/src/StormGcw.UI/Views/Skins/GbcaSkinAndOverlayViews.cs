@@ -33,7 +33,7 @@ public class GbcaSkinAndOverlayViews : Grid
     private Image? _overlayLivePreview;
     private Grid? _ovGrid;
     private Border? _previewFrame;
-    private int _selectedSystemTab; // 0 = NES, 1 = Famicom, 2 = FDS, 3 = Dendy, 4 = Vs. System, 5 = PlayChoice-10, 6 = NESmaker
+    private int _selectedSystemTab; // 0 = GameCube, 1 = Panasonic Q, 2 = Wii, 3 = Triforce, 4 = Wii Based
 
     public GbcaSkinAndOverlayViews()
     {

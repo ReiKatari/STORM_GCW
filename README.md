@@ -1,8 +1,8 @@
 # STORM GCW
 
-**STORM GCW 1.0.0** is a cross-platform (Android ARM64 & Windows x64) flagship emulator for 5 hardware platforms powered by a unified native Dolphin Libretro backend (`STORM CORE`), `STORM COMPILER`, AMD FSR 3.1 upscaling, 4-mode Netplay, RetroAchievements, and interactive 3D hardware shells.
+**STORM GCW 1.0.1** is a cross-platform (Android ARM64 & Windows x64) flagship emulator for 5 hardware platforms powered by a unified native Dolphin Libretro backend (`STORM CORE`), `STORM COMPILER`, AMD FSR 3.1 upscaling, 4-mode Netplay, RetroAchievements, and interactive 3D hardware shells.
 
-- **Version:** 1.0.0 (`versionCode = 100`)
+- **Version:** 1.0.1 (`versionCode = 101`)
 - **Platforms:** Android (`com.stormgcw.emulator`) & Windows Desktop (`.NET 10` / `Avalonia` + `SkiaSharp`)
 - **Official Portal:** https://stormgamesworld.ru/programs?repo=STORM_GCW
 - **Source & Releases:** https://github.com/ReiKatari/STORM_GCW

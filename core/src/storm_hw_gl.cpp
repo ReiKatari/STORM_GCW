@@ -11,7 +11,17 @@
 #include <GL/gl.h>
 #elif defined(__ANDROID__)
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <GLES3/gl3.h>
+#ifndef EGL_OPENGL_ES3_BIT_KHR
+#define EGL_OPENGL_ES3_BIT_KHR 0x00000040
+#endif
+#ifndef EGL_CONTEXT_MAJOR_VERSION_KHR
+#define EGL_CONTEXT_MAJOR_VERSION_KHR 0x3098
+#endif
+#ifndef EGL_CONTEXT_MINOR_VERSION_KHR
+#define EGL_CONTEXT_MINOR_VERSION_KHR 0x30FB
+#endif
 #endif
 
 namespace storm {
@@ -60,6 +70,11 @@ struct StormHwGlHost::Impl {
     HWND hwnd = nullptr;
     HDC hdc = nullptr;
     HGLRC hglrc = nullptr;
+    HGLRC shared_hglrc = nullptr;
+    HGLRC external_shared_hglrc = nullptr;
+    int req_major = 3;
+    int req_minor = 3;
+    int req_profile = WGL_CONTEXT_CORE_PROFILE_BIT_C;
     HMODULE opengl32 = nullptr;
 
     PFN_glGenFramebuffers glGenFramebuffers = nullptr;
@@ -96,8 +111,14 @@ struct StormHwGlHost::Impl {
     }
 #elif defined(__ANDROID__)
     EGLDisplay display = EGL_NO_DISPLAY;
+    EGLConfig egl_config = nullptr;
     EGLSurface surface = EGL_NO_SURFACE;
     EGLContext context = EGL_NO_CONTEXT;
+    EGLSurface shared_surface = EGL_NO_SURFACE;
+    EGLContext shared_context = EGL_NO_CONTEXT;
+    EGLContext external_shared_context = EGL_NO_CONTEXT;
+    int gles_major = 3;
+    int gles_minor = 0;
 #endif
 };
 
@@ -144,20 +165,20 @@ bool StormHwGlHost::init(uint32_t hw_context_type, unsigned major, unsigned mino
     }
 
     impl_->hglrc = base_ctx;
+    impl_->req_profile = (hw_context_type == 3) ? WGL_CONTEXT_CORE_PROFILE_BIT_C : WGL_CONTEXT_COMPAT_BIT_C;
+    impl_->req_major = (major >= 3) ? static_cast<int>(major) : 3;
+    impl_->req_minor = (major >= 3) ? static_cast<int>(minor) : 3;
     // Upgrade to explicit core/compat context if requested (RETRO_HW_CONTEXT_OPENGL_CORE = 3)
     auto create_attribs = reinterpret_cast<PFN_wglCreateContextAttribsARB>(
         wglGetProcAddress("wglCreateContextAttribsARB"));
     if (create_attribs && (hw_context_type == 3 || major >= 3)) {
-        int profile = (hw_context_type == 3) ? WGL_CONTEXT_CORE_PROFILE_BIT_C : WGL_CONTEXT_COMPAT_BIT_C;
-        int req_maj = (major >= 3) ? static_cast<int>(major) : 3;
-        int req_min = (major >= 3) ? static_cast<int>(minor) : 3;
         const int attribs[] = {
-            WGL_CONTEXT_MAJOR_VERSION_ARB_C, req_maj,
-            WGL_CONTEXT_MINOR_VERSION_ARB_C, req_min,
-            WGL_CONTEXT_PROFILE_MASK_ARB_C, profile,
+            WGL_CONTEXT_MAJOR_VERSION_ARB_C, impl_->req_major,
+            WGL_CONTEXT_MINOR_VERSION_ARB_C, impl_->req_minor,
+            WGL_CONTEXT_PROFILE_MASK_ARB_C, impl_->req_profile,
             0
         };
-        HGLRC modern = create_attribs(impl_->hdc, nullptr, attribs);
+        HGLRC modern = create_attribs(impl_->hdc, impl_->external_shared_hglrc, attribs);
         if (modern) {
             wglMakeCurrent(nullptr, nullptr);
             wglDeleteContext(base_ctx);
@@ -178,15 +199,13 @@ bool StormHwGlHost::init(uint32_t hw_context_type, unsigned major, unsigned mino
 
 #elif defined(__ANDROID__)
     (void)hw_context_type;
-    (void)major;
-    (void)minor;
     impl_->display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (impl_->display == EGL_NO_DISPLAY || !eglInitialize(impl_->display, nullptr, nullptr)) {
         destroy();
         return false;
     }
     const EGLint cfg_attribs[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
         EGL_RED_SIZE, 8,
         EGL_GREEN_SIZE, 8,
@@ -198,16 +217,57 @@ bool StormHwGlHost::init(uint32_t hw_context_type, unsigned major, unsigned mino
     };
     EGLConfig cfg = nullptr;
     EGLint num_cfg = 0;
-    if (!eglChooseConfig(impl_->display, cfg_attribs, &cfg, 1, &num_cfg) || num_cfg <= 0) {
+    if (!eglChooseConfig(impl_->display, cfg_attribs, &cfg, 1, &num_cfg) || num_cfg <= 0 || !cfg) {
         destroy();
         return false;
     }
+    impl_->egl_config = cfg;
+
     const EGLint pb_attribs[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
     impl_->surface = eglCreatePbufferSurface(impl_->display, cfg, pb_attribs);
-    const EGLint ctx_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
-    impl_->context = eglCreateContext(impl_->display, cfg, EGL_NO_CONTEXT, ctx_attribs);
-    if (impl_->surface == EGL_NO_SURFACE || impl_->context == EGL_NO_CONTEXT ||
-        !eglMakeCurrent(impl_->display, impl_->surface, impl_->surface, impl_->context)) {
+    if (impl_->surface == EGL_NO_SURFACE) {
+        destroy();
+        return false;
+    }
+
+    // Try GLES 3.2 -> 3.1 -> 3.0 fallback depending on requested version
+    struct VerPair { int maj; int min; };
+    std::vector<VerPair> candidates;
+    if (major == 3 && minor >= 2) {
+        candidates.push_back({3, 2});
+        candidates.push_back({3, 1});
+    } else if (major == 3 && minor == 1) {
+        candidates.push_back({3, 1});
+    }
+    candidates.push_back({3, 0});
+
+    EGLContext share_with = impl_->external_shared_context;
+    for (const auto& vp : candidates) {
+        EGLContext ctx_try = EGL_NO_CONTEXT;
+        if (vp.min > 0) {
+            const EGLint ver_attribs[] = {
+                EGL_CONTEXT_MAJOR_VERSION_KHR, vp.maj,
+                EGL_CONTEXT_MINOR_VERSION_KHR, vp.min,
+                EGL_NONE
+            };
+            ctx_try = eglCreateContext(impl_->display, cfg, share_with, ver_attribs);
+        }
+        if (ctx_try == EGL_NO_CONTEXT && vp.min == 0) {
+            const EGLint ctx_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
+            ctx_try = eglCreateContext(impl_->display, cfg, share_with, ctx_attribs);
+        }
+        if (ctx_try != EGL_NO_CONTEXT) {
+            if (eglMakeCurrent(impl_->display, impl_->surface, impl_->surface, ctx_try) == EGL_TRUE) {
+                impl_->context = ctx_try;
+                impl_->gles_major = vp.maj;
+                impl_->gles_minor = vp.min;
+                break;
+            }
+            eglDestroyContext(impl_->display, ctx_try);
+        }
+    }
+
+    if (impl_->context == EGL_NO_CONTEXT) {
         destroy();
         return false;
     }
@@ -233,13 +293,116 @@ bool StormHwGlHost::make_current() {
 #endif
 }
 
-void StormHwGlHost::clear_current() {
+bool StormHwGlHost::clear_current() {
 #ifdef _WIN32
-    wglMakeCurrent(nullptr, nullptr);
+    return wglMakeCurrent(nullptr, nullptr) != FALSE;
 #elif defined(__ANDROID__)
     if (impl_ && impl_->display != EGL_NO_DISPLAY) {
-        eglMakeCurrent(impl_->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        return eglMakeCurrent(impl_->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT) == EGL_TRUE;
     }
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool StormHwGlHost::create_shared_context() {
+    if (!ready_ || !impl_) return false;
+#ifdef _WIN32
+    if (impl_->shared_hglrc) return true;
+    auto create_attribs = reinterpret_cast<PFN_wglCreateContextAttribsARB>(
+        wglGetProcAddress("wglCreateContextAttribsARB"));
+    if (create_attribs && impl_->hdc && impl_->hglrc) {
+        const int attribs[] = {
+            WGL_CONTEXT_MAJOR_VERSION_ARB_C, impl_->req_major,
+            WGL_CONTEXT_MINOR_VERSION_ARB_C, impl_->req_minor,
+            WGL_CONTEXT_PROFILE_MASK_ARB_C, impl_->req_profile,
+            0
+        };
+        impl_->shared_hglrc = create_attribs(impl_->hdc, impl_->hglrc, attribs);
+        if (impl_->shared_hglrc) return true;
+    }
+    if (impl_->hdc && impl_->hglrc) {
+        HGLRC s = wglCreateContext(impl_->hdc);
+        if (s && wglShareLists(impl_->hglrc, s)) {
+            impl_->shared_hglrc = s;
+            return true;
+        }
+        if (s) wglDeleteContext(s);
+    }
+    return false;
+#elif defined(__ANDROID__)
+    if (impl_->shared_context != EGL_NO_CONTEXT) return true;
+    if (impl_->display == EGL_NO_DISPLAY || !impl_->egl_config || impl_->context == EGL_NO_CONTEXT) return false;
+    if (impl_->shared_surface == EGL_NO_SURFACE) {
+        const EGLint pb_attribs[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
+        impl_->shared_surface = eglCreatePbufferSurface(impl_->display, impl_->egl_config, pb_attribs);
+        if (impl_->shared_surface == EGL_NO_SURFACE) return false;
+    }
+    if (impl_->gles_minor > 0) {
+        const EGLint ver_attribs[] = {
+            EGL_CONTEXT_MAJOR_VERSION_KHR, impl_->gles_major,
+            EGL_CONTEXT_MINOR_VERSION_KHR, impl_->gles_minor,
+            EGL_NONE
+        };
+        impl_->shared_context = eglCreateContext(impl_->display, impl_->egl_config, impl_->context, ver_attribs);
+    }
+    if (impl_->shared_context == EGL_NO_CONTEXT) {
+        const EGLint ctx_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
+        impl_->shared_context = eglCreateContext(impl_->display, impl_->egl_config, impl_->context, ctx_attribs);
+    }
+    return impl_->shared_context != EGL_NO_CONTEXT;
+#else
+    return false;
+#endif
+}
+
+bool StormHwGlHost::set_shared_context(void* shared_ctx) {
+    if (!impl_) return false;
+#ifdef _WIN32
+    impl_->external_shared_hglrc = static_cast<HGLRC>(shared_ctx);
+    return true;
+#elif defined(__ANDROID__)
+    impl_->external_shared_context = static_cast<EGLContext>(shared_ctx);
+    return true;
+#else
+    (void)shared_ctx;
+    return false;
+#endif
+}
+
+bool StormHwGlHost::make_shared_current() {
+    if (!ready_ || !impl_) return false;
+#ifdef _WIN32
+    if (!impl_->shared_hglrc && !create_shared_context()) return false;
+    return wglMakeCurrent(impl_->hdc, impl_->shared_hglrc) != FALSE;
+#elif defined(__ANDROID__)
+    if (impl_->shared_context == EGL_NO_CONTEXT && !create_shared_context()) return false;
+    return eglMakeCurrent(impl_->display, impl_->shared_surface, impl_->shared_surface, impl_->shared_context) == EGL_TRUE;
+#else
+    return false;
+#endif
+}
+
+void* StormHwGlHost::raw_context() const {
+    if (!impl_) return nullptr;
+#ifdef _WIN32
+    return impl_->hglrc;
+#elif defined(__ANDROID__)
+    return impl_->context;
+#else
+    return nullptr;
+#endif
+}
+
+void* StormHwGlHost::raw_shared_context() const {
+    if (!impl_) return nullptr;
+#ifdef _WIN32
+    return impl_->shared_hglrc;
+#elif defined(__ANDROID__)
+    return impl_->shared_context;
+#else
+    return nullptr;
 #endif
 }
 
@@ -401,6 +564,10 @@ void StormHwGlHost::destroy() {
 
 #ifdef _WIN32
     if (impl_->hdc && impl_->hglrc) {
+        if (impl_->shared_hglrc) {
+            wglDeleteContext(impl_->shared_hglrc);
+            impl_->shared_hglrc = nullptr;
+        }
         wglMakeCurrent(impl_->hdc, impl_->hglrc);
         if (fbo_ != 0 && impl_->glDeleteFramebuffers) impl_->glDeleteFramebuffers(1, &fbo_);
         if (color_tex_ != 0) glDeleteTextures(1, &color_tex_);
@@ -420,6 +587,8 @@ void StormHwGlHost::destroy() {
             if (depth_rbo_ != 0) glDeleteRenderbuffers(1, &depth_rbo_);
         }
         eglMakeCurrent(impl_->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (impl_->shared_context != EGL_NO_CONTEXT) eglDestroyContext(impl_->display, impl_->shared_context);
+        if (impl_->shared_surface != EGL_NO_SURFACE) eglDestroySurface(impl_->display, impl_->shared_surface);
         if (impl_->context != EGL_NO_CONTEXT) eglDestroyContext(impl_->display, impl_->context);
         if (impl_->surface != EGL_NO_SURFACE) eglDestroySurface(impl_->display, impl_->surface);
         eglTerminate(impl_->display);

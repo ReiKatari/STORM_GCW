@@ -75,11 +75,65 @@ public static class StormGcwPaths
 
             CopyDirectoryRecursive(srcBios, BiosDirectory, overwrite: false);
 
-            // Mirror dolphin-emu/Sys into User/Sys as well for direct Dolphin lookup
-            string dolphinSysSrc = Path.Combine(BiosDirectory, "dolphin-emu", "Sys");
-            if (Directory.Exists(dolphinSysSrc))
+            // Mirror GC/, Wii/, triforce.zip, ApprovedInis.json, triforcetdb-en.txt into dolphin-emu/Sys/ & User/
+            string dolphinSysDir = Path.Combine(BiosDirectory, "dolphin-emu", "Sys");
+            Directory.CreateDirectory(dolphinSysDir);
+            string gcSrc = Path.Combine(BiosDirectory, "GC");
+            string wiiSrc = Path.Combine(BiosDirectory, "Wii");
+            if (Directory.Exists(gcSrc))
             {
-                CopyDirectoryRecursive(dolphinSysSrc, Path.Combine(DolphinUserDirectory, "Sys"), overwrite: false);
+                CopyDirectoryRecursive(gcSrc, Path.Combine(dolphinSysDir, "GC"), overwrite: false);
+                CopyDirectoryRecursive(gcSrc, Path.Combine(DolphinUserDirectory, "User", "GC"), overwrite: false);
+            }
+            if (Directory.Exists(wiiSrc))
+            {
+                CopyDirectoryRecursive(wiiSrc, Path.Combine(dolphinSysDir, "Wii"), overwrite: false);
+                CopyDirectoryRecursive(wiiSrc, Path.Combine(DolphinUserDirectory, "User", "Wii"), overwrite: false);
+            }
+            foreach (string rootFile in new[] { "triforce.zip", "ApprovedInis.json", "triforcetdb-en.txt" })
+            {
+                string rfSrc = Path.Combine(BiosDirectory, rootFile);
+                string rfDst = Path.Combine(dolphinSysDir, rootFile);
+                if (File.Exists(rfSrc) && (!File.Exists(rfDst) || new FileInfo(rfDst).Length == 0))
+                {
+                    File.Copy(rfSrc, rfDst, overwrite: true);
+                }
+            }
+
+            // Ensure Triforce segaboot.gcm is extracted in both Sys/Triforce/segaboot.gcm and Sys/segaboot.gcm
+            string segaSub = Path.Combine(dolphinSysDir, "Triforce", "segaboot.gcm");
+            string segaRoot = Path.Combine(dolphinSysDir, "segaboot.gcm");
+            string triforceZip = Path.Combine(BiosDirectory, "triforce.zip");
+            if ((!File.Exists(segaSub) || new FileInfo(segaSub).Length == 0 ||
+                 !File.Exists(segaRoot) || new FileInfo(segaRoot).Length == 0) && File.Exists(triforceZip))
+            {
+                try
+                {
+                    using var archive = System.IO.Compression.ZipFile.OpenRead(triforceZip);
+                    var entry = archive.Entries.FirstOrDefault(e => e.Name.Equals("triforce_bootrom.bin", StringComparison.OrdinalIgnoreCase));
+                    if (entry != null)
+                    {
+                        using var es = entry.Open();
+                        using var ms = new MemoryStream();
+                        es.CopyTo(ms);
+                        byte[] bootBytes = ms.ToArray();
+                        if (bootBytes.Length > 0)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(segaSub)!);
+                            if (!File.Exists(segaSub) || new FileInfo(segaSub).Length == 0) File.WriteAllBytes(segaSub, bootBytes);
+                            if (!File.Exists(segaRoot) || new FileInfo(segaRoot).Length == 0) File.WriteAllBytes(segaRoot, bootBytes);
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            // Mirror dolphin-emu/Sys into User/Sys as well for direct Dolphin lookup
+            if (Directory.Exists(dolphinSysDir))
+            {
+                CopyDirectoryRecursive(dolphinSysDir, Path.Combine(DolphinUserDirectory, "Sys"), overwrite: false);
             }
         }
         catch (Exception ex)
@@ -151,26 +205,57 @@ public static class StormGcwPaths
             string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             string downloads = Path.Combine(userProfile, "Downloads");
 
-            string[] candidates =
-            [
+            var candidates = new List<string>
+            {
                 Path.Combine(downloads, "GameCube"),
                 Path.Combine(downloads, "Panasonic Q"),
                 Path.Combine(downloads, "Wii"),
                 Path.Combine(downloads, "Triforce"),
                 Path.Combine(downloads, "Wii Based"),
+                Path.Combine(downloads, "GAMES", "CONSOLES", "Nintendo GameCube"),
+                Path.Combine(downloads, "GAMES", "CONSOLES", "Panasonic Q"),
+                Path.Combine(downloads, "GAMES", "CONSOLES", "Nintendo Wii"),
+                Path.Combine(downloads, "GAMES", "ARCADES", "Sega Triforce"),
+                Path.Combine(downloads, "GAMES", "ARCADES", "Nintendo Wii Based"),
+                Path.Combine(userProfile, "GAMES", "CONSOLES", "Nintendo GameCube"),
+                Path.Combine(userProfile, "GAMES", "CONSOLES", "Panasonic Q"),
+                Path.Combine(userProfile, "GAMES", "CONSOLES", "Nintendo Wii"),
+                Path.Combine(userProfile, "GAMES", "ARCADES", "Sega Triforce"),
+                Path.Combine(userProfile, "GAMES", "ARCADES", "Nintendo Wii Based"),
                 Path.Combine(documents, "ROMs", "GameCube"),
+                Path.Combine(documents, "ROMs", "Panasonic Q"),
                 Path.Combine(documents, "ROMs", "Wii"),
                 Path.Combine(documents, "ROMs", "Triforce"),
+                Path.Combine(documents, "ROMs", "Wii Based"),
                 Path.Combine(userProfile, "Emulation", "roms", "gc"),
                 Path.Combine(userProfile, "Emulation", "roms", "gamecube"),
+                Path.Combine(userProfile, "Emulation", "roms", "panasonicq"),
                 Path.Combine(userProfile, "Emulation", "roms", "wii"),
                 Path.Combine(userProfile, "Emulation", "roms", "triforce"),
+                Path.Combine(userProfile, "Emulation", "roms", "wiibased"),
                 @"D:\ROMs\GameCube",
                 @"D:\ROMs\Wii",
                 @"D:\ROMs\Triforce",
                 @"E:\ROMs\GameCube",
                 @"F:\ROMs\GameCube"
-            ];
+            };
+
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    if (drive.DriveType is not (DriveType.Fixed or DriveType.Removable) || !drive.IsReady) continue;
+                    string root = drive.RootDirectory.FullName;
+                    candidates.Add(Path.Combine(root, "GAMES", "CONSOLES", "Nintendo GameCube"));
+                    candidates.Add(Path.Combine(root, "GAMES", "CONSOLES", "Panasonic Q"));
+                    candidates.Add(Path.Combine(root, "GAMES", "CONSOLES", "Nintendo Wii"));
+                    candidates.Add(Path.Combine(root, "GAMES", "ARCADES", "Sega Triforce"));
+                    candidates.Add(Path.Combine(root, "GAMES", "ARCADES", "Nintendo Wii Based"));
+                }
+            }
+            catch
+            {
+            }
 
             foreach (string candidate in candidates)
             {

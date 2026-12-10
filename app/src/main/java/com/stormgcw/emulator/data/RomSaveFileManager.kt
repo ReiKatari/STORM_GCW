@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 object RomSaveFileManager {
-    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MB max (NES/FDS SRAM/disk delta)
+    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MB max (GC/Wii Memory Card / NAND save delta)
 
     enum class ImportResult {
         SUCCESS,

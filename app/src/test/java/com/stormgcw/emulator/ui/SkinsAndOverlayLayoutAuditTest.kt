@@ -75,6 +75,12 @@ class SkinsAndOverlayLayoutAuditTest {
 
         if (profile.showDpad) {
             out += "DPAD" to circleBox(r.dpadCenter.x, r.dpadCenter.y, r.dpadRadius)
+            if (r.secDpadCenter != null && r.secDpadRadius > 0f) {
+                out += "SEC_DPAD" to circleBox(r.secDpadCenter!!.x, r.secDpadCenter!!.y, r.secDpadRadius)
+            }
+        }
+        if (profile.showRightStick) {
+            out += "RIGHT_STICK" to circleBox(r.rightStickCenter.x, r.rightStickCenter.y, r.rightStickRadius)
         }
         if (profile.showABButtons) {
             out += "A" to circleBox(r.btnACenter.x, r.btnACenter.y, r.btnARadius)
@@ -90,11 +96,14 @@ class SkinsAndOverlayLayoutAuditTest {
         }
         val showPlatAct = profile.showPlatformActions || profile.showShoulders
         if (showPlatAct) {
-            when (system) {
-                ConsoleSystem.TRIFORCE, ConsoleSystem.WII_BASED -> {
-                    out += "COIN" to pillBox(r.shoulderLCenter.x, r.shoulderLCenter.y, r.shoulderLW, r.shoulderLH)
-                }
-                else -> {}
+            out += "SHOULDER_L" to pillBox(r.shoulderLCenter.x, r.shoulderLCenter.y, r.shoulderLW, r.shoulderLH)
+            out += "SHOULDER_R" to pillBox(r.shoulderRCenter.x, r.shoulderRCenter.y, r.shoulderRW, r.shoulderRH)
+        }
+        r.extraButtons.forEach { eb ->
+            if (eb.isCircle) {
+                out += eb.id to circleBox(eb.center.x, eb.center.y, eb.width * 0.5f)
+            } else {
+                out += eb.id to pillBox(eb.center.x, eb.center.y, eb.width, eb.height)
             }
         }
         if (profile.showMenuBtn) out += "MENU" to circleBox(r.menuCenter.x, r.menuCenter.y, r.menuRadius)

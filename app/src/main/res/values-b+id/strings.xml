@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Mengunduh: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Kesalahan unduhan: %s</string>
     <string name="shader_off_name">Disabled (Built-in)</string>
-    <string name="shader_off_desc">Use built-in STORM / SkyEmu LCD shader</string>
+    <string name="shader_off_desc">Use built-in STORM / Dolphin shader</string>
     <string name="shader_custom_desc">Custom RetroArch preset (.slangp)</string>
     <string name="shader_imported_shader">Imported RetroArch shader</string>
     <string name="shader_imported_preset">Imported RetroArch preset</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Crisp 3x LCD subpixel grid</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Smooth diagonal pixel-art edge scaling</string>
     <string name="shader_desc_sharp_bilinear">Sharp scaling without shimmering</string>
     <string name="shader_desc_crt">Retro CRT display with scanlines</string>
@@ -1236,6 +1236,7 @@
     <string name="overlay_show_right_stick">Stik analog kanan</string>
     <string name="overlay_show_right_stick_sub">Tambahkan stik kanan yang dapat dikonfigurasi (D-Pad, A/B/L/R, Turbo, Pintasan)</string>
     <string name="overlay_right_stick_mapping">Fungsi stik kanan</string>
+    <string name="rstick_map_c_stick">C-Stick (Stik Analog Kanan)</string>
     <string name="rstick_map_dpad">Arah D-Pad</string>
     <string name="rstick_map_ab_lr">Tombol A / B / L / R</string>
     <string name="rstick_map_turbo">Tombol Turbo (TA / TB)</string>

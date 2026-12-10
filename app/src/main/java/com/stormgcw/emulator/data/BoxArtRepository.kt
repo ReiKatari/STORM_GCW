@@ -6,6 +6,7 @@ import android.util.Log
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.sgw.SgwApiClient
+import com.stormgcw.emulator.sgw.SgwCatalogRepository
 import com.stormgcw.emulator.sgw.SgwSmartDns
 import com.stormgcw.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.CancellationException
@@ -41,11 +42,12 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GCW/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-GCW/1.0.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_GC = "Nintendo_-_GameCube"
     private const val REPO_WII = "Nintendo_-_Wii"
+    private const val REPO_MAME = "MAME"
 
     private data class IndexEntry(
         val fileName: String,
@@ -97,11 +99,13 @@ object BoxArtRepository {
 
     private fun repoNameFor(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.WII, ConsoleSystem.WII_BASED -> REPO_WII
+        ConsoleSystem.TRIFORCE -> REPO_MAME
         else -> REPO_GC
     }
 
     private fun assetNameFor(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.WII, ConsoleSystem.WII_BASED -> "boxart_index/wii.txt"
+        ConsoleSystem.TRIFORCE -> "boxart_index/mame.txt"
         else -> "boxart_index/gc.txt"
     }
 
@@ -110,10 +114,10 @@ object BoxArtRepository {
         val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -252,7 +256,9 @@ object BoxArtRepository {
     }
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
-        ConsoleSystem.WII, ConsoleSystem.WII_BASED -> listOf(ConsoleSystem.WII, ConsoleSystem.GAMECUBE)
+        ConsoleSystem.WII -> listOf(ConsoleSystem.WII, ConsoleSystem.GAMECUBE)
+        ConsoleSystem.WII_BASED -> listOf(ConsoleSystem.WII_BASED, ConsoleSystem.WII, ConsoleSystem.GAMECUBE)
+        ConsoleSystem.TRIFORCE -> listOf(ConsoleSystem.TRIFORCE, ConsoleSystem.GAMECUBE)
         else -> listOf(ConsoleSystem.GAMECUBE, ConsoleSystem.WII)
     }
 
@@ -354,12 +360,40 @@ object BoxArtRepository {
 
         if (useLibretro) {
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+            fetchSgwCatalogFallbackCover(context, rom, key)?.let { return@withContext it }
         }
         if (useRa) {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+            fetchSgwCatalogFallbackCover(context, rom, key)?.let { return@withContext it }
         }
         null
+    }
+
+    private suspend fun fetchSgwCatalogFallbackCover(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+    ): String? {
+        val snap = SgwCatalogRepository.snapshot.value
+        val candidates = (snap.allMainGames + snap.translations)
+        if (candidates.isEmpty()) return null
+        val normRomTitle = normalize(rom.displayTitle.ifBlank { rom.fileName.substringBeforeLast('.') })
+        val normFileTitle = normalize(rom.fileName.substringBeforeLast('.'))
+        val matched = candidates.firstOrNull { entry ->
+            !entry.coverUrl.isNullOrBlank() &&
+                entry.platform.toConsoleSystem() == rom.consoleSystem &&
+                (entry.normalizedTitle == normRomTitle ||
+                    entry.normalizedTitle == normFileTitle ||
+                    normalize(entry.title) == normRomTitle)
+        } ?: candidates.firstOrNull { entry ->
+            !entry.coverUrl.isNullOrBlank() &&
+                (entry.normalizedTitle == normRomTitle || entry.normalizedTitle == normFileTitle)
+        } ?: return null
+
+        val url = matched.coverUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val outFile = File(libretroCacheDir(context), "$key.png")
+        return downloadImageToFile(url, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
     }
 
     private fun extractPreferredRegionsForRom(rom: RomEntry): List<String> {

@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Загрузка: %1$.0f%% (%2$.2f МБ/с)</string>
     <string name="update_error_fmt">Ошибка загрузки: %s</string>
     <string name="shader_off_name">Отключен (Встроенный)</string>
-    <string name="shader_off_desc">Использовать встроенный шейдер STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Использовать встроенный шейдер STORM / Dolphin</string>
     <string name="shader_custom_desc">Пользовательский пресет RetroArch (.slangp)</string>
     <string name="shader_imported_shader">Импортированный шейдер RetroArch</string>
     <string name="shader_imported_preset">Импортированный пресет RetroArch</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Классический зеленоватый монохромный CRT-экран</string>
     <string name="shader_desc_lcd3x">Четкая субпиксельная сетка LCD 3x</string>
     <string name="shader_desc_ags101">Насыщенная цветопередача люминофора NTSC CRT</string>
-    <string name="shader_desc_gbc_color">Точная гамма и цветовой баланс видеопроцессора 2C02</string>
+    <string name="shader_desc_gbc_color">Точная гамма и цветовой баланс видеопроцессора GameCube / Wii</string>
     <string name="shader_desc_xbrz">Сглаживание диагональных контуров пиксель-арта</string>
     <string name="shader_desc_sharp_bilinear">Четкое масштабирование без мерцания</string>
     <string name="shader_desc_crt">Ретро-эффект ЭЛТ со строчной разверткой</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Правый аналоговый стик</string>
     <string name="overlay_show_right_stick_sub">Добавить настраиваемый правый стик на экран (крестовина, A/B/L/R, турбо, горячие клавиши)</string>
     <string name="overlay_right_stick_mapping">Функция правого стика</string>
+    <string name="rstick_map_c_stick">C-Stick (Аналоговый правый стик)</string>
     <string name="rstick_map_dpad">Крестовина (направления)</string>
     <string name="rstick_map_ab_lr">Кнопки A / B / L / R</string>
     <string name="rstick_map_turbo">Турбо-кнопки (TA / TB)</string>

@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgcw.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 101
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -195,7 +195,7 @@ tasks.register("copyNamedReleaseApk") {
     doLast {
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
         val defaultApk = File(releaseDir, "app-release.apk")
-        val apkName = "STORM_NES_${android.defaultConfig.versionName}.apk"
+        val apkName = "STORM_GCW_${android.defaultConfig.versionName}.apk"
         val targetApk = File(releaseDir, apkName)
         val releasesDir = rootDir.resolve("releases").apply { mkdirs() }
         val persistentApk = File(releasesDir, apkName)

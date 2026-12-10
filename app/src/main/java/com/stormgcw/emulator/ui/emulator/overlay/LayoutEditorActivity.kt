@@ -1389,6 +1389,7 @@ private fun LayoutEditorScreen(
                 if (profile.showRightStick) {
                     Text(stringResource(R.string.overlay_right_stick_mapping), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     val rMapChoices = listOf(
+                        RightStickMapping.C_STICK to R.string.rstick_map_c_stick,
                         RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
                         RightStickMapping.DPAD to R.string.rstick_map_dpad,
                         RightStickMapping.TURBO_AB to R.string.rstick_map_turbo,

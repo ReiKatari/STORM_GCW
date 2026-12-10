@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">डाउनलोड हो रहा है: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">डाउनलोड त्रुटि: %s</string>
     <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
-    <string name="shader_off_desc">अंतर्निर्मित STORM / SkyEmu LCD शेडर उपयोग करें</string>
+    <string name="shader_off_desc">अंतर्निर्मित STORM / Dolphin शेडर उपयोग करें</string>
     <string name="shader_custom_desc">कस्टम RetroArch प्रीसेट (.slangp)</string>
     <string name="shader_imported_shader">आयातित RetroArch शेडर</string>
     <string name="shader_imported_preset">आयातित RetroArch प्रीसेट</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">स्पष्ट 3x LCD सबपिक्सल ग्रिड</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">चिकने विकर्ण पिक्सेल-आर्ट किनारे</string>
     <string name="shader_desc_sharp_bilinear">बिना झिलमिलाहट के तीव्र स्केलिंग</string>
     <string name="shader_desc_crt">स्कैनलाइनों के साथ रेट्रो CRT डिस्प्ले</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">दायां एनालॉग स्टिक</string>
     <string name="overlay_show_right_stick_sub">स्क्रीन पर कॉन्फ़िगर करने योग्य दायां स्टिक जोड़ें (D-Pad, A/B/L/R, टर्बो, शॉर्टकट)</string>
     <string name="overlay_right_stick_mapping">दाएं स्टिक का कार्य</string>
+    <string name="rstick_map_c_stick">C-स्टिक (दायाँ एनालॉग स्टिक)</string>
     <string name="rstick_map_dpad">D-Pad दिशाएं</string>
     <string name="rstick_map_ab_lr">A / B / L / R बटन</string>
     <string name="rstick_map_turbo">टर्बो बटन (TA / TB)</string>

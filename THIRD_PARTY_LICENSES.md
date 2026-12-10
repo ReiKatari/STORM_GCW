@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-This application (version **1.0.0**) incorporates open-source emulation cores and libraries distributed under permissive and copyleft OSI-approved licenses (**GPL-2.0+**, **MPL-2.0**, **MIT**, **Apache-2.0**, **BSD-3-Clause**, **zlib**, and **0BSD**).
+This application (version **1.0.1**) incorporates open-source emulation cores and libraries distributed under permissive and copyleft OSI-approved licenses (**GPL-2.0+**, **MPL-2.0**, **MIT**, **Apache-2.0**, **BSD-3-Clause**, **zlib**, and **0BSD**).
 
 ---
 

@@ -1,4 +1,4 @@
-# STORM GCW 1.0.0 - Privacy Policy
+# STORM GCW 1.0.1 - Privacy Policy
 
 **Effective Date:** 2026-12-10
 **Developer:** STORM TEAM

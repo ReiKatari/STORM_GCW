@@ -1492,7 +1492,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     nextTickNs = System.nanoTime()
                 }
             }
-        }, "StormNesEmuThread").apply { start() }
+        }, "StormGcwEmuThread").apply { start() }
     }
 
     private fun applyCoreConfig() {

@@ -23,8 +23,8 @@ using StormGcw.UI.Common;
 namespace StormGcw.UI.Views.Emulation;
 
 /// <summary>
-/// Single-screen NES / Famicom / FDS / Dendy / Arcade / NESmaker emulation viewport with WriteableBitmap rendering,
-/// SkiaSharp 3D console skin frame, per-system interactive button overlay, Zapper lightgun, FDS disk controls,
+/// Single-screen GameCube / Panasonic Q / Wii / Triforce / Wii Based emulation viewport with WriteableBitmap rendering,
+/// SkiaSharp 3D console skin frame, per-system interactive button overlay, Wii Remote IR pointer, disc swap controls,
 /// keyboard + XInput + touch/pointer merging, and quick-action HUD bar.
 /// </summary>
 public class SingleScreenSessionView : Grid
@@ -107,6 +107,11 @@ public class SingleScreenSessionView : Grid
     private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
+    private float _overlayLeftStickX;
+    private float _overlayLeftStickY;
+    private float _overlayRightStickX;
+    private float _overlayRightStickY;
+    private OverlayStickKind _capturedStick = OverlayStickKind.None;
 
     public SingleScreenSessionView()
     {
@@ -901,7 +906,19 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
+        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(
+            w,
+            h,
+            vp,
+            plat,
+            prof,
+            pressedMask,
+            _pointerOverlayTurboMask,
+            hideControlsDeck: !settings.ShowTouchControls,
+            leftStickX: _overlayLeftStickX,
+            leftStickY: _overlayLeftStickY,
+            rightStickX: _overlayRightStickX,
+            rightStickY: _overlayRightStickY);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -956,6 +973,16 @@ public class SingleScreenSessionView : Grid
         _isPointerDownOnOverlay = false;
         _pointerOverlayMask = 0;
         _pointerOverlayTurboMask = 0;
+        bool hadStick = _capturedStick != OverlayStickKind.None || _overlayLeftStickX != 0f || _overlayLeftStickY != 0f || _overlayRightStickX != 0f || _overlayRightStickY != 0f;
+        _capturedStick = OverlayStickKind.None;
+        _overlayLeftStickX = 0f;
+        _overlayLeftStickY = 0f;
+        _overlayRightStickX = 0f;
+        _overlayRightStickY = 0f;
+        if (hadStick)
+        {
+            StormGcwUiState.Instance.Emulator.SetPlayerAnalog(0, 0, 0, 0, 0, 0);
+        }
         PushMasks();
         RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
     }
@@ -964,15 +991,72 @@ public class SingleScreenSessionView : Grid
     {
         uint mask = 0;
         uint turboMask = 0;
-        foreach (var hb in _hitboxes)
+        bool stickChanged = false;
+
+        if (_capturedStick != OverlayStickKind.None)
         {
-            if (hb.Bounds.Contains(p))
+            var stickHb = _hitboxes.FirstOrDefault(h => h.StickKind == _capturedStick);
+            if (stickHb.StickKind != OverlayStickKind.None)
             {
+                float halfW = (float)(stickHb.Bounds.Width * 0.5);
+                float halfH = (float)(stickHb.Bounds.Height * 0.5);
+                float nx = halfW > 1f ? Math.Clamp((float)((p.X - stickHb.Bounds.Center.X) / halfW), -1f, 1f) : 0f;
+                float ny = halfH > 1f ? Math.Clamp((float)((p.Y - stickHb.Bounds.Center.Y) / halfH), -1f, 1f) : 0f;
+                if (_capturedStick == OverlayStickKind.LeftStick)
+                {
+                    _overlayLeftStickX = nx;
+                    _overlayLeftStickY = ny;
+                }
+                else
+                {
+                    _overlayRightStickX = nx;
+                    _overlayRightStickY = ny;
+                }
+                stickChanged = true;
+            }
+        }
+        else
+        {
+            foreach (var hb in _hitboxes)
+            {
+                if (!hb.Bounds.Contains(p)) continue;
+                if (hb.StickKind != OverlayStickKind.None)
+                {
+                    _capturedStick = hb.StickKind;
+                    float halfW = (float)(hb.Bounds.Width * 0.5);
+                    float halfH = (float)(hb.Bounds.Height * 0.5);
+                    float nx = halfW > 1f ? Math.Clamp((float)((p.X - hb.Bounds.Center.X) / halfW), -1f, 1f) : 0f;
+                    float ny = halfH > 1f ? Math.Clamp((float)((p.Y - hb.Bounds.Center.Y) / halfH), -1f, 1f) : 0f;
+                    if (_capturedStick == OverlayStickKind.LeftStick)
+                    {
+                        _overlayLeftStickX = nx;
+                        _overlayLeftStickY = ny;
+                    }
+                    else
+                    {
+                        _overlayRightStickX = nx;
+                        _overlayRightStickY = ny;
+                    }
+                    stickChanged = true;
+                    break;
+                }
                 if (hb.IsTurbo) turboMask |= (uint)hb.Key;
                 else mask |= (uint)hb.Key;
             }
         }
-        if (mask != _pointerOverlayMask || turboMask != _pointerOverlayTurboMask)
+
+        if (stickChanged)
+        {
+            StormGcwUiState.Instance.Emulator.SetPlayerAnalog(
+                (short)Math.Clamp(_overlayLeftStickX * 32767f, -32767f, 32767f),
+                (short)Math.Clamp(_overlayLeftStickY * 32767f, -32767f, 32767f),
+                (short)Math.Clamp(_overlayRightStickX * 32767f, -32767f, 32767f),
+                (short)Math.Clamp(_overlayRightStickY * 32767f, -32767f, 32767f),
+                0,
+                0);
+        }
+
+        if (mask != _pointerOverlayMask || turboMask != _pointerOverlayTurboMask || stickChanged)
         {
             _pointerOverlayMask = mask;
             _pointerOverlayTurboMask = turboMask;

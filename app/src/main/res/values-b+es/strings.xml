@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Descargando: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Error de descarga: %s</string>
     <string name="shader_off_name">Desactivado (Integrado)</string>
-    <string name="shader_off_desc">Usar el shader integrado STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Usar el shader integrado STORM / Dolphin</string>
     <string name="shader_custom_desc">Preajuste RetroArch personalizado (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importado</string>
     <string name="shader_imported_preset">Preajuste RetroArch importado</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Cuadrícula LCD 3x nítida</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Suavizado de bordes diagonales pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Escalado nítido sin parpadeo</string>
     <string name="shader_desc_crt">Efecto CRT retro con líneas de escaneo</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Stick analogico derecho</string>
     <string name="overlay_show_right_stick_sub">Anadir stick derecho configurable en pantalla (cruceta, A/B/L/R, turbo, atajos)</string>
     <string name="overlay_right_stick_mapping">Funcion del stick derecho</string>
+    <string name="rstick_map_c_stick">Stick C (Joystick analógico derecho)</string>
     <string name="rstick_map_dpad">Direcciones de cruceta</string>
     <string name="rstick_map_ab_lr">Botones A / B / L / R</string>
     <string name="rstick_map_turbo">Botones Turbo (TA / TB)</string>

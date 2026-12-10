@@ -278,6 +278,111 @@ static bool extract_small_rom_from_zip(const std::vector<uint8_t>& zip_bytes,
     return false;
 }
 
+static bool inspect_zip_file_gcw(const char* zip_path,
+                                 std::vector<uint8_t>& out_head,
+                                 std::string& out_inner_name,
+                                 uint64_t& out_uncomp_size,
+                                 uint16_t* out_method = nullptr,
+                                 uint64_t* out_data_offset = nullptr,
+                                 uint64_t* out_comp_size = nullptr) {
+    out_head.clear();
+    out_inner_name.clear();
+    out_uncomp_size = 0;
+    FILE* f = storm_fopen_utf8(zip_path, "rb");
+    if (!f) return false;
+    auto rd16 = [](const uint8_t* d) -> uint16_t {
+        return static_cast<uint16_t>(d[0]) | (static_cast<uint16_t>(d[1]) << 8);
+    };
+    auto rd32 = [](const uint8_t* d) -> uint32_t {
+        return static_cast<uint32_t>(d[0]) | (static_cast<uint32_t>(d[1]) << 8) |
+               (static_cast<uint32_t>(d[2]) << 16) | (static_cast<uint32_t>(d[3]) << 24);
+    };
+    uint64_t file_len = get_file_size_utf8(zip_path);
+    uint64_t off = 0;
+    bool found = false;
+    while (off + 30 <= file_len) {
+        uint8_t hdr[30]{};
+        if (std::fseek(f, static_cast<long>(off), SEEK_SET) != 0 || std::fread(hdr, 1, 30, f) != 30) break;
+        if (hdr[0] != 0x50 || hdr[1] != 0x4B || hdr[2] != 0x03 || hdr[3] != 0x04) break;
+        uint16_t flags = rd16(hdr + 6);
+        uint16_t method = rd16(hdr + 8);
+        uint32_t comp_sz = rd32(hdr + 18);
+        uint32_t uncomp_sz = rd32(hdr + 22);
+        uint16_t name_len = rd16(hdr + 26);
+        uint16_t extra_len = rd16(hdr + 28);
+        uint64_t data_off = off + 30 + name_len + extra_len;
+        if (name_len == 0 || data_off > file_len) break;
+        std::string ename(name_len, '\0');
+        if (std::fread(&ename[0], 1, name_len, f) != name_len) break;
+        std::string eext = to_lower_ext(ename.c_str());
+        if ((flags & 0x08u) == 0 && is_gcw_image_ext(eext) && uncomp_sz > 0) {
+            out_inner_name = ename;
+            out_uncomp_size = uncomp_sz;
+            if (out_method) *out_method = method;
+            if (out_data_offset) *out_data_offset = data_off;
+            if (out_comp_size) *out_comp_size = comp_sz;
+            if (method == 0 && data_off + std::min<uint64_t>(comp_sz, 65536u) <= file_len) {
+                size_t to_rd = static_cast<size_t>(std::min<uint64_t>(comp_sz, 65536u));
+                out_head.resize(to_rd);
+                if (std::fseek(f, static_cast<long>(data_off), SEEK_SET) == 0) {
+                    size_t got = std::fread(out_head.data(), 1, to_rd, f);
+                    out_head.resize(got);
+                }
+            } else if (method == 8 && comp_sz <= 64u * 1024u * 1024u && data_off + comp_sz <= file_len) {
+                std::vector<uint8_t> comp(comp_sz);
+                if (std::fseek(f, static_cast<long>(data_off), SEEK_SET) == 0 &&
+                    std::fread(comp.data(), 1, comp_sz, f) == comp_sz) {
+                    std::vector<uint8_t> full;
+                    if (storm::zip::inflate_raw(comp.data(), comp.size(), uncomp_sz, full) && !full.empty()) {
+                        size_t n = std::min<size_t>(full.size(), 65536u);
+                        out_head.assign(full.begin(), full.begin() + n);
+                    }
+                }
+            }
+            if (out_head.empty()) {
+                // Header could not be inflated in RAM (e.g. >64MB deflated): provide synthetic zeroed head so filename/ext platform detection still succeeds safely
+                out_head.assign(256, 0);
+            }
+            found = true;
+            break;
+        }
+        if ((flags & 0x08u) != 0) break;
+        off = data_off + comp_sz;
+    }
+    std::fclose(f);
+    return found;
+}
+
+static bool copy_zip_stored_to_file(const char* zip_path, uint64_t data_off, uint64_t size, const char* dst_path) {
+    FILE* src = storm_fopen_utf8(zip_path, "rb");
+    if (!src) return false;
+    FILE* dst = storm_fopen_utf8(dst_path, "wb");
+    if (!dst) {
+        std::fclose(src);
+        return false;
+    }
+    bool ok = true;
+    if (std::fseek(src, static_cast<long>(data_off), SEEK_SET) != 0) {
+        ok = false;
+    } else {
+        std::vector<uint8_t> buf(262144);
+        uint64_t rem = size;
+        while (rem > 0) {
+            size_t chunk = static_cast<size_t>(std::min<uint64_t>(rem, buf.size()));
+            size_t rd = std::fread(buf.data(), 1, chunk, src);
+            if (rd == 0 || std::fwrite(buf.data(), 1, rd, dst) != rd) {
+                ok = false;
+                break;
+            }
+            rem -= rd;
+        }
+    }
+    std::fclose(dst);
+    std::fclose(src);
+    if (!ok) std::remove(dst_path);
+    return ok;
+}
+
 static int detect_rom_format(const uint8_t* data, size_t size, const char* name_hint) {
     if (size >= 4) {
         if (std::memcmp(data, "RVZ\x01", 4) == 0) return 1;
@@ -695,6 +800,12 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         var->value = val_buf;
         return true;
     }
+    if (std::strcmp(k, "dolphin_shader_compilation_mode") == 0) {
+        return set_val("2"); // Asynchronous UberShaders
+    }
+    if (std::strcmp(k, "dolphin_wait_for_shaders") == 0) {
+        return set_val("disabled");
+    }
     if (std::strcmp(k, "dolphin_cpu_core") == 0) {
         if (ctx->cfg.cpu_core == STORM_GCW_CPU_INTERP || ctx->compiler.mode() == STORM_COMPILER_ACCURACY) {
             return set_val("0");
@@ -712,7 +823,10 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         var->value = val_buf;
         return true;
     }
-    if (std::strcmp(k, "dolphin_main_cpu_thread") == 0) return set_val(ctx->cfg.dual_core ? "enabled" : "disabled");
+    if (std::strcmp(k, "dolphin_main_cpu_thread") == 0) {
+        // Single-thread EGL safety unless shared context is active
+        return set_val("disabled");
+    }
     if (std::strcmp(k, "dolphin_fastmem") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_fastmem_arena") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_fast_disc_speed") == 0) return set_val(ctx->cfg.fast_disc_speed ? "enabled" : "disabled");
@@ -726,6 +840,16 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
     if (std::strcmp(k, "dolphin_enable_rumble") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_dsp_hle") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_dsp_jit") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_efb_scaled_copy") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_efb_to_texture") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_xfb_to_texture_enable") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_defer_efb_copies") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_skip_dupe_frames") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_early_xfb_output") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_fast_texture_sampling") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_fast_depth_calculation") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_force_true_color") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_disable_copy_filter") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_wiimote_default_device") == 0) return set_val("frontend");
     if (std::strcmp(k, "dolphin_ir_mode") == 0) return set_val("1");
     if (std::strcmp(k, "dolphin_ir_passthrough") == 0) return set_val("enabled");
@@ -792,7 +916,7 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
             if (!data) return false;
 #ifdef __ANDROID__
-            *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGLES3;
+            *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGLES_VERSION;
 #else
             *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
 #endif
@@ -803,6 +927,7 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
             if (!ctx->hw_gl.init(cb->context_type, cb->version_major, cb->version_minor, cb->depth, cb->stencil)) {
                 return false;
             }
+            ctx->hw_gl.clear_current();
             cb->get_current_framebuffer = storm_hw_get_fbo;
             cb->get_proc_address = storm_hw_get_proc_address;
             ctx->hw_render = *cb;
@@ -811,6 +936,9 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
             return true;
         }
         case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
+            if (ctx && ctx->hw_gl.is_ready()) {
+                return ctx->hw_gl.create_shared_context();
+            }
             return true;
         case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
         case RETRO_ENVIRONMENT_SET_GEOMETRY: {
@@ -1118,13 +1246,16 @@ static void unload_backend_locked(StormGcwContext* ctx) {
     if (ctx->rom_loaded && ctx->libretro.lib.is_loaded()) {
         g_active_ctx = ctx;
         if (ctx->has_hw_render && ctx->hw_render.context_destroy && ctx->hw_gl.is_ready()) {
-            ctx->hw_gl.make_current();
-            ctx->hw_render.context_destroy();
+            if (ctx->hw_context_reset_done && ctx->hw_gl.make_current()) {
+                ctx->hw_render.context_destroy();
+            }
+            ctx->hw_gl.clear_current();
         }
         ctx->libretro.unload_game();
         ctx->libretro.deinit();
         if (g_loaded_ctx == ctx) g_loaded_ctx = nullptr;
     }
+    ctx->hw_gl.clear_current();
     ctx->hw_gl.destroy();
     ctx->has_hw_render = false;
     ctx->hw_context_reset_done = false;
@@ -1146,6 +1277,7 @@ static void unload_backend_locked(StormGcwContext* ctx) {
 
 static int init_backend_with_rom_locked(StormGcwContext* ctx, const std::vector<uint8_t>& head_buf, uint64_t total_size) {
     if (!ctx || head_buf.empty()) return -1;
+    if (head_buf.size() >= 4 && std::memcmp(head_buf.data(), "PK\x03\x04", 4) == 0) return -3;
     if (!ctx->libretro.load()) return -2;
 
     std::lock_guard<std::recursive_mutex> lib_lock(g_libretro_mu);
@@ -1173,7 +1305,9 @@ static int init_backend_with_rom_locked(StormGcwContext* ctx, const std::vector<
 
     // Dolphin reads discs/executables from filesystem path; materialize buffer ROM if needed
     std::string boot_path = ctx->rom_virtual_name;
-    if (!ctx->rom_data.empty() && get_file_size_utf8(boot_path.c_str()) == 0) {
+    if (!ctx->temp_rom_path.empty() && get_file_size_utf8(ctx->temp_rom_path.c_str()) > 0) {
+        boot_path = ctx->temp_rom_path;
+    } else if (!ctx->rom_data.empty() && get_file_size_utf8(boot_path.c_str()) == 0) {
         std::string ext = to_lower_ext(boot_path.c_str());
         if (ext.empty()) ext = ".dol";
         std::string base_dir = (!ctx->save_dir.empty() && ctx->save_dir != ".") ? ctx->save_dir : ".";
@@ -1216,19 +1350,16 @@ static int init_backend_with_rom_locked(StormGcwContext* ctx, const std::vector<
     ginfo.size = ctx->rom_data.size();
 
     if (!ctx->libretro.load_game(&ginfo)) {
+        ctx->hw_gl.clear_current();
         ctx->libretro.deinit();
         ctx->hw_gl.destroy();
         return -3;
     }
 
+    // Defer hw_render.context_reset() to first storm_gcw_run_frame() on StormGcwEmuThread,
+    // and ensure loader thread does NOT hold the EGL/GL context current.
     if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
-        ctx->hw_gl.make_current();
-        ctx->hw_gl.ensure_fbo(static_cast<uint32_t>(std::max(640, ctx->video_w)),
-                              static_cast<uint32_t>(std::max(528, ctx->video_h)));
-        if (ctx->hw_render.context_reset) {
-            ctx->hw_render.context_reset();
-            ctx->hw_context_reset_done = true;
-        }
+        ctx->hw_gl.clear_current();
     }
 
     struct retro_system_av_info av{};
@@ -1317,8 +1448,13 @@ STORM_GCW_API void storm_gcw_reset(StormGcwContext* ctx) {
     std::lock_guard<std::recursive_mutex> lib_lock(g_libretro_mu);
     if (!ctx->rom_loaded || !ctx->libretro.lib.is_loaded()) return;
     g_active_ctx = ctx;
-    if (ctx->has_hw_render) ctx->hw_gl.make_current();
+    if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
+        ctx->hw_gl.make_current();
+    }
     ctx->libretro.reset();
+    if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
+        ctx->hw_gl.clear_current();
+    }
     ctx->rewind.reset();
     ctx->audio_dsp.reset();
     ctx->video_pp.reset();
@@ -1391,9 +1527,14 @@ STORM_GCW_API int storm_gcw_load_rom_file(StormGcwContext* ctx, const char* rom_
     uint64_t total_size = 0;
     ctx->rom_data.clear();
     ctx->rom_virtual_name = rom_path;
+    if (!ctx->temp_rom_path.empty()) {
+        std::remove(ctx->temp_rom_path.c_str());
+        ctx->temp_rom_path.clear();
+    }
 
     if (ext == ".zip") {
         std::vector<uint8_t> zip_raw;
+        bool loaded_small = false;
         if (read_file_bytes(rom_path, zip_raw)) {
             std::string inner_name;
             if (extract_small_rom_from_zip(zip_raw, ctx->rom_data, inner_name)) {
@@ -1401,11 +1542,34 @@ STORM_GCW_API int storm_gcw_load_rom_file(StormGcwContext* ctx, const char* rom_
                 total_size = ctx->rom_data.size();
                 head_buf.assign(ctx->rom_data.begin(),
                                 ctx->rom_data.begin() + std::min<size_t>(ctx->rom_data.size(), 65536u));
+                loaded_small = true;
             }
+        }
+        if (!loaded_small) {
+            std::string inner_name;
+            uint16_t method = 0;
+            uint64_t data_off = 0, comp_sz = 0;
+            if (!inspect_zip_file_gcw(rom_path, head_buf, inner_name, total_size, &method, &data_off, &comp_sz)) {
+                return -3;
+            }
+            if (method != 0) {
+                return -3;
+            }
+            std::string iext = to_lower_ext(inner_name.c_str());
+            std::string base_dir = (!ctx->cfg.save_dir[0] ? dirname_of(rom_path) : std::string(ctx->cfg.save_dir));
+            ctx->temp_rom_path = base_dir + "/storm_gcw_temp" + iext;
+            if (!copy_zip_stored_to_file(rom_path, data_off, comp_sz, ctx->temp_rom_path.c_str())) {
+                ctx->temp_rom_path.clear();
+                return -3;
+            }
+            ctx->rom_virtual_name = std::string(rom_path) + "/" + inner_name;
         }
     }
     if (head_buf.empty()) {
         if (!read_file_head(rom_path, 65536u, head_buf, &total_size)) return -1;
+        if (head_buf.size() >= 4 && std::memcmp(head_buf.data(), "PK\x03\x04", 4) == 0) {
+            return -3;
+        }
         if (is_small_memory_ext(ext) && total_size <= 64ULL * 1024ULL * 1024ULL) {
             read_file_bytes(rom_path, ctx->rom_data);
         }
@@ -1446,6 +1610,16 @@ STORM_GCW_API void storm_gcw_unload_rom(StormGcwContext* ctx) {
 
 STORM_GCW_API int storm_gcw_inspect_rom_file(const char* rom_path, StormGcwRomInfo* out_info) {
     if (!rom_path || !out_info) return -1;
+    std::string ext = to_lower_ext(rom_path);
+    if (ext == ".zip") {
+        std::vector<uint8_t> head;
+        std::string inner_name;
+        uint64_t total = 0;
+        if (!inspect_zip_file_gcw(rom_path, head, inner_name, total)) return -3;
+        std::string hint = std::string(rom_path) + "/" + inner_name;
+        fill_rom_info(head.data(), head.size(), total, hint.c_str(), out_info);
+        return 0;
+    }
     std::vector<uint8_t> head;
     uint64_t total = 0;
     if (!read_file_head(rom_path, 65536u, head, &total)) return -1;
@@ -1628,12 +1802,23 @@ STORM_GCW_API int storm_gcw_run_frame(StormGcwContext* ctx) {
 
     g_active_ctx = ctx;
     if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
-        ctx->hw_gl.make_current();
+        if (!ctx->hw_gl.make_current()) return -4;
+        uint32_t efb = static_cast<uint32_t>(std::clamp(ctx->cfg.resolution_scale, 1, 4));
+        uint32_t target_w = std::max<uint32_t>(640u * efb, static_cast<uint32_t>(std::max(0, ctx->video_w)));
+        uint32_t target_h = std::max<uint32_t>(528u * efb, static_cast<uint32_t>(std::max(0, ctx->video_h)));
+        ctx->hw_gl.ensure_fbo(target_w, target_h);
+        if (!ctx->hw_context_reset_done && ctx->hw_render.context_reset) {
+            ctx->hw_render.context_reset();
+            ctx->hw_context_reset_done = true;
+        }
     }
 
     auto t0 = std::chrono::steady_clock::now();
     ctx->libretro.run();
     auto t1 = std::chrono::steady_clock::now();
+    if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
+        ctx->hw_gl.clear_current();
+    }
     double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
     ctx->compiler.record_frame_time_us(us);
 
@@ -1797,8 +1982,9 @@ STORM_GCW_API int storm_gcw_rewind_step(StormGcwContext* ctx) {
     if (!ctx->rewind.pop_state(st, ctx->compiler.simd_active())) return -1;
     g_active_ctx = ctx;
     if (!ctx->libretro.unserialize(st.data(), st.size())) return -1;
-    if (ctx->has_hw_render) ctx->hw_gl.make_current();
+    if (ctx->has_hw_render && ctx->hw_gl.is_ready()) ctx->hw_gl.make_current();
     ctx->libretro.run();
+    if (ctx->has_hw_render && ctx->hw_gl.is_ready()) ctx->hw_gl.clear_current();
     return 0;
 }
 

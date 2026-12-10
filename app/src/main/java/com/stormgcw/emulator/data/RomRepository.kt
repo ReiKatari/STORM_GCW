@@ -186,7 +186,7 @@ object RomRepository {
                 out.add(prev)
                 continue
             }
-            val inspected = inspectUri(context, uri, name)?.let { fresh ->
+            val inspected = inspectUri(context, uri, name, folderHint = dir.name)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -234,7 +234,7 @@ object RomRepository {
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, childName)?.let { fresh ->
+            val inspected = inspectUri(context, child.uri, childName, folderHint = dir.name)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -258,6 +258,7 @@ object RomRepository {
         context: Context,
         uri: Uri,
         fileNameHint: String? = null,
+        folderHint: String? = null,
     ): RomEntry? {
         val name = fileNameHint ?: resolveFileName(context, uri)
         val ext = name.substringAfterLast('.', "").lowercase()
@@ -267,10 +268,17 @@ object RomRepository {
             DocumentFile.fromSingleUri(context, uri)?.length() ?: 0L
         }
         val headBytesPair = runCatching { extractRomHeadBytes(context, uri, name, ext) }.getOrNull() ?: return null
-        val (bytes, innerName) = headBytesPair
-        val info = NativeCore.inspectRomBuffer(bytes, "${uri.path ?: ""}/$innerName") ?: return null
+        val (bytes, innerName, archiveUncompSize) = headBytesPair
+        val baseHint = uri.path?.takeIf { it.isNotBlank() } ?: folderHint?.takeIf { it.isNotBlank() } ?: ""
+        val fullHint = listOfNotNull(
+            folderHint?.takeIf { it.isNotBlank() && !baseHint.contains(it, ignoreCase = true) },
+            baseHint.takeIf { it.isNotBlank() },
+            innerName,
+        ).joinToString("/")
+        val info = NativeCore.inspectRomBuffer(bytes, fullHint) ?: return null
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
+        val effectiveSize = if (archiveUncompSize > 0L) archiveUncompSize else if (totalSize > 0L) totalSize else info.romSize
         return RomEntry(
             uriString = uri.toString(),
             fileName = name,
@@ -280,7 +288,7 @@ object RomRepository {
             region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,
             md5 = info.md5,
-            romSize = if (totalSize > 0L) totalSize else info.romSize,
+            romSize = effectiveSize,
             hwFlags = info.hwFlags,
             discNumber = info.discNumber,
             romFormat = info.romFormat,
@@ -301,8 +309,7 @@ object RomRepository {
         }
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
         if (ext in ARCHIVE_EXTENSIONS) {
-            val pair = runCatching { extractArchiveToCache(context, uri, rom.fileName, ext, cacheDir) }.getOrNull()
-            if (pair != null) return@withContext pair
+            return@withContext runCatching { extractArchiveToCache(context, uri, rom.fileName, ext, cacheDir) }.getOrNull()
         }
         val safeName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val outFile = File(cacheDir, safeName)
@@ -340,7 +347,13 @@ object RomRepository {
         return if (off == maxBytes) buf else buf.copyOf(off)
     }
 
-    private fun extractRomHeadBytes(context: Context, uri: Uri, name: String, ext: String): Pair<ByteArray, String>? {
+    private data class HeadProbeResult(
+        val bytes: ByteArray,
+        val innerName: String,
+        val uncompressedSize: Long = 0L,
+    )
+
+    private fun extractRomHeadBytes(context: Context, uri: Uri, name: String, ext: String): HeadProbeResult? {
         val headMax = 65536
         if (ext == "zip") {
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -350,7 +363,11 @@ object RomRepository {
                         if (entry.isDirectory) continue
                         val eExt = entry.name.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            return readUpTo(zis, headMax) to entry.name.substringAfterLast('/')
+                            return HeadProbeResult(
+                                bytes = readUpTo(zis, headMax),
+                                innerName = entry.name.substringAfterLast('/'),
+                                uncompressedSize = entry.size.coerceAtLeast(0L),
+                            )
                         }
                     }
                 }
@@ -378,7 +395,11 @@ object RomRepository {
                                 if (rd <= 0) break
                                 offset += rd
                             }
-                            return (if (offset == bytes.size) bytes else bytes.copyOf(offset)) to entry.name.substringAfterLast('/')
+                            return HeadProbeResult(
+                                bytes = if (offset == bytes.size) bytes else bytes.copyOf(offset),
+                                innerName = entry.name.substringAfterLast('/'),
+                                uncompressedSize = entry.size.coerceAtLeast(0L),
+                            )
                         }
                     }
                 }
@@ -389,7 +410,7 @@ object RomRepository {
         }
 
         val bytes = context.contentResolver.openInputStream(uri)?.use { readUpTo(it, headMax) } ?: return null
-        return bytes to name
+        return HeadProbeResult(bytes, name, 0L)
     }
 
     private fun extractArchiveToCache(context: Context, uri: Uri, name: String, ext: String, cacheDir: File): File? {

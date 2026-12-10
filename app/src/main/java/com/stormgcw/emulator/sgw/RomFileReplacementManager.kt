@@ -162,7 +162,7 @@ object RomFileReplacementManager {
             val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
 
-            // 3. Verify payload (>= 512 bytes, valid NES/FDS/UNIF ROM, not HTML/JSON/archive)
+            // 3. Verify payload (>= 512 bytes, valid GC/Wii/Triforce ROM or disc, not HTML/JSON/archive)
             verifyRomPayload(romPayload)
             val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
                 ?: return@withContext SgwReplaceResult(

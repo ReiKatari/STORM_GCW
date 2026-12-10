@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Baixando: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Erro no download: %s</string>
     <string name="shader_off_name">Desativado (Integrado)</string>
-    <string name="shader_off_desc">Usar shader interno STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Usar shader interno STORM / Dolphin</string>
     <string name="shader_custom_desc">Predefinição RetroArch personalizada (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importado</string>
     <string name="shader_imported_preset">Predefinição RetroArch importada</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">Grade subpixel LCD 3x nítida</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">Suavização de bordas diagonais pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Escala nítida sem cintilação</string>
     <string name="shader_desc_crt">Efeito CRT retrô com scanlines</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">Analogico direito</string>
     <string name="overlay_show_right_stick_sub">Adicionar analogico direito configuravel na tela (direcional, A/B/L/R, turbo, atalhos)</string>
     <string name="overlay_right_stick_mapping">Funcao do analogico direito</string>
+    <string name="rstick_map_c_stick">Analógico C (Direito)</string>
     <string name="rstick_map_dpad">Direcoes do D-Pad</string>
     <string name="rstick_map_ab_lr">Botoes A / B / L / R</string>
     <string name="rstick_map_turbo">Botoes Turbo (TA / TB)</string>

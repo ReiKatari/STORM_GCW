@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">ダウンロード中: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">ダウンロードエラー: %s</string>
     <string name="shader_off_name">無効 (内蔵)</string>
-    <string name="shader_off_desc">内蔵のSTORM / SkyEmu LCDシェーダーを使用</string>
+    <string name="shader_off_desc">内蔵のSTORM / Dolphinシェーダーを使用</string>
     <string name="shader_custom_desc">カスタムRetroArchプリセット (.slangp)</string>
     <string name="shader_imported_shader">インポート済みRetroArchシェーダー</string>
     <string name="shader_imported_preset">インポート済みRetroArchプリセット</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Classic olive monochrome CRT phosphor look</string>
     <string name="shader_desc_lcd3x">くっきりとした3倍LCDサブピクセル格子</string>
     <string name="shader_desc_ags101">Rich NTSC CRT phosphor gamma and warm highlights</string>
-    <string name="shader_desc_gbc_color">Accurate 2C02 PPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
     <string name="shader_desc_xbrz">ドット絵の斜め輪郭を滑らかに補間</string>
     <string name="shader_desc_sharp_bilinear">ちらつきのないシャープな拡大表示</string>
     <string name="shader_desc_crt">走査線付きのレトロCRTブラウン管風</string>
@@ -1214,6 +1214,7 @@
     <string name="overlay_show_right_stick">右アナログスティック</string>
     <string name="overlay_show_right_stick_sub">カスタマイズ可能な右スティックを画面に追加 (十字キー / A・B・L・R / 連射 / ホットキー)</string>
     <string name="overlay_right_stick_mapping">右スティックの割り当て</string>
+    <string name="rstick_map_c_stick">Cスティック (右アナログスティック)</string>
     <string name="rstick_map_dpad">十字キー方向</string>
     <string name="rstick_map_ab_lr">A / B / L / R ボタン</string>
     <string name="rstick_map_turbo">連射ボタン (TA / TB)</string>

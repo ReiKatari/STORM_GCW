@@ -201,7 +201,7 @@ public sealed class GbcaAppSettings
     public bool ShowTranslateButton { get; set; } = false; // Hidden by default
 
     // Badges & Covers
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;

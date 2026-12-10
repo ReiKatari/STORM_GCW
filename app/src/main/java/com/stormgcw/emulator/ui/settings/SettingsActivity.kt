@@ -1488,6 +1488,7 @@ private fun SettingsScreen(
                     )
                     if (ov.showRightStick) {
                         val rMapLabel = when (com.stormgcw.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)) {
+                            com.stormgcw.emulator.model.RightStickMapping.C_STICK -> R.string.rstick_map_c_stick
                             com.stormgcw.emulator.model.RightStickMapping.DPAD -> R.string.rstick_map_dpad
                             com.stormgcw.emulator.model.RightStickMapping.AB_LR -> R.string.rstick_map_ab_lr
                             com.stormgcw.emulator.model.RightStickMapping.TURBO_AB -> R.string.rstick_map_turbo
@@ -1940,7 +1941,7 @@ private fun SettingsScreen(
                     // 3. CREDITS section (matching pref_about.xml credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
                     val creditsList = listOf(
-                        "STORM CORE" to "MPL-2.0 / MIT / GPL-2.0+ - Unified NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10 & NESmaker core",
+                        "STORM CORE" to "MPL-2.0 / MIT / GPL-2.0+ - Unified GameCube, Panasonic Q, Wii, Triforce & Wii Based core",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
                         "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
@@ -2662,6 +2663,7 @@ private fun SettingsChoiceDialogHost(
         val ov = GbcaPrefs.getOverlayProfile(controlsTabSystem)
         val curMap = com.stormgcw.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)
         val mapChoices = listOf(
+            com.stormgcw.emulator.model.RightStickMapping.C_STICK to R.string.rstick_map_c_stick,
             com.stormgcw.emulator.model.RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
             com.stormgcw.emulator.model.RightStickMapping.DPAD to R.string.rstick_map_dpad,
             com.stormgcw.emulator.model.RightStickMapping.TURBO_AB to R.string.rstick_map_turbo,
