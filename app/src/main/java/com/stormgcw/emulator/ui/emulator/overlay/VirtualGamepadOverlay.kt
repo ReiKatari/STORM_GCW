@@ -198,10 +198,10 @@ fun computeOverlayControlRects(
     fun dpPx(v: Float): Float = v * densityPx.coerceIn(1.5f, 4.5f)
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
-    val dpadR = (minDim * (if (isLandscape) 0.098f else 0.114f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(32f), dpPx(52f))
-    val rStickR = (minDim * (if (isLandscape) 0.084f else 0.098f) * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(28f), dpPx(48f))
-    val secDpadR = (minDim * (if (isLandscape) 0.082f else 0.092f) * baseScale).coerceIn(dpPx(26f), dpPx(42f))
-    val baseAbR = (minDim * (if (isLandscape) 0.047f else 0.055f) * baseScale).coerceIn(dpPx(16f), dpPx(25f))
+    val dpadR = (minDim * (if (isLandscape) 0.118f else 0.132f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(38f), dpPx(64f))
+    val rStickR = (minDim * (if (isLandscape) 0.100f else 0.112f) * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(34f), dpPx(56f))
+    val secDpadR = (minDim * (if (isLandscape) 0.096f else 0.108f) * baseScale).coerceIn(dpPx(32f), dpPx(52f))
+    val baseAbR = (minDim * (if (isLandscape) 0.058f else 0.068f) * baseScale).coerceIn(dpPx(20f), dpPx(31f))
     val abClusterScale = ctrlScale(activeControls.abPos.scale)
     val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(dpPx(14f), dpPx(36f))
     val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(dpPx(14f), dpPx(36f))
@@ -210,7 +210,7 @@ fun computeOverlayControlRects(
     val selectH = selectW * 0.36f
     val startW = (basePillW * ctrlScale(activeControls.startPos.scale)).coerceIn(dpPx(32f), dpPx(70f))
     val startH = startW * 0.36f
-    val baseShW = (minDim * (if (isLandscape) 0.120f else 0.142f) * baseScale).coerceIn(dpPx(38f), dpPx(56f))
+    val baseShW = (minDim * (if (isLandscape) 0.138f else 0.162f) * baseScale).coerceIn(dpPx(44f), dpPx(68f))
     val shLW = (baseShW * ctrlScale(activeControls.lPos.scale)).coerceIn(dpPx(34f), dpPx(76f))
     val shLH = shLW * 0.36f
     val shRW = (baseShW * ctrlScale(activeControls.rPos.scale)).coerceIn(dpPx(34f), dpPx(76f))
@@ -385,7 +385,7 @@ fun computeOverlayControlRects(
     val secDpadCenterClamped: Offset? = if (profile.useAnalogStick && profile.showDpad) {
         val minSecY = dpadCenterClamped.y + dpadR + secDpadR + 14f
         val maxSecY = (selectCenterClamped.y - selectH * 0.5f - secDpadR - 12f).coerceAtLeast(minSecY)
-        val rawSecY = safeTopPx + safeH * (if (isLandscape) 0.625f else 0.835f)
+        val rawSecY = safeTopPx + safeH * (if (isLandscape) 0.700f else 0.845f)
         Offset(
             dpadCenterClamped.x.coerceIn(safeLeftPx + secDpadR + 6f, (w - safeRightPx - secDpadR - 6f).coerceAtLeast(safeLeftPx + secDpadR + 6f)),
             rawSecY.coerceIn(minSecY, maxSecY),
@@ -396,14 +396,19 @@ fun computeOverlayControlRects(
 
     val extras = mutableListOf<ExtraButtonSpec>()
     if (profile.showABButtons) {
-        val faceExtraR = (baseAbR * 0.78f).coerceIn(dpPx(14f), dpPx(21f))
-        val subColX = (minOf(btnB.x - btnBR, turboB.x - turboBR) - faceExtraR - (if (isLandscape) 14f else 20f))
-            .coerceIn(safeLeftPx + faceExtraR + 6f, (w - safeRightPx - faceExtraR - 6f).coerceAtLeast(safeLeftPx + faceExtraR + 6f))
-        val minExtraY = (if (hasRightAction) shRCenter.y + shRH * 0.5f + faceExtraR + 10f else safeTopPx + faceExtraR + 8f)
-        val yY = turboB.y.coerceIn(minExtraY, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(minExtraY))
-        val xY = (yY + faceExtraR * 2f + 14f).coerceIn(yY + faceExtraR * 2f + 8f, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(yY + faceExtraR * 2f + 8f))
-        extras += ExtraButtonSpec("Y", "Y", NativeCore.KEY_Y, Offset(subColX, yY), faceExtraR * 2f, faceExtraR * 2f, isCircle = true, accentKind = 1)
-        extras += ExtraButtonSpec("X", "X", NativeCore.KEY_X, Offset(subColX, xY), faceExtraR * 2f, faceExtraR * 2f, isCircle = true, accentKind = 1)
+        val faceExtraR = (baseAbR * 0.88f).coerceIn(dpPx(18f), dpPx(27f))
+        val minExtraY = (if (hasRightAction) shRCenter.y + shRH * 0.5f + faceExtraR + dpPx(12f) else safeTopPx + faceExtraR + 8f)
+        val maxExtraX = (w - safeRightPx - faceExtraR - 8f).coerceAtLeast(safeLeftPx + faceExtraR + 8f)
+        val yPos = Offset(
+            (btnA.x - btnAR * 0.65f).coerceIn(safeLeftPx + faceExtraR + 8f, maxExtraX),
+            (btnA.y - btnAR - faceExtraR - dpPx(10f)).coerceIn(minExtraY, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(minExtraY)),
+        )
+        val xPos = Offset(
+            (btnA.x + btnAR * 0.95f + faceExtraR * 0.55f).coerceIn(safeLeftPx + faceExtraR + 8f, maxExtraX),
+            (btnA.y - btnAR * 0.65f - faceExtraR * 0.35f).coerceIn(minExtraY, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(minExtraY)),
+        )
+        extras += ExtraButtonSpec("Y", "Y", NativeCore.KEY_Y, yPos, faceExtraR * 2f, faceExtraR * 2f, isCircle = true, accentKind = 1)
+        extras += ExtraButtonSpec("X", "X", NativeCore.KEY_X, xPos, faceExtraR * 2f, faceExtraR * 2f, isCircle = true, accentKind = 1)
     }
 
     if (hasRightAction) {
@@ -463,31 +468,29 @@ fun computeOverlayControlRects(
                         extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 4)
                     }
                 } else {
-                    val pW = (minDim * 0.094f * baseScale).coerceIn(dpPx(26f), dpPx(36f))
-                    val pH = dpPx(14f)
+                    // Clean, readable, well-spaced Wii / Wii Based layout (zero cramped tiny tilted pills!)
+                    val pW = (minDim * 0.135f * baseScale).coerceIn(dpPx(42f), dpPx(56f))
+                    val pH = dpPx(22f)
                     val pY = shLCenter.y
-                    extras += ExtraButtonSpec("ZL", "ZL", NativeCore.KEY_L2, Offset(safeLeftPx + safeW * 0.295f, pY), pW, pH, isCircle = false, accentKind = 2)
-                    extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(safeLeftPx + safeW * 0.435f, pY), pW * 0.85f, pH, isCircle = false, accentKind = 0)
-                    extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(safeLeftPx + safeW * 0.565f, pY), pW * 0.85f, pH, isCircle = false, accentKind = 0)
-                    extras += ExtraButtonSpec("ZR", "ZR", NativeCore.KEY_R2, Offset(safeLeftPx + safeW * 0.705f, pY), pW, pH, isCircle = false, accentKind = 2)
+                    extras += ExtraButtonSpec("Z", "Z", NativeCore.KEY_Z, Offset(safeLeftPx + safeW * 0.31f, pY), pW, pH, isCircle = false, accentKind = 2)
+                    extras += ExtraButtonSpec("C", "C", NativeCore.KEY_C, Offset(safeLeftPx + safeW * 0.45f, pY), pW, pH, isCircle = false, accentKind = 2)
+                    extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(safeLeftPx + safeW * 0.59f, pY), pW * 0.86f, pH, isCircle = false, accentKind = 0)
+                    extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(safeLeftPx + safeW * 0.72f, pY), pW * 0.86f, pH, isCircle = false, accentKind = 0)
 
-                    val row1bH = dpPx(12.5f)
-                    val row1bY = (shLCenter.y + shLH * 0.5f + row1bH * 0.5f + 14f)
-                        .coerceAtMost((dpadCenterClamped.y - dpadR - row1bH * 0.5f - 10f).coerceAtLeast(shLCenter.y + shLH * 0.5f + row1bH * 0.5f + 10f))
+                    val row2H = dpPx(20f)
+                    val row2Y = (shLCenter.y + shLH * 0.5f + row2H * 0.5f + dpPx(10f))
+                        .coerceAtMost((dpadCenterClamped.y - dpadR - row2H * 0.5f - dpPx(8f)).coerceAtLeast(shLCenter.y + shLH * 0.5f + row2H * 0.5f + dpPx(8f)))
+                    val bW = dpPx(56f)
                     if (system == ConsoleSystem.WII_BASED) {
-                        val bW = dpPx(34f)
-                        extras += ExtraButtonSpec("Z", "Z", NativeCore.KEY_Z, Offset(safeLeftPx + safeW * 0.105f, row1bY), bW * 0.82f, row1bH, isCircle = false, accentKind = 2)
-                        extras += ExtraButtonSpec("C", "C", NativeCore.KEY_C, Offset(safeLeftPx + safeW * 0.255f, row1bY), bW * 0.82f, row1bH, isCircle = false, accentKind = 2)
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.415f, row1bY), bW, row1bH, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.585f, row1bY), bW, row1bH, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(safeLeftPx + safeW * 0.745f, row1bY), bW, row1bH, isCircle = false, accentKind = 3)
-                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(safeLeftPx + safeW * 0.895f, row1bY), bW, row1bH, isCircle = false, accentKind = 3)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.16f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.39f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(safeLeftPx + safeW * 0.62f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
+                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(safeLeftPx + safeW * 0.84f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
                     } else {
-                        val bW = dpPx(38f)
-                        extras += ExtraButtonSpec("Z", "Z", NativeCore.KEY_Z, Offset(safeLeftPx + safeW * 0.16f, row1bY), bW, row1bH, isCircle = false, accentKind = 2)
-                        extras += ExtraButtonSpec("C", "C", NativeCore.KEY_C, Offset(safeLeftPx + safeW * 0.36f, row1bY), bW, row1bH, isCircle = false, accentKind = 2)
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.64f, row1bY), bW, row1bH, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.84f, row1bY), bW, row1bH, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("ZL", "ZL", NativeCore.KEY_L2, Offset(safeLeftPx + safeW * 0.16f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.39f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.62f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("ZR", "ZR", NativeCore.KEY_R2, Offset(safeLeftPx + safeW * 0.84f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
                     }
                 }
             }
@@ -504,7 +507,7 @@ fun computeOverlayControlRects(
     } else {
         Offset(
             safeLeftPx + safeW * (if (isLandscape) 0.900f else 0.700f),
-            safeTopPx + safeH * (if (isLandscape) 0.720f else 0.840f),
+            safeTopPx + safeH * (if (isLandscape) 0.735f else 0.845f),
         )
     }
     var rsCenter = Offset(rawRsPos.x.coerceIn(minRsX, maxRsX), rawRsPos.y.coerceIn(minRsY, maxRsY))
@@ -596,7 +599,7 @@ fun VirtualGamepadOverlay(
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
-    val style = remember(profile.buttonStyle) { ButtonThemeManager.resolve(profile.buttonStyle) }
+    val style = remember(profile.buttonStyle, profile.customAccentColorHex) { OverlayCustomizationKit.applyAccentTint(ButtonThemeManager.resolve(profile.buttonStyle), profile.customAccentColorHex) }
     val alpha = (profile.opacityPercent.coerceIn(20, 100) / 100f)
     val baseScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
     val preset = OverlayLayoutPreset.fromKey(profile.layoutPreset)
@@ -1175,6 +1178,7 @@ fun VirtualGamepadOverlay(
                         stickDyProvider = stickDyProvider,
                         style = style,
                         touchMaskProvider = touchMaskProvider,
+                        stickStyle = profile.stickStyle,
                     )
                 } else {
                     Modern3DDpad(
@@ -1201,6 +1205,7 @@ fun VirtualGamepadOverlay(
                     stickDyProvider = rightStickDyProvider,
                     style = style,
                     touchMaskProvider = touchMaskProvider,
+                        stickStyle = profile.stickStyle,
                     centerBadge = rBadge,
                 )
             }
@@ -1216,6 +1221,7 @@ fun VirtualGamepadOverlay(
                     textColor = style.labelColor,
                     keyBit = NativeCore.KEY_B,
                     touchMaskProvider = touchMaskProvider,
+                    overrideIcon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["B"]),
                 )
                 ConcaveCircleButton(
                     label = "A",
@@ -1227,6 +1233,7 @@ fun VirtualGamepadOverlay(
                     textColor = style.labelColor,
                     keyBit = NativeCore.KEY_A,
                     touchMaskProvider = touchMaskProvider,
+                    overrideIcon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["A"]),
                 )
             }
 
@@ -1374,7 +1381,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.REWIND] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.History,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.rewindCenter,
                 radiusPx = rects.rewindRadius,
                 accent = Color(0xFF94A3B8),
@@ -1395,7 +1403,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.FAST_FORWARD] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.FastForward,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.fastForwardCenter,
                 radiusPx = rects.fastForwardRadius,
                 accent = style.glow,
@@ -1416,7 +1425,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.QUICK_SAVE] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.Save,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.quickSaveCenter,
                 radiusPx = rects.quickSaveRadius,
                 accent = Color(0xFF38BDF8),
@@ -1437,7 +1447,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.QUICK_LOAD] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.Upload,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.quickLoadCenter,
                 radiusPx = rects.quickLoadRadius,
                 accent = Color(0xFFA855F7),
@@ -1458,7 +1469,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.SCREENSHOT] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.CameraAlt,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.screenshotCenter,
                 radiusPx = rects.screenshotRadius,
                 accent = Color(0xFF00E5FF),
@@ -1479,7 +1491,8 @@ fun VirtualGamepadOverlay(
             }
             quickCallbacks[QuickActionId.MENU] = cb
             FloatingQuickActionButton(
-                icon = Icons.Filled.Menu,
+                icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
+                hotkeyStyle = profile.hotkeyStyle,
                 center = rects.menuCenter,
                 radiusPx = rects.menuRadius,
                 accent = Color.White,
@@ -1555,6 +1568,7 @@ private fun Modern3DDpad(
     radius: Float,
     style: GbcaButtonStyle,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val upPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_UP) != 0 } }
@@ -1877,6 +1891,7 @@ private fun ModernAnalogStick(
     style: GbcaButtonStyle,
     touchMaskProvider: () -> Int,
     centerBadge: String? = null,
+    stickStyle: String = "classic",
 ) {
     val targetDx = stickDxProvider()
     val targetDy = stickDyProvider()
@@ -1886,8 +1901,7 @@ private fun ModernAnalogStick(
 
     val isDeflected by remember(radius, centerBadge) {
         derivedStateOf {
-            hypot(stickDxProvider(), stickDyProvider()) > radius * 0.06f ||
-                (centerBadge == null && (touchMaskProvider() and DPAD_DIRECTION_MASK) != 0)
+            hypot(stickDxProvider(), stickDyProvider()) > radius * 0.06f
         }
     }
     val activeGlowAnim by animateFloatAsState(
@@ -1912,8 +1926,32 @@ private fun ModernAnalogStick(
     }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
-        // 1. Recessed circular socket ring + metallic rim + 4 cardinal alignment ticks (N, S, E, W)
-        drawCircle(brush = socketWellBrush, radius = socketR, center = center)
+        // 1. Socket ring (supports classic, neon_ring, arcade_octo, tactile_concave, minimal_dot)
+        val isMinimalStick = stickStyle == "minimal_dot"
+        val isNeonStick = stickStyle == "neon_ring"
+        val isOctoStick = stickStyle == "arcade_octo"
+        if (!isMinimalStick) {
+            drawCircle(brush = socketWellBrush, radius = socketR, center = center)
+        }
+        if (isOctoStick) {
+            val octo = Path().apply {
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0 + 22.5)
+                    val px = center.x + (kotlin.math.cos(a) * socketR).toFloat()
+                    val py = center.y + (kotlin.math.sin(a) * socketR).toFloat()
+                    if (i == 0) moveTo(px, py) else lineTo(px, py)
+                }
+                close()
+            }
+            drawPath(octo, color = lerp(style.dpadBorder, style.glow, 0.35f + 0.65f * activeGlowAnim), style = Stroke(width = 3.2f))
+        } else if (isNeonStick) {
+            drawCircle(
+                color = style.glow.copy(alpha = 0.72f + 0.28f * activeGlowAnim),
+                radius = socketR,
+                center = center,
+                style = Stroke(width = 3.6f),
+            )
+        }
         drawCircle(
             color = lerp(style.dpadBorder.copy(alpha = 0.52f), style.glow.copy(alpha = 0.85f), activeGlowAnim * 0.55f),
             radius = socketR,
@@ -2061,6 +2099,7 @@ private fun FloatingQuickActionButton(
     active: Boolean,
     alpha: Float,
     onBoundsChanged: (Rect) -> Unit,
+    hotkeyStyle: String = "circle",
     onClick: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -2082,6 +2121,8 @@ private fun FloatingQuickActionButton(
             },
         )
     }
+    val hkShape = remember(hotkeyStyle) { OverlayCustomizationKit.resolveHotkeyShape(hotkeyStyle) }
+    val isMinimalHk = hotkeyStyle == "minimal"
     Box(
         modifier = Modifier
             .offset { IntOffset((center.x - radiusPx).roundToInt(), (center.y - radiusPx).roundToInt()) }
@@ -2106,13 +2147,14 @@ private fun FloatingQuickActionButton(
                 }
             }
             .alpha(if (active) 1f else alpha.coerceIn(0.45f, 0.96f))
-            .shadow(if (active) 10.dp else 4.dp, CircleShape, spotColor = if (active) accent else borderGlow)
-            .clip(CircleShape)
-            .background(bgBrush)
+            .shadow(if (isMinimalHk) 0.dp else if (active) 10.dp else 4.dp, hkShape, spotColor = if (active) accent else borderGlow)
+            .clip(hkShape)
+            .background(if (isMinimalHk && !active) Color(0x550A0E1A) else Color.Transparent)
+            .then(if (isMinimalHk && !active) Modifier else Modifier.background(bgBrush))
             .border(
                 width = if (active || isPressed) 1.8.dp else 1.1.dp,
                 color = if (active || isPressed) accent else borderGlow.copy(alpha = 0.55f),
-                shape = CircleShape,
+                shape = hkShape,
             )
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -2137,6 +2179,7 @@ private fun ConcaveCircleButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val diameterDp = with(density) { (radius * 2f).toDp() }
@@ -2195,7 +2238,14 @@ private fun ConcaveCircleButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (radius * 0.92f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = SpaceGrotesk,
@@ -2218,6 +2268,7 @@ private fun PillButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val wDp = with(density) { widthPx.toDp() }
@@ -2236,7 +2287,7 @@ private fun PillButton(
         modifier = Modifier
             .offset { IntOffset((center.x - widthPx / 2f).roundToInt(), (center.y - heightPx / 2f).roundToInt()) }
             .size(wDp, hDp)
-            .rotate(-10f)
+            
             .graphicsLayer {
                 val s = 1f - 0.10f * pressAnim
                 scaleX = s
@@ -2266,7 +2317,14 @@ private fun PillButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (minOf(widthPx, heightPx) * 0.65f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = WatermelonMono,
@@ -2291,6 +2349,7 @@ private fun ShoulderButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val wDp = with(density) { widthPx.toDp() }
@@ -2372,7 +2431,14 @@ private fun ShoulderButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (minOf(widthPx, heightPx) * 0.65f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = SpaceGrotesk,

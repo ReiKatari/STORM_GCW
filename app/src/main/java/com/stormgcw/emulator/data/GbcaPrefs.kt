@@ -165,7 +165,7 @@ object GbcaPrefs {
             }
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
-        if (!prefs.getBoolean("bios_gcw_seeded_v1", false)) {
+        if (!prefs.getBoolean("bios_gcw_seeded_v2", false)) {
             val biosDir = bundledBiosDir(appCtx)
             val nextBiosDir = if (loaded.biosDir.isNotBlank() && java.io.File(loaded.biosDir).isDirectory) {
                 loaded.biosDir
@@ -175,7 +175,7 @@ object GbcaPrefs {
             loaded = loaded.copy(biosDir = nextBiosDir)
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(loaded))
-                .putBoolean("bios_gcw_seeded_v1", true)
+                .putBoolean("bios_gcw_seeded_v2", true)
                 .apply()
         }
         if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {

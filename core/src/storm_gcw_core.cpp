@@ -850,6 +850,16 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
     if (std::strcmp(k, "dolphin_fast_depth_calculation") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_force_true_color") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_disable_copy_filter") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_osd_enabled") == 0) return set_val("disabled");
+    if (std::strcmp(k, "dolphin_log_popups_enabled") == 0) return set_val("disabled");
+    if (std::strcmp(k, "dolphin_gpu_texture_decoding") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_early_presentation") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_rush_presentation") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_bbox_enabled") == 0) return set_val("disabled");
+    if (std::strcmp(k, "dolphin_immediate_xfb") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_efb_access_defer_invalidation") == 0) return set_val("enabled");
+    if (std::strcmp(k, "dolphin_texture_cache_accuracy") == 0) return set_val("128");
+    if (std::strcmp(k, "dolphin_max_anisotropy") == 0) return set_val("1");
     if (std::strcmp(k, "dolphin_wiimote_default_device") == 0) return set_val("frontend");
     if (std::strcmp(k, "dolphin_ir_mode") == 0) return set_val("1");
     if (std::strcmp(k, "dolphin_ir_passthrough") == 0) return set_val("enabled");
@@ -1185,6 +1195,11 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
             }
             if (id == RETRO_DEVICE_ID_JOYPAD_R2) {
                 if (k & (STORM_KEY_R | STORM_KEY_R2)) return 32767;
+                // F-Zero AX: allow A / START to also depress Accelerator to skip the License Card prompt effortlessly
+                if (ctx->rom_info.platform == STORM_PLATFORM_TRIFORCE &&
+                    (std::strncmp(ctx->rom_info.game_code, "GFZJ", 4) == 0 || std::strncmp(ctx->rom_info.game_code, "SBGG", 4) == 0)) {
+                    if (k & (STORM_KEY_A | STORM_KEY_START)) return 32767;
+                }
                 return static_cast<int16_t>(static_cast<int>(ctx->trig_r[port]) * 128);
             }
         }
