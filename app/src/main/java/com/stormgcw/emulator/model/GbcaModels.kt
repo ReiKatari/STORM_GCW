@@ -189,7 +189,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 11,
+    val layoutVersion: Int = 12,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -220,6 +220,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132,
     val useAnalogStick: Boolean = true,
+    val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = true,
     val rightStickMapping: String = RightStickMapping.C_STICK.key,
     val showTurboButtons: Boolean = false,
@@ -285,6 +286,7 @@ data class RomEntry(
     }
 
     val displayTitle: String get() {
+        ArcadeTitleResolver.resolveOrNull(fileName)?.let { return it }
         val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
         return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
     }

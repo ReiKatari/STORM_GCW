@@ -801,7 +801,10 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         return true;
     }
     if (std::strcmp(k, "dolphin_shader_compilation_mode") == 0) {
-        return set_val("2"); // Asynchronous UberShaders
+        return set_val("3"); // Asynchronous (Skip Drawing) - zero stutter & fastest mobile FPS
+    }
+    if (std::strcmp(k, "dolphin_cache_hires_textures") == 0) {
+        return set_val("disabled");
     }
     if (std::strcmp(k, "dolphin_wait_for_shaders") == 0) {
         return set_val("disabled");
@@ -1101,34 +1104,38 @@ static uint16_t map_storm_keys_to_retro_mask(const StormGcwContext* ctx, unsigne
     uint16_t mask = 0;
     int mode = resolve_effective_ctrl_mode(ctx, port);
 
-    if (k & STORM_KEY_UP)    mask |= (1u << RETRO_DEVICE_ID_JOYPAD_UP);
-    if (k & STORM_KEY_DOWN)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_DOWN);
-    if (k & STORM_KEY_LEFT)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_LEFT);
-    if (k & STORM_KEY_RIGHT) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    // Mirror stick <-> digital directions for Triforce & Wii Arcade so 8-way lever always drives menus & gameplay
+    const bool mirror_stick_dir = (mode == STORM_GCW_CTRL_TRIFORCE_ARCADE || mode == STORM_GCW_CTRL_WII_ARCADE ||
+                                   mode == STORM_GCW_CTRL_WIIMOTE_UPRIGHT || mode == STORM_GCW_CTRL_WIIMOTE_SIDEWAYS);
+    if ((k & STORM_KEY_UP)    || (mirror_stick_dir && ctx->stick_y[port] < -9000)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_UP);
+    if ((k & STORM_KEY_DOWN)  || (mirror_stick_dir && ctx->stick_y[port] >  9000)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_DOWN);
+    if ((k & STORM_KEY_LEFT)  || (mirror_stick_dir && ctx->stick_x[port] < -9000)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_LEFT);
+    if ((k & STORM_KEY_RIGHT) || (mirror_stick_dir && ctx->stick_x[port] >  9000)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_RIGHT);
 
+    // Verified 1-to-1 against DolphinLibretro/Input.cpp (exact A/B/X/Y/1/2/C/Z bindings!)
     if (mode == STORM_GCW_CTRL_WIIMOTE_UPRIGHT || mode == STORM_GCW_CTRL_MOTIONPLUS) {
-        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
-        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
         if (k & STORM_KEY_ONE)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
-        if (k & STORM_KEY_TWO)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_TWO)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
         if (k & STORM_KEY_MINUS) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_SELECT);
         if (k & (STORM_KEY_PLUS | STORM_KEY_START)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
         if (k & STORM_KEY_HOME)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R3);
         if (k & STORM_KEY_SHAKE) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R2);
     } else if (mode == STORM_GCW_CTRL_WIIMOTE_SIDEWAYS) {
-        if (k & STORM_KEY_TWO)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
-        if (k & STORM_KEY_ONE)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
-        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
-        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
+        if (k & STORM_KEY_ONE)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
+        if (k & STORM_KEY_TWO)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
         if (k & STORM_KEY_MINUS) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_SELECT);
         if (k & (STORM_KEY_PLUS | STORM_KEY_START)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
         if (k & STORM_KEY_HOME)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R3);
         if (k & STORM_KEY_SHAKE) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R2);
     } else if (mode == STORM_GCW_CTRL_WIIMOTE_NUNCHUK || mode == STORM_GCW_CTRL_MOTIONPLUS_NUNCHUK) {
-        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
-        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
         if (k & STORM_KEY_C)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
-        if (k & STORM_KEY_Z)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_Z)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
         if (k & (STORM_KEY_ONE | STORM_KEY_START)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
         if (k & STORM_KEY_TWO)   mask |= (1u << RETRO_DEVICE_ID_JOYPAD_SELECT);
         if (k & STORM_KEY_MINUS) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L);
@@ -1136,9 +1143,21 @@ static uint16_t map_storm_keys_to_retro_mask(const StormGcwContext* ctx, unsigne
         if (k & STORM_KEY_SHAKE) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R2);
         if (k & STORM_KEY_NUNCHUK_SHAKE) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L2);
         if (k & STORM_KEY_HOME)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R3);
-    } else if (mode == STORM_GCW_CTRL_CLASSIC || mode == STORM_GCW_CTRL_CLASSIC_PRO || mode == STORM_GCW_CTRL_WII_ARCADE) {
-        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
-        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+    } else if (mode == STORM_GCW_CTRL_CLASSIC_PRO) {
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
+        if (k & STORM_KEY_X)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
+        if (k & STORM_KEY_Y)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
+        if (k & STORM_KEY_L)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L);
+        if (k & STORM_KEY_R)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R);
+        if (k & STORM_KEY_L2)    mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L2);
+        if (k & STORM_KEY_R2)    mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R2);
+        if (k & STORM_KEY_MINUS) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_SELECT);
+        if (k & (STORM_KEY_PLUS | STORM_KEY_START)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
+        if (k & STORM_KEY_HOME)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R3);
+    } else if (mode == STORM_GCW_CTRL_CLASSIC || mode == STORM_GCW_CTRL_WII_ARCADE) {
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
         if (k & STORM_KEY_X)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
         if (k & STORM_KEY_Y)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
         if (k & STORM_KEY_L)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L2);
@@ -1150,10 +1169,10 @@ static uint16_t map_storm_keys_to_retro_mask(const StormGcwContext* ctx, unsigne
         if (k & STORM_KEY_HOME)  mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R3);
     } else {
         // GameCube / Panasonic Q / Triforce
-        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
-        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
-        if (k & STORM_KEY_X)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
-        if (k & STORM_KEY_Y)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
+        if (k & STORM_KEY_A)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
+        if (k & STORM_KEY_B)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
+        if (k & STORM_KEY_X)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_X);
+        if (k & STORM_KEY_Y)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_Y);
         if (k & STORM_KEY_Z)     mask |= (1u << RETRO_DEVICE_ID_JOYPAD_R);
         if (k & STORM_KEY_START) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
         if (k & (STORM_KEY_L | STORM_KEY_L2)) mask |= (1u << RETRO_DEVICE_ID_JOYPAD_L2);
@@ -1182,8 +1201,22 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
     }
     if (device == RETRO_DEVICE_ANALOG) {
         if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT) {
-            if (id == RETRO_DEVICE_ID_ANALOG_X) return ctx->stick_x[port];
-            if (id == RETRO_DEVICE_ID_ANALOG_Y) return ctx->stick_y[port];
+            if (id == RETRO_DEVICE_ID_ANALOG_X) {
+                if (ctx->stick_x[port] != 0) return ctx->stick_x[port];
+                if (ctx->rom_info.platform == STORM_PLATFORM_TRIFORCE || ctx->rom_info.platform == STORM_PLATFORM_WII_BASED) {
+                    if (ctx->player_keys[port] & STORM_KEY_LEFT)  return -32767;
+                    if (ctx->player_keys[port] & STORM_KEY_RIGHT) return  32767;
+                }
+                return 0;
+            }
+            if (id == RETRO_DEVICE_ID_ANALOG_Y) {
+                if (ctx->stick_y[port] != 0) return ctx->stick_y[port];
+                if (ctx->rom_info.platform == STORM_PLATFORM_TRIFORCE || ctx->rom_info.platform == STORM_PLATFORM_WII_BASED) {
+                    if (ctx->player_keys[port] & STORM_KEY_UP)   return -32767;
+                    if (ctx->player_keys[port] & STORM_KEY_DOWN) return  32767;
+                }
+                return 0;
+            }
         } else if (index == RETRO_DEVICE_INDEX_ANALOG_RIGHT) {
             if (id == RETRO_DEVICE_ID_ANALOG_X) return ctx->c_stick_x[port];
             if (id == RETRO_DEVICE_ID_ANALOG_Y) return ctx->c_stick_y[port];
