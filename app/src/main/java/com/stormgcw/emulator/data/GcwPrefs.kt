@@ -59,6 +59,7 @@ object GcwPrefs {
     val raHardcoreState = mutableStateOf(false)
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val coverCacheGenState = mutableStateOf(0)
+    val autoSkinBezelState = mutableStateOf(false)
     private var romFoldersDirty: Boolean = false
 
     fun consumeRomFoldersDirty(): Boolean {
@@ -215,6 +216,7 @@ object GcwPrefs {
 
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
+        autoSkinBezelState.value = prefs.getBoolean("auto_skin_bezel_orientation", false)
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
         _cachedRomsFlow.value = getCachedRoms()
         _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
@@ -361,12 +363,38 @@ object GcwPrefs {
         )
     }
 
-    fun setConsoleSkinEnabled(enabled: Boolean) {
+    fun isAutoSkinBezelOrientation(): Boolean = autoSkinBezelState.value
+
+    fun setAutoSkinBezelOrientation(enabled: Boolean) {
+        autoSkinBezelState.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        }
         if (enabled) {
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                if (cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    consoleSkinEnabled = true,
+                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                    depth3dMode = 0,
+                )
+            }
+        }
+    }
+
+    fun setConsoleSkinEnabled(enabled: Boolean) {
+        if (enabled) {
+            if (!isAutoSkinBezelOrientation()) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
                 }
             }
             updateCoreConfig {
@@ -456,7 +484,7 @@ object GcwPrefs {
 
     fun updateOverlayProfile(system: ConsoleSystem, transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(getOverlayProfile(system))
-        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
+        if (!isAutoSkinBezelOrientation() && !next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
             updateCoreConfig { it.copy(consoleSkinEnabled = false) }
         }
         saveOverlayProfile(system, next)

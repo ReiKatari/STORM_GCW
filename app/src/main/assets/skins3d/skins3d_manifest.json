@@ -1,0 +1,380 @@
+{
+  "version": 1,
+  "skins": [
+    {
+      "id": "gamecube__classic_3d",
+      "platform": "gamecube",
+      "style": "classic_3d",
+      "assetFile": "gamecube/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "gamecube__pearl_white_3d",
+      "platform": "gamecube",
+      "style": "pearl_white_3d",
+      "assetFile": "gamecube/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "gamecube__cobalt_matte_3d",
+      "platform": "gamecube",
+      "style": "cobalt_matte_3d",
+      "assetFile": "gamecube/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "gamecube__obsidian_3d",
+      "platform": "gamecube",
+      "style": "obsidian_3d",
+      "assetFile": "gamecube/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "gamecube__atomic_smoke_3d",
+      "platform": "gamecube",
+      "style": "atomic_smoke_3d",
+      "assetFile": "gamecube/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "panasonic_q__classic_3d",
+      "platform": "panasonic_q",
+      "style": "classic_3d",
+      "assetFile": "panasonic_q/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "panasonic_q__pearl_white_3d",
+      "platform": "panasonic_q",
+      "style": "pearl_white_3d",
+      "assetFile": "panasonic_q/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "panasonic_q__cobalt_matte_3d",
+      "platform": "panasonic_q",
+      "style": "cobalt_matte_3d",
+      "assetFile": "panasonic_q/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "panasonic_q__obsidian_3d",
+      "platform": "panasonic_q",
+      "style": "obsidian_3d",
+      "assetFile": "panasonic_q/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "panasonic_q__atomic_smoke_3d",
+      "platform": "panasonic_q",
+      "style": "atomic_smoke_3d",
+      "assetFile": "panasonic_q/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "triforce__classic_3d",
+      "platform": "triforce",
+      "style": "classic_3d",
+      "assetFile": "triforce/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "triforce__pearl_white_3d",
+      "platform": "triforce",
+      "style": "pearl_white_3d",
+      "assetFile": "triforce/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "triforce__cobalt_matte_3d",
+      "platform": "triforce",
+      "style": "cobalt_matte_3d",
+      "assetFile": "triforce/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "triforce__obsidian_3d",
+      "platform": "triforce",
+      "style": "obsidian_3d",
+      "assetFile": "triforce/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "triforce__atomic_smoke_3d",
+      "platform": "triforce",
+      "style": "atomic_smoke_3d",
+      "assetFile": "triforce/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "wii__classic_3d",
+      "platform": "wii",
+      "style": "classic_3d",
+      "assetFile": "wii/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii__pearl_white_3d",
+      "platform": "wii",
+      "style": "pearl_white_3d",
+      "assetFile": "wii/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii__cobalt_matte_3d",
+      "platform": "wii",
+      "style": "cobalt_matte_3d",
+      "assetFile": "wii/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii__obsidian_3d",
+      "platform": "wii",
+      "style": "obsidian_3d",
+      "assetFile": "wii/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii__atomic_smoke_3d",
+      "platform": "wii",
+      "style": "atomic_smoke_3d",
+      "assetFile": "wii/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii_based__classic_3d",
+      "platform": "wii_based",
+      "style": "classic_3d",
+      "assetFile": "wii_based/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii_based__pearl_white_3d",
+      "platform": "wii_based",
+      "style": "pearl_white_3d",
+      "assetFile": "wii_based/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii_based__cobalt_matte_3d",
+      "platform": "wii_based",
+      "style": "cobalt_matte_3d",
+      "assetFile": "wii_based/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii_based__obsidian_3d",
+      "platform": "wii_based",
+      "style": "obsidian_3d",
+      "assetFile": "wii_based/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wii_based__atomic_smoke_3d",
+      "platform": "wii_based",
+      "style": "atomic_smoke_3d",
+      "assetFile": "wii_based/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    }
+  ]
+}

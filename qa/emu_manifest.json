@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -36,32 +36,38 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "version": "1.3.3",
-  "version_code": 133,
-  "artifact_path": "releases/STORM_GCW_1.3.3.apk",
-  "artifact_sha256": "aa952cd80e973b88b88393afc0b79ff1c2e0f71989cbec13926aaeacf11ff053",
+  "version": "1.3.4",
+  "version_code": 134,
+  "artifact_path": "releases/STORM_GCW_1.3.4.apk",
+  "artifact_sha256": "055cc92870997365d9e571ed8145d015c3e827a82dab6849b1b2d1bfa24d11c8",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GCW_1.3.3.apk",
-      "sha256": "aa952cd80e973b88b88393afc0b79ff1c2e0f71989cbec13926aaeacf11ff053",
-      "size_bytes": 38718588
+      "path": "releases/STORM_GCW_1.3.4.apk",
+      "sha256": "055cc92870997365d9e571ed8145d015c3e827a82dab6849b1b2d1bfa24d11c8",
+      "size_bytes": 39059089
     },
     "windows_setup": {
-      "path": "releases/STORM_GCW_1.3.3_Setup.exe",
-      "sha256": "9fdadeb4b20458d82be556b41c50c4c8c9980a528ee24a8c387bee7d13939135",
+      "path": "releases/STORM_GCW_1.3.4_Setup.exe",
+      "sha256": "d92e11184cfa23255258dc07bcfc350ae72407db7209346cde20da33b9e9f4ce",
       "size_bytes": 155054496
     },
     "windows_zip": {
-      "path": "releases/STORM_GCW_1.3.3_Windows.zip",
-      "sha256": "f7fd44a294587b338331a1ea0596df9019f407c607a362a523a846ca0112226f",
-      "size_bytes": 102979367
+      "path": "releases/STORM_GCW_1.3.4_Windows.zip",
+      "sha256": "c73f06317bd8b8502b97d27e7a1509a1123c7ecb279432bd3db4a5f86fb1ab7c",
+      "size_bytes": 102979364
     }
   },
-  "verified_at_utc": "2026-12-18T09:36:21Z",
-  "previous_version": "1.3.2",
+  "verified_at_utc": "2026-12-18T15:22:07Z",
+  "previous_version": "1.3.3",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Panasonic Q",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
@@ -73,11 +79,17 @@
       "device": "SM-S938B"
     },
     {
-      "platform": "Nintendo Triforce",
+      "platform": "Triforce",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Wii Based",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 280-rule release: fixed Android game launch SIGSEGV crash (GLES 3.2 HW render + single-thread EGL), moved portrait hotkey bar below screen with colored animated icons and zero-overlap shoulder row, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title"
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)"
 }

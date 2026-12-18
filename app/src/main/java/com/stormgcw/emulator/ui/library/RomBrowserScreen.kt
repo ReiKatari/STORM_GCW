@@ -1315,7 +1315,7 @@ private fun FilterDropdownBar(
         StormDropdownOption(RomFilter.RETRO_ACHIEVEMENTS, stringResource(R.string.library_filter_ra), iconRes = R.drawable.ic_cat_achievements),
     )
     val platformOptions = listOf(
-        StormDropdownOption(RomFilter.ALL, "${stringResource(R.string.info_platform)}: ${stringResource(R.string.rom_filter_all)}", iconRes = R.drawable.ic_plat_all),
+        StormDropdownOption(RomFilter.ALL, "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}", iconRes = R.drawable.ic_plat_all),
         StormDropdownOption(RomFilter.GAMECUBE, stringResource(R.string.sgw_tab_gc), iconRes = R.drawable.ic_plat_gamecube),
         StormDropdownOption(RomFilter.PANASONIC_Q, stringResource(R.string.sgw_tab_panasonic_q), iconRes = R.drawable.ic_plat_panasonic_q),
         StormDropdownOption(RomFilter.WII, stringResource(R.string.sgw_tab_wii), iconRes = R.drawable.ic_plat_wii),
@@ -1325,32 +1325,29 @@ private fun FilterDropdownBar(
     val selectedCategory = if (categoryOptions.any { it.value == selected }) selected else RomFilter.ALL
     val selectedPlatform = if (selected.targetSystem != null) selected else RomFilter.ALL
 
-    Column(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StormIconDropdown(
-                selected = selectedCategory,
-                options = categoryOptions,
-                onSelect = onFilterSelected,
-                accentColor = accentColor,
-                compact = true,
-                modifier = Modifier.weight(1f),
-            )
-            StormIconDropdown(
-                selected = selectedPlatform,
-                options = platformOptions,
-                onSelect = onFilterSelected,
-                accentColor = accentColor,
-                compact = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        StormIconDropdown(
+            selected = selectedCategory,
+            options = categoryOptions,
+            onSelect = onFilterSelected,
+            accentColor = accentColor,
+            compact = true,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
+        StormIconDropdown(
+            selected = selectedPlatform,
+            options = platformOptions,
+            onSelect = onFilterSelected,
+            accentColor = accentColor,
+            compact = true,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
         if (modOptions.isNotEmpty()) {
             val allModsLabel = stringResource(R.string.rom_filter_mods_all)
             val modDropdownOptions = buildList {
@@ -1363,19 +1360,15 @@ private fun FilterDropdownBar(
                 is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
                 else -> RomModFilter.NONE
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StormIconDropdown(
-                    selected = activeKey,
-                    options = modDropdownOptions,
-                    onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
-                    accentColor = Color(0xFF059669),
-                    compact = true,
-                    modifier = Modifier.fillMaxWidth(0.58f),
-                )
-            }
+            StormIconDropdown(
+                selected = activeKey,
+                options = modDropdownOptions,
+                onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
+                accentColor = Color(0xFF059669),
+                compact = true,
+                iconOnlyTrigger = true,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

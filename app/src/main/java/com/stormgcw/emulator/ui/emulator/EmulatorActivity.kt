@@ -1,5 +1,7 @@
 package com.stormgcw.emulator.ui.emulator
 
+import androidx.compose.runtime.getValue
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -371,8 +373,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val skinDim = GcwPrefs.skinDimmingStateFor(activeSystem).intValue
                 val overlayProfile = GcwPrefs.overlayStateFor(activeSystem).value
                 val coreCfg = GcwPrefs.coreConfigState.value
-                val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
-                    if (coreCfg.consoleSkinEnabled) GcwSkinId.fromKey(skinKey, activeSystem) else GcwSkinId.NONE
+                val autoOrient by GcwPrefs.autoSkinBezelState
+                val baseSkinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled, autoOrient) {
+                    if (coreCfg.consoleSkinEnabled || autoOrient) GcwSkinId.fromKey(skinKey, activeSystem) else GcwSkinId.NONE
                 }
                 val aspectMode = coreCfg.aspectMode
                 val isVulkanActive = useVulkanState.value
@@ -405,6 +408,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val wPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(1)
                     val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                     val isLandscape = wPx > hPx
+                    val skinId = if (autoOrient) {
+                        if (isLandscape) GcwSkinId.NONE else baseSkinId
+                    } else {
+                        baseSkinId
+                    }
                     val activeScreenCfg = if (isLandscape) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
 
                     LaunchedEffect(activeScreenCfg.rotationDeg) {
@@ -493,6 +501,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         skinId = effectiveSkinId,
                         screenRect = screenRect,
                         dimmingPercent = skinDim,
+                        system = activeSystem,
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (effectiveSkinId == GcwSkinId.NONE &&

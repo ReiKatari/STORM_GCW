@@ -1,6 +1,14 @@
 package com.stormgcw.emulator.ui.emulator.skin
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.annotation.StringRes
@@ -36,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -43,6 +52,110 @@ import com.stormgcw.emulator.R
 import com.stormgcw.emulator.StormGcwApplication
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.ScreenRectConfig
+
+internal object Skin3DRepository {
+    private val STYLES = listOf(
+        "classic_3d",
+        "pearl_white_3d",
+        "cobalt_matte_3d",
+        "obsidian_3d",
+        "atomic_smoke_3d",
+    )
+
+    private val skinCache = object : LruCache<String, ImageBitmap>(18 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int =
+            (value.width * value.height * 4).coerceAtLeast(1)
+    }
+
+    @Volatile
+    private var manifestPaths: Map<String, String>? = null
+
+    private fun getManifestPaths(context: Context): Map<String, String> {
+        manifestPaths?.let { return it }
+        synchronized(this) {
+            manifestPaths?.let { return it }
+            val parsed = runCatching {
+                val raw = context.assets.open("skins3d/skins3d_manifest.json").bufferedReader().use { it.readText() }
+                val root = JSONObject(raw)
+                val arr = root.optJSONArray("skins") ?: return@runCatching emptyMap()
+                val map = HashMap<String, String>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val plat = obj.optString("platform").trim().lowercase()
+                    val style = obj.optString("style").trim().lowercase()
+                    val assetFile = obj.optString("assetFile").trim()
+                    if (plat.isNotEmpty() && style.isNotEmpty() && assetFile.isNotEmpty()) {
+                        map["${plat}__${style}"] = "skins3d/$assetFile"
+                    }
+                }
+                map.toMap()
+            }.getOrDefault(emptyMap())
+            manifestPaths = parsed
+            return parsed
+        }
+    }
+
+    fun resolveStyleKey(skinId: GcwSkinId): String {
+        val k = skinId.key.lowercase()
+        return when {
+            k.contains("white") || k.contains("platinum") || k.contains("silver") || k.contains("chrome") || k.contains("family") -> "pearl_white_3d"
+            k.contains("blue") || k.contains("cobalt") || k.contains("emerald") || k.contains("aurora") || k.contains("cyber") -> "cobalt_matte_3d"
+            k.contains("black") || k.contains("obsidian") || k.contains("carbon") || k.contains("steel") || k.contains("tigers") -> "obsidian_3d"
+            k.contains("crystal") || k.contains("smoke") || k.contains("oled") || k.contains("indigo") || k.contains("style") -> "atomic_smoke_3d"
+            else -> {
+                val list = skinId.system?.let { GcwSkinId.forSystem(it).filter { s -> s != GcwSkinId.NONE } }.orEmpty()
+                val idx = list.indexOf(skinId).coerceAtLeast(0)
+                STYLES[idx % STYLES.size]
+            }
+        }
+    }
+
+    fun loadPortrait3DSkinBitmap(
+        context: Context,
+        system: ConsoleSystem?,
+        skinId: GcwSkinId,
+        maxW: Int,
+        maxH: Int,
+    ): ImageBitmap? {
+        if (skinId == GcwSkinId.NONE) return null
+        val targetSys = skinId.system ?: system ?: ConsoleSystem.GAMECUBE
+        val platKey = targetSys.name.lowercase()
+        val styleKey = resolveStyleKey(skinId)
+        val cacheKey = "${platKey}_${styleKey}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        skinCache.get(cacheKey)?.let { return it }
+
+        val manifest = getManifestPaths(context)
+        val candidates = listOfNotNull(
+            manifest["${platKey}__${styleKey}"],
+            "skins3d/${platKey}/${styleKey}.webp",
+        ).distinct()
+
+        for (rel in candidates) {
+            val bmp = runCatching {
+                context.assets.open(rel).use { stream ->
+                    val bytes = stream.readBytes()
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    val targetMax = maxOf(maxW, maxH).coerceIn(256, 2400)
+                    var sample = 1
+                    while ((bounds.outWidth / sample) > targetMax || (bounds.outHeight / sample) > targetMax) {
+                        sample *= 2
+                    }
+                    val opts = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+                }
+            }.getOrNull()
+            if (bmp != null) {
+                skinCache.put(cacheKey, bmp)
+                return bmp
+            }
+        }
+        return null
+    }
+}
 
 enum class GcwSkinId(
     val key: String,
@@ -363,10 +476,13 @@ fun ConsoleSkinOverlayView(
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
+    system: ConsoleSystem? = skinId.system,
 ) {
     if (skinId == GcwSkinId.NONE) return
+    val context = LocalContext.current
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
+    val dimAlpha = (1f - dimFactor).coerceIn(0f, 0.70f)
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
@@ -374,6 +490,45 @@ fun ConsoleSkinOverlayView(
         val wInt = constraints.maxWidth
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
+        val isPortrait = hInt > wInt
+
+        val webpSkin by produceState<ImageBitmap?>(
+            initialValue = null,
+            skinId, system, isPortrait, wInt, hInt,
+        ) {
+            value = if (isPortrait) {
+                withContext(Dispatchers.IO) {
+                    Skin3DRepository.loadPortrait3DSkinBitmap(context, system, skinId, wInt, hInt)
+                }
+            } else {
+                null
+            }
+        }
+        val activeWebp = webpSkin
+        if (activeWebp != null) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val holePath = Path().apply {
+                    addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
+                }
+                clipPath(holePath, clipOp = ClipOp.Difference) {
+                    drawImage(
+                        image = activeWebp,
+                        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                    )
+                    if (dimAlpha > 0.01f) {
+                        drawRect(Color.Black.copy(alpha = dimAlpha * 0.72f))
+                    }
+                }
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = 0.85f),
+                    topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
+                    size = Size(screenRect.width + 5f, screenRect.height + 5f),
+                    cornerRadius = CornerRadius(8f, 8f),
+                    style = Stroke(width = 3.5f),
+                )
+            }
+            return@BoxWithConstraints
+        }
 
         var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
         var renderedW by remember { mutableIntStateOf(0) }

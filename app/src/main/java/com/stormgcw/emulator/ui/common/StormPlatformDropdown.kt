@@ -76,6 +76,7 @@ fun <T> StormIconDropdown(
     prefixLabel: String? = null,
     accentColor: Color? = null,
     compact: Boolean = false,
+    iconOnlyTrigger: Boolean = false,
 ) {
     val colors = watermelon
     val accent = accentColor ?: colors.green
@@ -89,6 +90,7 @@ fun <T> StormIconDropdown(
     Box(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (iconOnlyTrigger) Arrangement.Center else Arrangement.Start,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (compact) 36.dp else 42.dp)
@@ -97,70 +99,72 @@ fun <T> StormIconDropdown(
                 .border(1.1.dp, if (expanded) accent else colors.line, shape)
                 .stormTvFocusRing(src, shape = shape)
                 .clickable(interactionSource = src, indication = null) { expanded = true }
-                .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 8.dp),
+                .padding(horizontal = if (iconOnlyTrigger) 8.dp else 12.dp, vertical = if (compact) 6.dp else 8.dp),
         ) {
             if (activeOpt?.iconRes != null) {
                 Image(
                     painter = painterResource(activeOpt.iconRes),
-                    contentDescription = null,
+                    contentDescription = if (iconOnlyTrigger) activeOpt.label else null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(if (iconOnlyTrigger) 24.dp else 20.dp)
                         .clip(RoundedCornerShape(5.dp)),
                 )
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 9.dp))
             } else if (activeOpt?.vectorIcon != null) {
                 Icon(
                     imageVector = activeOpt.vectorIcon,
-                    contentDescription = null,
+                    contentDescription = if (iconOnlyTrigger) activeOpt.label else null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(if (iconOnlyTrigger) 20.dp else 18.dp),
                 )
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 9.dp))
             }
-            if (!prefixLabel.isNullOrBlank()) {
-                Text(
-                    text = "$prefixLabel: ",
-                    color = colors.text3,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = if (compact) 11.5.sp else 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                )
-            }
-            Text(
-                text = activeOpt?.label.orEmpty(),
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = if (compact) 12.sp else 13.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (activeOpt?.count != null) {
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(accent.copy(alpha = 0.16f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
+            if (!iconOnlyTrigger) {
+                if (!prefixLabel.isNullOrBlank()) {
                     Text(
-                        text = activeOpt.count.toString(),
-                        color = accent,
-                        fontFamily = WatermelonMono,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "$prefixLabel: ",
+                        color = colors.text3,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = if (compact) 11.5.sp else 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
                     )
                 }
+                Text(
+                    text = activeOpt?.label.orEmpty(),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = if (compact) 12.sp else 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (activeOpt?.count != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(accent.copy(alpha = 0.16f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = activeOpt.count.toString(),
+                            color = accent,
+                            fontFamily = WatermelonMono,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
             }
-            Spacer(Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = colors.text2,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(if (iconOnlyTrigger) 16.dp else 18.dp),
             )
         }
 

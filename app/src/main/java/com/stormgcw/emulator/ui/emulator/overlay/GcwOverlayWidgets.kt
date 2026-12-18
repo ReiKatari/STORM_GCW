@@ -179,7 +179,6 @@ internal fun Modern3DDpad(
     val leftAnim by animateFloatAsState(if (leftPressed) 1f else 0f, dpadSpring, label = "dpadLeft")
     val rightAnim by animateFloatAsState(if (rightPressed) 1f else 0f, dpadSpring, label = "dpadRight")
 
-    val wellR = radius * 1.04f
     val armWidth = radius * 0.56f
     val armLen = radius * 1.78f
     val outerCornerR = armWidth * 0.22f
@@ -189,18 +188,7 @@ internal fun Modern3DDpad(
     val crossBoxDp = with(density) { (crossBoxHalf * 2f).toDp() }
     val normalStrokePx = with(density) { 1.5.dp.toPx() }
     val pressedStrokePx = with(density) { 2.4.dp.toPx() }
-
-    val wellBrush = remember(center, wellR, style) {
-        Brush.radialGradient(
-            colors = listOf(
-                Color(0xBB05070D),
-                style.dpadBgBottom.copy(alpha = 0.56f),
-                style.dpadBgBottom.copy(alpha = 0.34f),
-            ),
-            center = center,
-            radius = wellR,
-        )
-    }
+    val socketPad = with(density) { 4.dp.toPx() }
     val crossBodyBrush = remember(crossBoxHalf, armLen, style) {
         Brush.verticalGradient(
             colors = listOf(style.dpadBgTop, style.dpadBgBottom),
@@ -220,23 +208,40 @@ internal fun Modern3DDpad(
     }
     val baseChevronColor = remember(style) { style.labelColor.copy(alpha = 0.44f) }
 
-    // 1. Grounded circular housing well + dynamic contact shadow shifting opposite pressed direction
+    // 1. Crisp cross-shaped recessed socket housing (ZERO circular Genesis disc well!) + dynamic contact shadow
     Canvas(modifier = Modifier.fillMaxSize()) {
         val tiltX = rightAnim - leftAnim
         val tiltY = downAnim - upAnim
         val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
 
-        drawCircle(brush = wellBrush, radius = wellR, center = center)
-        drawCircle(
+        val socketPath = buildUnifiedCrossPath(
+            cx = center.x,
+            cy = center.y,
+            armWidth = armWidth + socketPad * 2f,
+            armLen = armLen + socketPad * 2f,
+            outerCornerRadius = outerCornerR + socketPad * 0.55f,
+            innerFilletRadius = innerFilletR,
+        )
+        drawPath(
+            path = socketPath,
+            color = Color(0xD806080F),
+        )
+        drawPath(
+            path = socketPath,
             color = lerp(style.dpadBorder.copy(alpha = 0.48f), style.glow.copy(alpha = 0.72f), press * 0.45f),
-            radius = wellR,
-            center = center,
             style = Stroke(width = 2.4f),
         )
-        drawCircle(
+        val innerSocketPath = buildUnifiedCrossPath(
+            cx = center.x,
+            cy = center.y,
+            armWidth = armWidth + socketPad * 1.4f,
+            armLen = armLen + socketPad * 1.4f,
+            outerCornerRadius = outerCornerR + socketPad * 0.35f,
+            innerFilletRadius = innerFilletR,
+        )
+        drawPath(
+            path = innerSocketPath,
             color = Color.White.copy(alpha = 0.12f),
-            radius = wellR - 2.4f,
-            center = center,
             style = Stroke(width = 1.2f),
         )
 

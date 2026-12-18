@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
@@ -41,12 +40,13 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ControlCamera
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -239,18 +239,14 @@ private fun GcwHotkeyIconButton(
         label = "gcw_hk_glow",
     )
     val scaleAnim by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 1.08f
-            spec.active -> 1.05f
-            else -> 1.0f
-        },
+        targetValue = if (highlighted) 1.05f else 1.0f,
         animationSpec = tween(animDuration),
         label = "gcw_hk_scale",
     )
     val pulseFactor = if (spec.pulseGlow && spec.active) {
         val infinite = rememberInfiniteTransition(label = "gcw_pulse")
         val p by infinite.animateFloat(
-            initialValue = 0.55f,
+            initialValue = 0.48f,
             targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
                 animation = tween(1100, easing = FastOutSlowInEasing),
@@ -334,7 +330,7 @@ private fun GcwHotkeyIconButton(
             .onGloballyPositioned { coords -> boundsInRoot = coords.boundsInRoot() }
             .drawBehind {
                 if (glowAlpha > 0.01f) {
-                    val haloR = size.minDimension * 0.72f
+                    val haloR = size.minDimension * (0.68f + 0.14f * pulseFactor)
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(activeAccent.copy(alpha = 0.42f * glowAlpha * pulseFactor), Color.Transparent),
@@ -353,21 +349,21 @@ private fun GcwHotkeyIconButton(
             }
             .clip(shape)
             .background(bgColor)
-            .border(if (spec.active) 1.5.dp else 1.dp, borderColor, shape)
+            .border(if (spec.active) 1.6.dp else 1.0.dp, borderColor, shape)
             .then(gestureMod),
     ) {
         Icon(
             imageVector = spec.icon,
             contentDescription = spec.contentDesc,
             tint = iconTint,
-            modifier = Modifier.size((sizeDp * 0.54f).coerceIn(15.dp, 22.dp)),
+            modifier = Modifier.size((sizeDp * 0.53f).coerceIn(13.dp, 26.dp)),
         )
     }
 }
 
 private fun leftModeIcon(mode: Int): ImageVector = when (mode) {
     1 -> Icons.Filled.SportsEsports
-    2 -> Icons.Filled.TouchApp
+    2 -> Icons.Filled.ControlCamera
     else -> Icons.Filled.Gamepad
 }
 
@@ -425,6 +421,7 @@ internal fun GcwOverlayHotkeyHost(
         }
     }
 
+    val nesCrimson = Color(0xFFEF4444)
     val hotkeys = buildList {
         if (profile.showMenuBtn || !profile.showQuickStrip) {
             add(
@@ -438,34 +435,6 @@ internal fun GcwOverlayHotkeyHost(
             )
         }
         if (profile.showQuickStrip) {
-            if (profile.showRewindBtn) {
-                add(
-                    GcwHotkeySpec(
-                        id = GcwHotkeyId.REWIND,
-                        icon = OverlayCustomizationKit.resolveIcon(overrides["REWIND"]) ?: Icons.Filled.History,
-                        contentDesc = rewindDesc,
-                        accentColor = Color(0xFFA855F7),
-                        active = rewindActive,
-                        pulseGlow = true,
-                        isRewindHold = true,
-                        onClick = { tick() },
-                    ),
-                )
-            }
-            if (profile.showFastForwardBtn) {
-                add(
-                    GcwHotkeySpec(
-                        id = GcwHotkeyId.FAST_FORWARD,
-                        icon = OverlayCustomizationKit.resolveIcon(overrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                        contentDesc = ffDesc,
-                        accentColor = style.glow,
-                        active = fastForwardActive,
-                        pulseGlow = true,
-                        isFastForwardTrigger = true,
-                        onClick = { tick() },
-                    ),
-                )
-            }
             if (profile.showQuickSaveBtn) {
                 add(
                     GcwHotkeySpec(
@@ -488,6 +457,34 @@ internal fun GcwOverlayHotkeyHost(
                     ),
                 )
             }
+            if (profile.showFastForwardBtn) {
+                add(
+                    GcwHotkeySpec(
+                        id = GcwHotkeyId.FAST_FORWARD,
+                        icon = OverlayCustomizationKit.resolveIcon(overrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
+                        contentDesc = ffDesc,
+                        accentColor = nesCrimson,
+                        active = fastForwardActive,
+                        pulseGlow = true,
+                        isFastForwardTrigger = true,
+                        onClick = { tick() },
+                    ),
+                )
+            }
+            if (profile.showRewindBtn) {
+                add(
+                    GcwHotkeySpec(
+                        id = GcwHotkeyId.REWIND,
+                        icon = OverlayCustomizationKit.resolveIcon(overrides["REWIND"]) ?: Icons.Filled.History,
+                        contentDesc = rewindDesc,
+                        accentColor = Color(0xFFA855F7),
+                        active = rewindActive,
+                        pulseGlow = true,
+                        isRewindHold = true,
+                        onClick = { tick() },
+                    ),
+                )
+            }
             if (profile.showScreenshotBtn) {
                 add(
                     GcwHotkeySpec(
@@ -504,7 +501,7 @@ internal fun GcwOverlayHotkeyHost(
                     id = GcwHotkeyId.CONTROL_MODE,
                     icon = leftModeIcon(curLeftMode),
                     contentDesc = ctrlModeDesc,
-                    accentColor = style.glow,
+                    accentColor = nesCrimson,
                     active = curLeftMode != defaultLeftMode,
                     onClick = {
                         tick()
@@ -518,7 +515,7 @@ internal fun GcwOverlayHotkeyHost(
                     id = GcwHotkeyId.LEFT_HANDED,
                     icon = Icons.Filled.SwapHoriz,
                     contentDesc = leftHandDesc,
-                    accentColor = style.glow,
+                    accentColor = nesCrimson,
                     active = profile.useLeftHandedMode,
                     onClick = {
                         tick()
@@ -534,7 +531,7 @@ internal fun GcwOverlayHotkeyHost(
     val density = LocalDensity.current
     val hotkeyScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
     val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
-    val symmetricBtnDp = minOf(desiredBtnDp, 48.dp).coerceIn(36.dp, 54.dp)
+    val symmetricBtnDp = desiredBtnDp.coerceIn(36.dp, 54.dp)
     val dockHeightDp = 46.dp
     val dockHeightPx = with(density) { dockHeightDp.toPx() }
     val dockGapPx = with(density) { 6.dp.toPx() }
@@ -559,7 +556,7 @@ internal fun GcwOverlayHotkeyHost(
                 .fillMaxWidth()
                 .height(dockHeightDp)
                 .background(Color(0xEB0B0F1A), RectangleShape)
-                .border(0.8.dp, style.glow.copy(alpha = 0.28f), RectangleShape)
+                .border(0.8.dp, nesCrimson.copy(alpha = 0.28f), RectangleShape)
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -567,8 +564,8 @@ internal fun GcwOverlayHotkeyHost(
             ordered.forEach { spec ->
                 GcwHotkeyIconButton(
                     spec = spec,
-                    borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else style.glow,
-                    sizeDp = 34.dp,
+                    borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else nesCrimson,
+                    sizeDp = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp),
                     shape = shape,
                     alpha = alpha,
                     onRewindHoldChanged = onRewindHoldChanged,
@@ -603,7 +600,7 @@ internal fun GcwOverlayHotkeyHost(
                         rowSpecs.forEach { spec ->
                             GcwHotkeyIconButton(
                                 spec = spec,
-                                borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else style.glow,
+                                borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else nesCrimson,
                                 sizeDp = symmetricBtnDp,
                                 shape = shape,
                                 alpha = alpha,
@@ -626,7 +623,7 @@ internal fun GcwOverlayHotkeyHost(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(top = 6.dp, start = 10.dp, end = 10.dp),
+                .padding(horizontal = 6.dp).padding(top = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top,
         ) {

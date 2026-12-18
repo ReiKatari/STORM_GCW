@@ -82,6 +82,7 @@ import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.SystemOverlayProfile
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
 import com.stormgcw.emulator.ui.common.StormPlatformDropdown
+import com.stormgcw.emulator.ui.common.WatermelonSwitch
 import com.stormgcw.emulator.ui.theme.Manrope
 import com.stormgcw.emulator.ui.theme.SpaceGrotesk
 import com.stormgcw.emulator.ui.theme.WatermelonMono
@@ -918,6 +919,7 @@ fun BezelPickerDialog(
     var activeTab by remember { mutableStateOf(initialSystem) }
     val profile = GcwPrefs.overlayStateFor(activeTab).value
     val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
+    val autoOrient by GcwPrefs.autoSkinBezelState
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -946,6 +948,36 @@ fun BezelPickerDialog(
                 compact = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface2)
+                    .border(1.dp, if (autoOrient) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                    .clickable { GcwPrefs.setAutoSkinBezelOrientation(!autoOrient) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        text = stringResource(R.string.auto_skin_bezel_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.auto_skin_bezel_sub),
+                        color = colors.text2,
+                        fontSize = 10.5.sp,
+                    )
+                }
+                WatermelonSwitch(
+                    checked = autoOrient,
+                    onCheckedChange = { c -> GcwPrefs.setAutoSkinBezelOrientation(c) },
+                )
+            }
 
             // Custom PNG Bezel Import + Opacity Dimming Slider
             Row(
@@ -1034,7 +1066,7 @@ fun BezelPickerDialog(
                                         shape = RoundedCornerShape(12.dp),
                                     )
                                     .clickable {
-                                        if (style != SystemBezelStyle.NONE) {
+                                        if (style != SystemBezelStyle.NONE && !GcwPrefs.isAutoSkinBezelOrientation()) {
                                             GcwPrefs.setConsoleSkinEnabled(false)
                                         }
                                         GcwPrefs.updateOverlayProfile(activeTab) {

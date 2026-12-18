@@ -135,44 +135,44 @@ fun computeOverlayControlRects(
             rC = Offset(safeLeftPx + safeW * activeControls.rPos.xFraction, safeTopPx + safeH * activeControls.rPos.yFraction)
         }
         OverlayLayoutPreset.CLASSIC_HANDHELD -> {
-            val lX = if (isLandscape) 0.081f else 0.200f
-            val rX = if (isLandscape) 0.905f else 0.825f
+            val lX = if (isLandscape) 0.062f else 0.200f
+            val rX = if (isLandscape) 0.935f else 0.825f
             dpadC = Offset(safeLeftPx + safeW * lX, safeTopPx + safeH * (if (isLandscape) 0.390f else 0.688f))
             abBase = Offset(safeLeftPx + safeW * rX, safeTopPx + safeH * (if (isLandscape) 0.475f else 0.735f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) lX else 0.340f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else if (isGcFamily) 0.500f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) rX else if (isGcFamily) 0.500f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
             lC = Offset(safeLeftPx + safeW * (if (hasPairedLeftShoulder) 0.046f else if (isLandscape) lX else 0.125f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
-            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.946f else if (isLandscape) 0.905f else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
+            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.946f else if (isLandscape) rX else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
         }
         OverlayLayoutPreset.WIDE_GRIP -> {
-            val lX = if (isLandscape) 0.078f else 0.185f
-            val rX = if (isLandscape) 0.910f else 0.830f
+            val lX = if (isLandscape) 0.058f else 0.185f
+            val rX = if (isLandscape) 0.938f else 0.830f
             dpadC = Offset(safeLeftPx + safeW * lX, safeTopPx + safeH * (if (isLandscape) 0.388f else 0.685f))
             abBase = Offset(safeLeftPx + safeW * rX, safeTopPx + safeH * (if (isLandscape) 0.472f else 0.732f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) lX else 0.320f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.910f else if (isGcFamily) 0.500f else 0.680f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) rX else if (isGcFamily) 0.500f else 0.680f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
             lC = Offset(safeLeftPx + safeW * (if (hasPairedLeftShoulder) 0.044f else if (isLandscape) lX else 0.118f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
-            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.948f else if (isLandscape) 0.910f else 0.882f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
+            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.948f else if (isLandscape) rX else 0.882f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
         }
         OverlayLayoutPreset.COMPACT_MINIMAL -> {
-            val lX = if (isLandscape) 0.084f else 0.195f
-            val rX = if (isLandscape) 0.902f else 0.825f
+            val lX = if (isLandscape) 0.066f else 0.195f
+            val rX = if (isLandscape) 0.932f else 0.825f
             dpadC = Offset(safeLeftPx + safeW * lX, safeTopPx + safeH * (if (isLandscape) 0.392f else 0.690f))
             abBase = Offset(safeLeftPx + safeW * rX, safeTopPx + safeH * (if (isLandscape) 0.478f else 0.738f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) lX else 0.345f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.902f else if (isGcFamily) 0.500f else 0.655f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) rX else if (isGcFamily) 0.500f else 0.655f), safeTopPx + safeH * (if (isLandscape) 0.918f else 0.946f))
             lC = Offset(safeLeftPx + safeW * (if (hasPairedLeftShoulder) 0.048f else if (isLandscape) lX else 0.125f), safeTopPx + safeH * (if (isLandscape) 0.178f else 0.550f))
-            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.944f else if (isLandscape) 0.902f else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.178f else 0.550f))
+            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.944f else if (isLandscape) rX else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.178f else 0.550f))
         }
         OverlayLayoutPreset.FLOATING_GLASS -> {
-            val lX = if (isLandscape) 0.082f else 0.195f
-            val rX = if (isLandscape) 0.904f else 0.825f
+            val lX = if (isLandscape) 0.062f else 0.195f
+            val rX = if (isLandscape) 0.935f else 0.825f
             dpadC = Offset(safeLeftPx + safeW * lX, safeTopPx + safeH * (if (isLandscape) 0.390f else 0.686f))
             abBase = Offset(safeLeftPx + safeW * rX, safeTopPx + safeH * (if (isLandscape) 0.475f else 0.734f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) lX else 0.335f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else if (isGcFamily) 0.500f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) rX else if (isGcFamily) 0.500f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.945f))
             lC = Offset(safeLeftPx + safeW * (if (hasPairedLeftShoulder) 0.046f else if (isLandscape) lX else 0.125f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
-            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.946f else if (isLandscape) 0.905f else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
+            rC = Offset(safeLeftPx + safeW * (if (hasPairedRightShoulder) 0.946f else if (isLandscape) rX else 0.875f), safeTopPx + safeH * (if (isLandscape) 0.175f else 0.548f))
         }
     }
 
@@ -499,7 +499,7 @@ fun computeOverlayControlRects(
     val rawRsPos = if (preset == OverlayLayoutPreset.CUSTOM) {
         Offset(safeLeftPx + safeW * activeControls.rightStickPos.xFraction, safeTopPx + safeH * activeControls.rightStickPos.yFraction)
     } else {
-        Offset(safeLeftPx + safeW * (if (isLandscape) 0.900f else 0.700f), safeTopPx + safeH * (if (isLandscape) 0.735f else 0.845f))
+        Offset(safeLeftPx + safeW * (if (isLandscape) 0.935f else 0.700f), safeTopPx + safeH * (if (isLandscape) 0.735f else 0.845f))
     }
     var rsCenter = Offset(rawRsPos.x.coerceIn(minRsX, maxRsX), rawRsPos.y.coerceIn(minRsY, maxRsY))
     if (preset != OverlayLayoutPreset.CUSTOM) {

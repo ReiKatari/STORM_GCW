@@ -73,6 +73,7 @@ fun ConsoleSkinPickerDialog(
     val selectedKey = GcwPrefs.skinStateFor(activeTab).value
     val dimming = GcwPrefs.skinDimmingStateFor(activeTab).intValue
     val skinEnabled = GcwPrefs.coreConfigState.value.consoleSkinEnabled
+    val autoOrient by GcwPrefs.autoSkinBezelState
     val skins = remember(activeTab) { GcwSkinId.forSystem(activeTab) }
 
     StormDsDialogScaffold(
@@ -116,6 +117,39 @@ fun ConsoleSkinPickerDialog(
             WatermelonSwitch(
                 checked = skinEnabled,
                 onCheckedChange = { c -> GcwPrefs.setConsoleSkinEnabled(c) },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Auto Portrait 3D Skin <-> Landscape Bezel Switch
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (autoOrient) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                .clickable { GcwPrefs.setAutoSkinBezelOrientation(!autoOrient) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_sub),
+                    color = colors.text2,
+                    fontSize = 11.sp,
+                )
+            }
+            WatermelonSwitch(
+                checked = autoOrient,
+                onCheckedChange = { c -> GcwPrefs.setAutoSkinBezelOrientation(c) },
             )
         }
 
@@ -267,6 +301,7 @@ private fun SkinMiniPreview(
             skinId = skinId,
             screenRect = rect,
             dimmingPercent = dimming,
+            system = system,
             modifier = Modifier.fillMaxSize(),
         )
     }

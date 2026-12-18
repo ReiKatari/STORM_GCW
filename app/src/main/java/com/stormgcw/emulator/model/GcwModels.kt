@@ -155,23 +155,23 @@ data class OrientationControlsLayout(
 
         fun defaultLandscape(system: ConsoleSystem = ConsoleSystem.GAMECUBE): OrientationControlsLayout {
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.081f, 0.390f, 0.86f),
-                abPos = CustomControlPos(0.910f, 0.480f, 0.90f),
-                btnAPos = CustomControlPos(0.945f, 0.455f, 0.90f),
-                btnBPos = CustomControlPos(0.875f, 0.505f, 0.90f),
-                selectPos = CustomControlPos(0.081f, 0.915f, 0.92f),
-                startPos = CustomControlPos(0.905f, 0.915f, 0.92f),
-                lPos = CustomControlPos(0.081f, 0.175f, 0.88f),
-                rPos = CustomControlPos(0.905f, 0.175f, 0.88f),
+                dpadPos = CustomControlPos(0.062f, 0.390f, 0.86f),
+                abPos = CustomControlPos(0.935f, 0.480f, 0.90f),
+                btnAPos = CustomControlPos(0.960f, 0.455f, 0.90f),
+                btnBPos = CustomControlPos(0.900f, 0.505f, 0.90f),
+                selectPos = CustomControlPos(0.062f, 0.915f, 0.92f),
+                startPos = CustomControlPos(0.935f, 0.915f, 0.92f),
+                lPos = CustomControlPos(0.062f, 0.175f, 0.88f),
+                rPos = CustomControlPos(0.935f, 0.175f, 0.88f),
                 menuBtnPos = CustomControlPos(0.025f, 0.072f, 0.90f),
                 rewindBtnPos = CustomControlPos(0.078f, 0.072f, 0.90f),
                 fastForwardBtnPos = CustomControlPos(0.131f, 0.072f, 0.90f),
                 quickSaveBtnPos = CustomControlPos(0.845f, 0.072f, 0.90f),
                 quickLoadBtnPos = CustomControlPos(0.905f, 0.072f, 0.90f),
                 screenshotBtnPos = CustomControlPos(0.965f, 0.072f, 0.90f),
-                turboAPos = CustomControlPos(0.945f, 0.305f, 0.90f),
-                turboBPos = CustomControlPos(0.875f, 0.355f, 0.90f),
-                rightStickPos = CustomControlPos(0.895f, 0.720f, 0.85f),
+                turboAPos = CustomControlPos(0.960f, 0.305f, 0.90f),
+                turboBPos = CustomControlPos(0.900f, 0.355f, 0.90f),
+                rightStickPos = CustomControlPos(0.935f, 0.720f, 0.85f),
             )
         }
     }

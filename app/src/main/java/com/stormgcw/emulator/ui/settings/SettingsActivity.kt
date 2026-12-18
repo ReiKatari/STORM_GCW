@@ -1181,6 +1181,13 @@ private fun SettingsScreen(
                             else -> R.string.vid_aspect_orig
                         },
                     )
+                    val autoOrientVideo by GcwPrefs.autoSkinBezelState
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = autoOrientVideo,
+                        onCheckedChange = { GcwPrefs.setAutoSkinBezelOrientation(it) },
+                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_aspect),
                         summary = aspectLabel,
@@ -1209,6 +1216,7 @@ private fun SettingsScreen(
                         displayRefreshHz = displayRefreshHz,
                         fsrQualityMode = cfg.fsrQualityMode,
                         fsrSharpness = cfg.fsrSharpness,
+                        autoSkinBezelOrientation = GcwPrefs.autoSkinBezelState.value,
                     )
 
                     StormDsPreferenceCategory(stringResource(R.string.vid_fsr_section))
@@ -1471,9 +1479,16 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
+                    val autoOrientCtrl by GcwPrefs.autoSkinBezelState
                     val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
-                    val skinLocked = bezelIsActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-                    val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+                    val skinLocked = (if (autoOrientCtrl) false else bezelIsActive) || cfg.aspectMode == 2 || cfg.depth3dMode != 0
+                    val bezelLocked = (if (autoOrientCtrl) false else cfg.consoleSkinEnabled) || cfg.aspectMode == 2
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = autoOrientCtrl,
+                        onCheckedChange = { GcwPrefs.setAutoSkinBezelOrientation(it) },
+                    )
                     if (bezelIsActive) {
                         InterlockInlineHint(
                             message = stringResource(R.string.video_interlock_locked_by_bezel),
