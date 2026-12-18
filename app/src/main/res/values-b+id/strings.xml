@@ -58,7 +58,7 @@
     <string name="cat_library_data">Pustaka &amp; Data</string>
     <string name="cat_app_system">Aplikasi &amp; Sistem</string>
     <string name="set_system_title">Sistem</string>
-    <string name="set_system_summary">Inti terpadu STORM GCW, JIT/Dual Core, BIOS/Sys, dan rewind</string>
+    <string name="set_system_summary">Inti terpadu STORM GCW, STORM COMPILER, BIOS/Sys, dan rewind</string>
     <string name="set_video_title">Video &amp; Tampilan</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, Frame Gen 120 FPS, shader</string>
     <string name="set_audio_title">Suara</string>
@@ -1353,7 +1353,7 @@
     <string name="bezel_sub_triforce">Bingkai arkade Sega / Namco / Nintendo AM-Baseboard</string>
     <string name="bezel_sub_wii_based">Bingkai kabinet arkade berbasis Wii</string>
     <string name="gcw_cpu_core_title">Mesin CPU STORM</string>
-    <string name="gcw_cpu_jit">JIT Recompiler (Tercepat)</string>
+    <string name="gcw_cpu_jit">STORM COMPILER (Tercepat)</string>
     <string name="gcw_cpu_cached_interp">Cached Interpreter (Seimbang)</string>
     <string name="gcw_cpu_interp">Interpreter (Akurasi Maksimum)</string>
     <string name="gcw_dual_core">Percepatan Dual Core</string>
@@ -1501,4 +1501,6 @@
     <string name="overlay_kit_icon_reset">Atur Ulang</string>
     <string name="overlay_kit_icon_slot">Slot</string>
     <string name="overlay_kit_icon_tune">Pengaturan</string>
+    <string name="library_sort_label">Urutkan</string>
+    <string name="library_sort_platform_chip">Per platform</string>
 </resources>

@@ -27,7 +27,7 @@ class StormGcwRules1To24Test {
     @Test
     fun defaultsConformToEcosystemRules1Through24() {
         val cfg = GcwCoreConfig()
-        assertTrue("JIT/STORM COMPILER enabled by default", cfg.enableStormCompiler)
+        assertTrue("STORM COMPILER enabled by default", cfg.enableStormCompiler)
         assertFalse("Rule 10: platform badge on covers disabled by default", cfg.showPlatformBadge)
         assertFalse("Rule 10: FPS counter OFF by default", cfg.showFpsCounter)
         assertTrue("Rule 24: auto-hide touch controls on gamepad ON by default", cfg.hideTouchOnGamepad)

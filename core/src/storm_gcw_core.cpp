@@ -906,7 +906,12 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         return true;
     }
     if (std::strcmp(k, "dolphin_main_cpu_thread") == 0) {
+#ifdef __ANDROID__
+        // Keep Dolphin dual-core CPU thread disabled on Android GLES to prevent cross-thread EGL races.
+        return set_val("disabled");
+#else
         return set_val(ctx->cfg.dual_core ? "enabled" : "disabled");
+#endif
     }
     if (std::strcmp(k, "dolphin_fastmem") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_fastmem_arena") == 0) return set_val("enabled");
@@ -1007,9 +1012,7 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
             if (!data) return false;
 #ifdef __ANDROID__
-            *static_cast<unsigned*>(data) = storm::vk_is_ready()
-                ? RETRO_HW_CONTEXT_VULKAN
-                : RETRO_HW_CONTEXT_OPENGLES_VERSION;
+            *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGLES_VERSION;
 #else
             *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
 #endif
@@ -1019,12 +1022,8 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
             auto* cb = static_cast<struct retro_hw_render_callback*>(data);
 #ifdef __ANDROID__
             if (cb->context_type == RETRO_HW_CONTEXT_VULKAN) {
-                if (!storm::vk_is_ready()) return false;
-                ctx->hw_render = *cb;
-                ctx->has_hw_render = true;
-                ctx->hw_context_reset_done = false;
-                storm::vk_set_hw_active(true);
-                return true;
+                // Reject Dolphin libretro Vulkan on Android so it falls back cleanly to OpenGL ES 3.2.
+                return false;
             }
 #endif
             if (!ctx->hw_gl.init(cb->context_type, cb->version_major, cb->version_minor, cb->depth, cb->stencil)) {

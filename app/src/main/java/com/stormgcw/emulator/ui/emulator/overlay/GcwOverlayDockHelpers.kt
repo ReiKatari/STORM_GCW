@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,9 +57,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -164,6 +167,7 @@ private data class GcwHotkeySpec(
 @Composable
 private fun GcwHotkeyIconButton(
     spec: GcwHotkeySpec,
+    borderGlow: Color,
     sizeDp: Dp,
     shape: Shape,
     alpha: Float,
@@ -206,34 +210,41 @@ private fun GcwHotkeyIconButton(
         )
     }
 
+    val clickInteractionSource = remember { MutableInteractionSource() }
+    val clickPressed by clickInteractionSource.collectIsPressedAsState()
+    val isPressed = pressedLocally || clickPressed
+    val highlighted = spec.active || isPressed
+    val activeAccent = lerp(borderGlow, spec.accentColor, 0.35f)
+    val idleBg = Color(0xCC111827)
+
     val animDuration = 220
     val bgColor by animateColorAsState(
-        targetValue = if (spec.active) spec.accentColor.copy(alpha = 0.25f) else Color(0xCC121826),
+        targetValue = if (highlighted) lerp(idleBg, activeAccent, 0.30f) else idleBg,
         animationSpec = tween(animDuration),
         label = "gcw_hk_bg",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (spec.active) spec.accentColor.copy(alpha = 0.90f) else spec.accentColor.copy(alpha = 0.36f),
+        targetValue = if (highlighted) activeAccent else borderGlow.copy(alpha = 0.44f),
         animationSpec = tween(animDuration),
         label = "gcw_hk_border",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (spec.active) spec.accentColor else Color(0xFFE2E8F0),
+        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else spec.accentColor,
         animationSpec = tween(animDuration),
         label = "gcw_hk_tint",
     )
     val glowAlpha by animateFloatAsState(
-        targetValue = if (spec.active) 1f else 0f,
+        targetValue = if (highlighted) 1f else 0f,
         animationSpec = tween(animDuration),
         label = "gcw_hk_glow",
     )
     val scaleAnim by animateFloatAsState(
         targetValue = when {
-            pressedLocally -> 0.92f
+            isPressed -> 1.08f
             spec.active -> 1.05f
             else -> 1.0f
         },
-        animationSpec = tween(140),
+        animationSpec = tween(animDuration),
         label = "gcw_hk_scale",
     )
     val pulseFactor = if (spec.pulseGlow && spec.active) {
@@ -310,7 +321,7 @@ private fun GcwHotkeyIconButton(
             }
         }
         else -> Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
+            interactionSource = clickInteractionSource,
             indication = null,
             onClick = { curOnClick() },
         )
@@ -326,7 +337,7 @@ private fun GcwHotkeyIconButton(
                     val haloR = size.minDimension * 0.72f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(spec.accentColor.copy(alpha = 0.44f * glowAlpha * pulseFactor), Color.Transparent),
+                            listOf(activeAccent.copy(alpha = 0.42f * glowAlpha * pulseFactor), Color.Transparent),
                             center = center,
                             radius = haloR,
                         ),
@@ -367,6 +378,11 @@ internal fun GcwOverlayHotkeyHost(
     style: GcwButtonStyle,
     alpha: Float,
     isLandscape: Boolean,
+    viewportW: Float = 1080f,
+    viewportH: Float = 2400f,
+    safeTopPx: Float = 0f,
+    safeBottomPx: Float = 0f,
+    gameRect: Rect? = null,
     fastForwardActive: Boolean,
     rewindActive: Boolean,
     vibrator: Vibrator?,
@@ -428,7 +444,7 @@ internal fun GcwOverlayHotkeyHost(
                         id = GcwHotkeyId.REWIND,
                         icon = OverlayCustomizationKit.resolveIcon(overrides["REWIND"]) ?: Icons.Filled.History,
                         contentDesc = rewindDesc,
-                        accentColor = Color(0xFF38BDF8),
+                        accentColor = Color(0xFFA855F7),
                         active = rewindActive,
                         pulseGlow = true,
                         isRewindHold = true,
@@ -515,28 +531,44 @@ internal fun GcwOverlayHotkeyHost(
 
     if (hotkeys.isEmpty()) return
 
+    val density = LocalDensity.current
     val hotkeyScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
     val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
     val symmetricBtnDp = minOf(desiredBtnDp, 48.dp).coerceIn(36.dp, 54.dp)
-    val dockBarRect = Rect(0f, 0f, 1080f, with(LocalDensity.current) { 52.dp.toPx() })
+    val dockHeightDp = 46.dp
+    val dockHeightPx = with(density) { dockHeightDp.toPx() }
+    val dockGapPx = with(density) { 6.dp.toPx() }
+    val safeH = (viewportH - safeTopPx - safeBottomPx).coerceAtLeast(1f)
+    val isStretchMode = gameRect != null && !gameRect.isEmpty && gameRect.height >= viewportH * 0.82f
+    val rawDockTop = if (isStretchMode) {
+        safeTopPx + dockGapPx
+    } else {
+        (gameRect?.takeIf { !it.isEmpty }?.bottom ?: (safeTopPx + safeH * 0.44f)) + dockGapPx
+    }
+    val minDockTop = safeTopPx + dockGapPx
+    val maxDockTop = (viewportH - safeBottomPx - dockHeightPx - with(density) { 80.dp.toPx() }).coerceAtLeast(minDockTop)
+    val dockTopPx = rawDockTop.coerceIn(minDockTop, maxDockTop)
+    val dockBarRect = Rect(0f, dockTopPx, viewportW, dockTopPx + dockHeightPx)
 
     if (!isLandscape) {
-        // PortraitDockBar: unified full-width edge-to-edge rectangular hotkey bar matching STORM NES / SNES
+        // PortraitDockBar: unified full-width edge-to-edge rectangular hotkey bar below gameRect.bottom
         val ordered = if (profile.useLeftHandedMode) hotkeys.reversed() else hotkeys
         Row(
             modifier = Modifier
+                .offset { IntOffset(0, dockBarRect.top.roundToInt()) }
                 .fillMaxWidth()
-                .background(Color(0xEB0B0F1A))
-                .statusBarsPadding()
-                .border(0.8.dp, style.glow.copy(alpha = 0.34f))
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                .height(dockHeightDp)
+                .background(Color(0xEB0B0F1A), RectangleShape)
+                .border(0.8.dp, style.glow.copy(alpha = 0.28f), RectangleShape)
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ordered.forEach { spec ->
                 GcwHotkeyIconButton(
                     spec = spec,
-                    sizeDp = 36.dp,
+                    borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else style.glow,
+                    sizeDp = 34.dp,
                     shape = shape,
                     alpha = alpha,
                     onRewindHoldChanged = onRewindHoldChanged,
@@ -571,6 +603,7 @@ internal fun GcwOverlayHotkeyHost(
                         rowSpecs.forEach { spec ->
                             GcwHotkeyIconButton(
                                 spec = spec,
+                                borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else style.glow,
                                 sizeDp = symmetricBtnDp,
                                 shape = shape,
                                 alpha = alpha,

@@ -524,6 +524,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         system = activeSystem,
                         profile = overlayProfile,
                         fastForwardActive = fastForwardState.value,
+                        gameRect = screenRect,
                         onKeyMaskChanged = { mask ->
                             touchKeyMask.set(mask)
                             pushCombinedKeys(0)

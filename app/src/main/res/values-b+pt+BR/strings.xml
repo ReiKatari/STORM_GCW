@@ -58,7 +58,7 @@
     <string name="cat_library_data">Biblioteca e dados</string>
     <string name="cat_app_system">Aplicativo e sistema</string>
     <string name="set_system_title">Sistema</string>
-    <string name="set_system_summary">Nucleo unificado STORM GCW, JIT/Dual Core, BIOS/Sys e retrocesso</string>
+    <string name="set_system_summary">Nucleo unificado STORM GCW, STORM COMPILER, BIOS/Sys e retrocesso</string>
     <string name="set_video_title">Vídeo</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, Frame Gen 120 FPS, shaders</string>
     <string name="set_audio_title">Áudio</string>
@@ -1331,7 +1331,7 @@
     <string name="bezel_sub_triforce">Moldura arcade Sega / Namco / Nintendo AM-Baseboard</string>
     <string name="bezel_sub_wii_based">Moldura de arcade baseado em hardware Wii</string>
     <string name="gcw_cpu_core_title">Motor de CPU STORM</string>
-    <string name="gcw_cpu_jit">Recompilador JIT (Rapido)</string>
+    <string name="gcw_cpu_jit">STORM COMPILER (Rapido)</string>
     <string name="gcw_cpu_cached_interp">Interpretador em cache (Equilibrado)</string>
     <string name="gcw_cpu_interp">Interpretador (Precisao maxima)</string>
     <string name="gcw_dual_core">Aceleracao dual core</string>
@@ -1479,4 +1479,6 @@
     <string name="overlay_kit_icon_reset">Reiniciar</string>
     <string name="overlay_kit_icon_slot">Slot</string>
     <string name="overlay_kit_icon_tune">Configurações</string>
+    <string name="library_sort_label">Ordenar</string>
+    <string name="library_sort_platform_chip">Por plataforma</string>
 </resources>

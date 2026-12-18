@@ -58,7 +58,7 @@
     <string name="cat_library_data">라이브러리 및 데이터</string>
     <string name="cat_app_system">앱 및 시스템</string>
     <string name="set_system_title">시스템</string>
-    <string name="set_system_summary">통합 STORM GCW 코어, JIT/듀얼 코어, BIOS/Sys 및 되감기</string>
+    <string name="set_system_summary">통합 STORM GCW 코어, STORM COMPILER, BIOS/Sys 및 되감기</string>
     <string name="set_video_title">비디오</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS 프레임 생성, 셰이더</string>
     <string name="set_audio_title">오디오</string>
@@ -1331,7 +1331,7 @@
     <string name="bezel_sub_triforce">Sega / Namco / Nintendo AM-Baseboard 아케이드 베젤</string>
     <string name="bezel_sub_wii_based">Wii 기반 아케이드 캐비닛 베젤</string>
     <string name="gcw_cpu_core_title">STORM CPU 엔진</string>
-    <string name="gcw_cpu_jit">JIT 리컴파일러 (최고 속도)</string>
+    <string name="gcw_cpu_jit">STORM COMPILER (최고 속도)</string>
     <string name="gcw_cpu_cached_interp">캐시 인터프리터 (균형)</string>
     <string name="gcw_cpu_interp">인터프리터 (최대 정확도)</string>
     <string name="gcw_dual_core">듀얼 코어 가속</string>
@@ -1479,4 +1479,6 @@
     <string name="overlay_kit_icon_reset">재설정</string>
     <string name="overlay_kit_icon_slot">슬롯</string>
     <string name="overlay_kit_icon_tune">설정</string>
+    <string name="library_sort_label">정렬</string>
+    <string name="library_sort_platform_chip">플랫폼별</string>
 </resources>

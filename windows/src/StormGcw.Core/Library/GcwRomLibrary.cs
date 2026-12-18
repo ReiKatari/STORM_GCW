@@ -89,7 +89,7 @@ public sealed partial class GcwRomLibrary
 
     public GcwRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GCW/1.3.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GCW/1.3.3 (Windows)");
         try
         {
             var initial = GcwSettingsStore.Load();

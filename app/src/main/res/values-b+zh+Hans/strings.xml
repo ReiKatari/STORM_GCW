@@ -58,7 +58,7 @@
     <string name="cat_library_data">游戏库与数据</string>
     <string name="cat_app_system">应用与系统</string>
     <string name="set_system_title">系统</string>
-    <string name="set_system_summary">统一 STORM GCW 核心、JIT/双核加速、BIOS/Sys 与倒带</string>
+    <string name="set_system_summary">统一 STORM GCW 核心、STORM COMPILER、BIOS/Sys 与倒带</string>
     <string name="set_video_title">视频</string>
     <string name="set_video_summary">OpenGL ES / Vulkan、AMD FSR 1/3、120 FPS 帧生成、着色器</string>
     <string name="set_audio_title">音频</string>
@@ -1331,7 +1331,7 @@
     <string name="bezel_sub_triforce">Sega / Namco / Nintendo AM-Baseboard 街机边框</string>
     <string name="bezel_sub_wii_based">基于 Wii 硬件的街机框体边框</string>
     <string name="gcw_cpu_core_title">STORM CPU 引擎</string>
-    <string name="gcw_cpu_jit">JIT 动态重编译 (最快)</string>
+    <string name="gcw_cpu_jit">STORM COMPILER (最快)</string>
     <string name="gcw_cpu_cached_interp">缓存解释器 (均衡)</string>
     <string name="gcw_cpu_interp">纯解释器 (最高精度)</string>
     <string name="gcw_dual_core">双核线程加速</string>
@@ -1479,4 +1479,6 @@
     <string name="overlay_kit_icon_reset">重置</string>
     <string name="overlay_kit_icon_slot">存档位</string>
     <string name="overlay_kit_icon_tune">设置</string>
+    <string name="library_sort_label">排序</string>
+    <string name="library_sort_platform_chip">按平台</string>
 </resources>

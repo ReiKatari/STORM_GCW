@@ -24,6 +24,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
@@ -81,6 +82,7 @@ fun VirtualGamepadOverlay(
     onFastForwardSpeedSelected: (Float) -> Unit = {},
     onRewindSpeedSelected: (Float) -> Unit = {},
     onShoulderAnalogChanged: (Int, Int) -> Unit = { _, _ -> },
+    gameRect: Rect? = null,
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -853,6 +855,11 @@ fun VirtualGamepadOverlay(
             style = style,
             alpha = alpha,
             isLandscape = isLandscape,
+            viewportW = w,
+            viewportH = h,
+            safeTopPx = safeTopPx,
+            safeBottomPx = safeBottomPx,
+            gameRect = gameRect,
             fastForwardActive = fastForwardActive,
             rewindActive = rewindActive,
             vibrator = vibrator,

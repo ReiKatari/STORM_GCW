@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GCW/1.3.2 (Windows)";
+    public const string UserAgentHeader = "STORM-GCW/1.3.3 (Windows)";
     public const int FallbackGameCubePlatformId = 193;
     public const int FallbackPanasonicQPlatformId = 223;
     public const int FallbackWiiPlatformId = 202;
