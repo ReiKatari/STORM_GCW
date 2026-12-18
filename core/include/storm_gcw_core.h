@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GCW_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GCW_VERSION_STRING  "1.3.4"
+#define STORM_GCW_VERSION_STRING  "1.3.5"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
