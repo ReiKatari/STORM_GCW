@@ -254,6 +254,7 @@ object NativeCore {
     @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int
+    @JvmStatic external fun nativeRewindStepSpeed(handle: Long, speedMult: Float): Int
     @JvmStatic external fun nativeRewindAvailableFrames(handle: Long): Int
 
     @JvmStatic external fun nativeSaveStateFile(handle: Long, path: String): Int
@@ -318,6 +319,17 @@ object NativeCore {
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
+    @JvmStatic external fun nativeRenderSlangPresetPreview(
+        srcPixels: IntArray,
+        srcW: Int,
+        srcH: Int,
+        presetPath: String,
+        dstPixels: IntArray,
+        dstW: Int,
+        dstH: Int,
+        ccMode: Int,
+    ): Boolean
+    @JvmStatic external fun nativeReleaseSlangPreviewer()
 
     @JvmStatic external fun nativeSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeSetEmulationThreadTuning(pinBigCores: Boolean, adpfEnabled: Boolean)
@@ -344,6 +356,7 @@ object NativeCore {
         isGrayscale: Boolean,
         integerScaling: Boolean,
     ): Boolean
+    @JvmStatic external fun nativeVkSuspendSurface()
     @JvmStatic external fun nativeVkDestroy()
 
     // Device Optimization & 5-profile STORM COMPILER

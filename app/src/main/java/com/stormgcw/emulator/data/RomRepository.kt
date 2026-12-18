@@ -54,11 +54,20 @@ object RomRepository {
         } == true
     }
 
-    fun getAutoDiscoveredDirs(): List<File> {
+    fun getAutoDiscoveredDirs(context: Context? = null): List<File> {
         val gamesRoots = buildList {
             add(File("/storage/emulated/0/GAMES"))
             runCatching { Environment.getExternalStorageDirectory() }.getOrNull()?.let { ext ->
                 add(File(ext, "GAMES"))
+            }
+            if (context != null) {
+                com.stormgcw.emulator.utils.RemovableStorageHelper.listStorageVolumes(context).forEach { vol ->
+                    vol.path?.takeIf { it.isNotBlank() }?.let { volPath ->
+                        add(File(volPath, "GAMES"))
+                        add(File(volPath, "ROMs"))
+                        add(File(volPath, "ROMS"))
+                    }
+                }
             }
         }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
 
@@ -80,14 +89,14 @@ object RomRepository {
     }
 
     fun hasAnyScanSource(context: Context): Boolean =
-        GbcaPrefs.getRomFolders().isNotEmpty() ||
+        GcwPrefs.getRomFolders().isNotEmpty() ||
             hasLocalFallbackRoms(context) ||
-            getAutoDiscoveredDirs().isNotEmpty()
+            getAutoDiscoveredDirs(context).isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
-        val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
+        val existingByUri = GcwPrefs.getCachedRoms().associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
-        val folders = GbcaPrefs.getRomFolders()
+        val folders = GcwPrefs.getRomFolders()
         val scannedLocalDirKeys = HashSet<String>()
 
         for (folderStr in folders) {
@@ -122,7 +131,7 @@ object RomRepository {
             }
         }
 
-        for (autoDir in getAutoDiscoveredDirs()) {
+        for (autoDir in getAutoDiscoveredDirs(context)) {
             val canonical = runCatching { autoDir.canonicalPath }.getOrDefault(autoDir.absolutePath)
             if (scannedLocalDirKeys.add(canonical)) {
                 scanLocalDir(context, autoDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
@@ -138,7 +147,7 @@ object RomRepository {
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
             deduped.add(entry)
         }
-        GbcaPrefs.saveCachedRoms(deduped)
+        GcwPrefs.saveCachedRoms(deduped)
         deduped
     }
 
@@ -486,12 +495,24 @@ object RomRepository {
     fun getStateThumbFile(context: Context, rom: RomEntry, slot: Int): File =
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
+    suspend fun deleteRomFromDevice(context: Context, rom: RomEntry): Boolean = withContext(Dispatchers.IO) {
+        if (rom.isCloudSgw) return@withContext false
+        val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return@withContext false
+        val deleted = com.stormgcw.emulator.sgw.RomFileReplacementManager.deleteDocumentSafely(context, uri)
+        if (deleted) {
+            val remaining = GcwPrefs.getCachedRoms().filterNot { it.uriString == rom.uriString }
+            GcwPrefs.saveCachedRoms(remaining)
+            GcwPrefs.removeSgwInstalledMeta(rom.uriString)
+        }
+        deleted
+    }
+
     fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
-        val current = GbcaPrefs.getCachedRoms()
+        val current = GcwPrefs.getCachedRoms()
         val updated = current.map { entry ->
             if (entry.uriString == uriString) transform(entry) else entry
         }
-        GbcaPrefs.saveCachedRoms(updated)
+        GcwPrefs.saveCachedRoms(updated)
         return updated
     }
 
@@ -518,6 +539,7 @@ object RomRepository {
         "SPAIN", "SPA", "ES" -> "SPA"
         "AUSTRALIA", "AUS", "AU" -> "AUS"
         "TAIWAN", "TWN", "TW" -> "TWN"
+        "BRAZIL", "BRA", "BR" -> "BRA"
         "WORLD", "WW", "WLD", "W", "" -> "WW"
         else -> rawRegion.trim().uppercase()
     }

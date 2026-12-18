@@ -24,7 +24,7 @@ namespace StormGcw.UI.Views.Bento;
 /// </summary>
 public class BentoRomCard : AuroraGlassCard
 {
-    private readonly GbcaRomRecord _rom;
+    private readonly GcwRomRecord _rom;
     private readonly Border _box3D;
     private readonly Image _coverImage;
     private readonly Border _fallbackArt;
@@ -40,9 +40,9 @@ public class BentoRomCard : AuroraGlassCard
     private readonly Border _updatePill;
     private readonly TextBlock _updatePillText;
 
-    public GbcaRomRecord Rom => _rom;
+    public GcwRomRecord Rom => _rom;
 
-    public BentoRomCard(GbcaRomRecord rom)
+    public BentoRomCard(GcwRomRecord rom)
     {
         _rom = rom;
         Width = 200;
@@ -155,7 +155,7 @@ public class BentoRomCard : AuroraGlassCard
 
         _updatePillText = new TextBlock
         {
-            Text = GbcaLoc.T("BadgeUpdatePrefix"),
+            Text = GcwLoc.T("BadgeUpdatePrefix"),
             FontSize = 9,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White
@@ -305,7 +305,25 @@ public class BentoRomCard : AuroraGlassCard
         };
         DoubleTapped += (_, _) => StormGcwUiState.Instance.StartEmulation(_rom);
 
-        void OnCoverArtUpdated(GbcaRomRecord updated)
+        var ctxMenu = new ContextMenu();
+        var playMi = new MenuItem { Header = GcwLoc.T("LaunchGame") };
+        playMi.Click += (_, _) => StormGcwUiState.Instance.StartEmulation(_rom);
+        ctxMenu.Items.Add(playMi);
+
+        var detailsMi = new MenuItem { Header = GcwLoc.T("RomDetailsTabInfo") };
+        detailsMi.Click += (_, _) => StormGcwUiState.Instance.RequestRomModal(_rom, 0);
+        ctxMenu.Items.Add(detailsMi);
+
+        if (!_rom.IsCloudSgw)
+        {
+            ctxMenu.Items.Add(new Separator());
+            var deleteMi = new MenuItem { Header = GcwLoc.T("CtxDeleteGame") };
+            deleteMi.Click += (_, _) => StormGcwUiState.Instance.RequestDeleteRomConfirm(_rom);
+            ctxMenu.Items.Add(deleteMi);
+        }
+        ContextMenu = ctxMenu;
+
+        void OnCoverArtUpdated(GcwRomRecord updated)
         {
             if (string.Equals(updated.FilePath, _rom.FilePath, StringComparison.OrdinalIgnoreCase))
             {
@@ -328,8 +346,8 @@ public class BentoRomCard : AuroraGlassCard
             StormGcwUiState.Instance.SettingsSaved += OnSettingsSaved;
             StormGcwUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
             StormGcwUiState.Instance.RomUpdatesChanged += OnUpdatesChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            GcwLoc.LanguageChanged -= OnLanguageChanged;
+            GcwLoc.LanguageChanged += OnLanguageChanged;
             _sizeText.Text = FormatRomSize(_rom.RomSize);
             RefreshUpdateBadge();
         };
@@ -338,7 +356,7 @@ public class BentoRomCard : AuroraGlassCard
             StormGcwUiState.Instance.Library.CoverArtUpdated -= OnCoverArtUpdated;
             StormGcwUiState.Instance.SettingsSaved -= OnSettingsSaved;
             StormGcwUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GcwLoc.LanguageChanged -= OnLanguageChanged;
         };
 
         StormThemeBrushes.BindTheme(this, () =>
@@ -382,17 +400,21 @@ public class BentoRomCard : AuroraGlassCard
             _updatePill.IsVisible = false;
             return;
         }
-        _updatePillText.Text = $"{Core.Localization.GbcaLoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
-        ToolTip.SetTip(_updatePill, Core.Localization.GbcaLoc.T("CatalogUpdateTooltip"));
+        _updatePillText.Text = $"{Core.Localization.GcwLoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
+        ToolTip.SetTip(_updatePill, Core.Localization.GcwLoc.T("CatalogUpdateTooltip"));
         _updatePill.IsVisible = true;
     }
 
     private void RefreshBadgesAndCover()
     {
         var s = StormGcwUiState.Instance.Settings;
-        _platPill.IsVisible = s.ShowPlatformBadge;
+        _platPill.IsVisible = false; // Rule 10: zero platform badges on game covers
         _raPill.IsVisible = s.ShowRaBadge;
         _hwRow.Children.Clear();
+        if (_rom.IsCloudSgw)
+        {
+            _hwRow.Children.Add(CreateTagBadge("CLOUD SGW", Color.Parse("#0EA5E9"), isSolid: true));
+        }
         if (s.ShowRegionBadge)
         {
             _hwRow.Children.Add(CreateTagBadge(_rom.RegionBadgeCode, Color.Parse("#38BDF8"), isSolid: false));
@@ -425,7 +447,7 @@ public class BentoRomCard : AuroraGlassCard
         _fallbackArt.IsVisible = bmp == null;
     }
 
-    private static StackPanel BuildProceduralBoxPlaceholder(GbcaRomRecord rom, Color platColor, out TextBlock titleBlock)
+    private static StackPanel BuildProceduralBoxPlaceholder(GcwRomRecord rom, Color platColor, out TextBlock titleBlock)
     {
         var s = new StackPanel
         {
@@ -497,8 +519,8 @@ public class BentoRomCard : AuroraGlassCard
 
     public static string FormatRomSize(ulong bytes)
     {
-        if (bytes >= 1024UL * 1024UL) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
-        return GbcaLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
+        if (bytes >= 1024UL * 1024UL) return GcwLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+        return GcwLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
     }
 
     private void UpdateFavoriteVisual()

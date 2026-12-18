@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace storm {
@@ -24,12 +25,25 @@ public:
         stop_locked();
     }
 
+    void stop_for(StormGcwContext* ctx) {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (!ctx || ctx_.load(std::memory_order_acquire) == ctx) {
+            stop_locked();
+        }
+    }
+
     void set_paused(bool paused) {
         paused_.store(paused, std::memory_order_release);
     }
 
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         (void)stream;
+        struct ScopeCount {
+            std::atomic<int>& c;
+            explicit ScopeCount(std::atomic<int>& v) : c(v) { c.fetch_add(1, std::memory_order_acq_rel); }
+            ~ScopeCount() { c.fetch_sub(1, std::memory_order_acq_rel); }
+        } guard(in_callback_);
+
         auto* dst = static_cast<int16_t*>(audioData);
         StormGcwContext* ctx = ctx_.load(std::memory_order_acquire);
         if (!running_.load(std::memory_order_acquire) || paused_.load(std::memory_order_acquire) || !ctx) {
@@ -42,7 +56,10 @@ public:
             last_out_r_ = dst[(got - 1) * 2 + 1];
         }
         if (got < numFrames) {
-            emit_fade_tail_and_zero(dst, got, numFrames);
+            // Core audio ring already applies click-free fade-out on underrun; avoid double fade-out.
+            std::fill_n(dst + got * 2, (numFrames - got) * 2, int16_t(0));
+            last_out_l_ = 0;
+            last_out_r_ = 0;
         }
         return oboe::DataCallbackResult::Continue;
     }
@@ -76,6 +93,14 @@ private:
             res = builder.openStream(stream_);
             if (res != oboe::Result::OK || !stream_) return false;
         }
+        {
+            const int32_t burst = stream_->getFramesPerBurst();
+            const int32_t cap = stream_->getBufferCapacityInFrames();
+            if (burst > 0 && cap > 0) {
+                const int32_t target = std::clamp(std::max(burst * 4, 1024), std::min(burst * 2, cap), cap);
+                stream_->setBufferSizeInFrames(target);
+            }
+        }
         res = stream_->requestStart();
         if (res != oboe::Result::OK) {
             stream_->close();
@@ -95,6 +120,10 @@ private:
             stream_->close();
             stream_.reset();
         }
+        // Drain any concurrent onAudioReady callback before caller destroys StormGcwContext
+        while (in_callback_.load(std::memory_order_acquire) > 0) {
+            std::this_thread::yield();
+        }
     }
 
     std::mutex mu_;
@@ -103,6 +132,7 @@ private:
     int sample_rate_ = 48000;
     std::atomic<bool> running_{false};
     std::atomic<bool> paused_{false};
+    std::atomic<int> in_callback_{0};
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
 
@@ -132,6 +162,7 @@ static OboeAudioEngine g_oboe;
 
 bool android_audio_start(StormGcwContext* ctx) { return g_oboe.start(ctx, 48000); }
 void android_audio_stop() { g_oboe.stop(); }
+void android_audio_stop_for(StormGcwContext* ctx) { g_oboe.stop_for(ctx); }
 void android_audio_pause(bool paused) { g_oboe.set_paused(paused); }
 
 } // namespace storm

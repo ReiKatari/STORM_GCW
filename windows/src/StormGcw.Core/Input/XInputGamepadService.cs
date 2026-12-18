@@ -18,7 +18,7 @@ public readonly record struct GamepadPollResult(
 
 /// <summary>
 /// NativeAOT-compatible XInput gamepad reader and force-feedback driver mapping Xbox / XInput
-/// controller 0 to STORM GCW button masks, analog sticks, triggers, and rumble motors.
+/// controllers (P1..P4) to STORM GCW button masks, analog sticks, triggers, hotkeys, and rumble motors.
 /// </summary>
 public sealed unsafe class XInputGamepadService
 {
@@ -71,6 +71,7 @@ public sealed unsafe class XInputGamepadService
 
     public bool IsSupported => _xInputGetState != null;
     public bool IsConnected { get; private set; }
+    public bool IsAnyConnected => IsSlotConnected(0) || IsSlotConnected(1) || IsSlotConnected(2) || IsSlotConnected(3);
     public StormPlatform CurrentPlatform { get; set; } = StormPlatform.None;
 
     public XInputGamepadService()
@@ -96,22 +97,31 @@ public sealed unsafe class XInputGamepadService
         }
     }
 
-    public GamepadPollResult PollFullState(bool xyAsTurbo)
+    public bool IsSlotConnected(uint userIndex)
     {
-        if (_xInputGetState == null)
+        if (_xInputGetState == null || userIndex >= 4) return false;
+        XINPUT_STATE state = default;
+        return _xInputGetState(userIndex, &state) == 0;
+    }
+
+    public GamepadPollResult PollFullState(bool xyAsTurbo) => PollFullState(0, xyAsTurbo);
+
+    public GamepadPollResult PollFullState(uint userIndex, bool xyAsTurbo)
+    {
+        if (_xInputGetState == null || userIndex >= 4)
         {
-            IsConnected = false;
+            if (userIndex == 0) IsConnected = false;
             return default;
         }
 
         XINPUT_STATE state = default;
-        if (_xInputGetState(0, &state) != 0)
+        if (_xInputGetState(userIndex, &state) != 0)
         {
-            IsConnected = false;
+            if (userIndex == 0) IsConnected = false;
             return default;
         }
 
-        IsConnected = true;
+        if (userIndex == 0) IsConnected = true;
         float lx = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
         float ly = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
         float rx = Math.Clamp(state.Gamepad.sThumbRX / 32767f, -1f, 1f);
@@ -169,6 +179,86 @@ public sealed unsafe class XInputGamepadService
 
         _ = xyAsTurbo;
         return new GamepadPollResult(mask, 0, lx, ly, rx, ry, state.Gamepad.bLeftTrigger, state.Gamepad.bRightTrigger);
+    }
+
+    public string? DetectActiveToken(uint userIndex = 0)
+    {
+        if (_xInputGetState == null || userIndex >= 4) return null;
+        XINPUT_STATE state = default;
+        if (_xInputGetState(userIndex, &state) != 0) return null;
+
+        ushort b = state.Gamepad.wButtons;
+        if ((b & XINPUT_GAMEPAD_A) != 0) return "A";
+        if ((b & XINPUT_GAMEPAD_B) != 0) return "B";
+        if ((b & XINPUT_GAMEPAD_X) != 0) return "X";
+        if ((b & XINPUT_GAMEPAD_Y) != 0) return "Y";
+        if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0) return "LB";
+        if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0) return "RB";
+        if ((b & XINPUT_GAMEPAD_START) != 0) return "Start";
+        if ((b & XINPUT_GAMEPAD_BACK) != 0) return "Back";
+        if ((b & XINPUT_GAMEPAD_LEFT_THUMB) != 0) return "LSClick";
+        if ((b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0) return "RSClick";
+        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0) return "DPadUp";
+        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0) return "DPadDown";
+        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0) return "DPadLeft";
+        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0) return "DPadRight";
+        if (state.Gamepad.bLeftTrigger > 120) return "LT";
+        if (state.Gamepad.bRightTrigger > 120) return "RT";
+        float lx = state.Gamepad.sThumbLX / 32767f;
+        float ly = state.Gamepad.sThumbLY / 32767f;
+        float rx = state.Gamepad.sThumbRX / 32767f;
+        float ry = state.Gamepad.sThumbRY / 32767f;
+        if (rx < -0.60f) return "RSLeft";
+        if (rx > 0.60f) return "RSRight";
+        if (ry > 0.60f) return "RSUp";
+        if (ry < -0.60f) return "RSDown";
+        if (lx < -0.60f) return "LSLeft";
+        if (lx > 0.60f) return "LSRight";
+        if (ly > 0.60f) return "LSUp";
+        if (ly < -0.60f) return "LSDown";
+        return null;
+    }
+
+    public bool IsTokenPressed(uint userIndex, string token)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.Equals(token, "None", StringComparison.OrdinalIgnoreCase)) return false;
+        if (_xInputGetState == null || userIndex >= 4) return false;
+        XINPUT_STATE state = default;
+        if (_xInputGetState(userIndex, &state) != 0) return false;
+
+        ushort b = state.Gamepad.wButtons;
+        float lx = state.Gamepad.sThumbLX / 32767f;
+        float ly = state.Gamepad.sThumbLY / 32767f;
+        float rx = state.Gamepad.sThumbRX / 32767f;
+        float ry = state.Gamepad.sThumbRY / 32767f;
+        return token switch
+        {
+            "A" => (b & XINPUT_GAMEPAD_A) != 0,
+            "B" => (b & XINPUT_GAMEPAD_B) != 0,
+            "X" => (b & XINPUT_GAMEPAD_X) != 0,
+            "Y" => (b & XINPUT_GAMEPAD_Y) != 0,
+            "LB" => (b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0,
+            "RB" => (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0,
+            "Start" => (b & XINPUT_GAMEPAD_START) != 0,
+            "Back" => (b & XINPUT_GAMEPAD_BACK) != 0,
+            "LSClick" => (b & XINPUT_GAMEPAD_LEFT_THUMB) != 0,
+            "RSClick" => (b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0,
+            "DPadUp" => (b & XINPUT_GAMEPAD_DPAD_UP) != 0,
+            "DPadDown" => (b & XINPUT_GAMEPAD_DPAD_DOWN) != 0,
+            "DPadLeft" => (b & XINPUT_GAMEPAD_DPAD_LEFT) != 0,
+            "DPadRight" => (b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0,
+            "LT" => state.Gamepad.bLeftTrigger > 120,
+            "RT" => state.Gamepad.bRightTrigger > 120,
+            "RSLeft" => rx < -0.50f,
+            "RSRight" => rx > 0.50f,
+            "RSUp" => ry > 0.50f,
+            "RSDown" => ry < -0.50f,
+            "LSLeft" => lx < -0.50f,
+            "LSRight" => lx > 0.50f,
+            "LSUp" => ly > 0.50f,
+            "LSDown" => ly < -0.50f,
+            _ => false,
+        };
     }
 
     public uint PollMask() => PollFullState(false).ButtonMask;

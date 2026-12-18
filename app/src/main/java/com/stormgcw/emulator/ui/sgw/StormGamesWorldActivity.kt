@@ -1,5 +1,6 @@
 package com.stormgcw.emulator.ui.sgw
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -7,8 +8,11 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.stormgcw.emulator.ui.emulator.EmulatorActivity
 import com.stormgcw.emulator.ui.theme.AppThemeManager
 import com.stormgcw.emulator.ui.theme.StormWatermelonTheme
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class StormGamesWorldActivity : AppCompatActivity() {
 
@@ -68,6 +72,14 @@ class StormGamesWorldActivity : AppCompatActivity() {
                     onSearchChange = viewModel::updateSearchQuery,
                     onRefresh = { viewModel.refreshCatalog(force = true) },
                     onDownloadEntry = viewModel::downloadGame,
+                    onPlayDirectEntry = { entry ->
+                        viewModel.streamAndPlayDirect(entry) { localRom ->
+                            val launchIntent = Intent(this@StormGamesWorldActivity, EmulatorActivity::class.java).apply {
+                                putExtra(EmulatorActivity.EXTRA_ROM_JSON, Json.encodeToString(localRom))
+                            }
+                            startActivity(launchIntent)
+                        }
+                    },
                     onUpdateRom = viewModel::updateInstalledRom,
                     onCancelDownload = viewModel::cancelDownload,
                     onDismissResult = viewModel::clearLastResult,

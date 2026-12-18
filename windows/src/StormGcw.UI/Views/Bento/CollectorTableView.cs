@@ -25,10 +25,10 @@ public class CollectorTableView : Border
     private readonly StackPanel _rowsStack;
     private readonly List<Border> _headerCells = [];
     private readonly List<TextBlock> _headerTexts = [];
-    private readonly List<(GbcaRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
+    private readonly List<(GcwRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
     private bool _isNarrow;
 
-    public Func<IReadOnlyList<GbcaRomRecord>>? CustomRomProvider { get; set; }
+    public Func<IReadOnlyList<GcwRomRecord>>? CustomRomProvider { get; set; }
 
     public CollectorTableView()
     {
@@ -44,14 +44,14 @@ public class CollectorTableView : Border
             ColumnDefinitions = new ColumnDefinitions(WideColumns)
         };
 
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlatform"), 0));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColGameTitle"), 1));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColRegion"), 2));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColCode"), 3));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColSize"), 4));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColPlatform"), 0));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColGameTitle"), 1));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColRegion"), 2));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColCode"), 3));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColSize"), 4));
         _header.Children.Add(CreateHeaderCell("CRC32", 5));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlays"), 6));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColLastPlayed"), 7));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColPlays"), 6));
+        _header.Children.Add(CreateHeaderCell(GcwLoc.T("ColLastPlayed"), 7));
         mainGrid.Children.Add(_header);
 
         _rowsStack = new StackPanel();
@@ -81,11 +81,11 @@ public class CollectorTableView : Border
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            GcwLoc.LanguageChanged -= OnLanguageChanged;
+            GcwLoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => GcwLoc.LanguageChanged -= OnLanguageChanged;
 
         StormGcwUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshRows);
         StormGcwUiState.Instance.FilterChanged += RefreshRows;
@@ -147,7 +147,7 @@ public class CollectorTableView : Border
         }
     }
 
-    public void UpdateSelectionVisual(GbcaRomRecord? selected)
+    public void UpdateSelectionVisual(GcwRomRecord? selected)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -171,14 +171,14 @@ public class CollectorTableView : Border
         }
         if (_headerTexts.Count >= 8)
         {
-            _headerTexts[0].Text = GbcaLoc.T("ColPlatform");
-            _headerTexts[1].Text = GbcaLoc.T("ColGameTitle");
-            _headerTexts[2].Text = GbcaLoc.T("ColRegion");
-            _headerTexts[3].Text = GbcaLoc.T("ColCode");
-            _headerTexts[4].Text = GbcaLoc.T("ColSize");
+            _headerTexts[0].Text = GcwLoc.T("ColPlatform");
+            _headerTexts[1].Text = GcwLoc.T("ColGameTitle");
+            _headerTexts[2].Text = GcwLoc.T("ColRegion");
+            _headerTexts[3].Text = GcwLoc.T("ColCode");
+            _headerTexts[4].Text = GcwLoc.T("ColSize");
             _headerTexts[5].Text = "CRC32";
-            _headerTexts[6].Text = GbcaLoc.T("ColPlays");
-            _headerTexts[7].Text = GbcaLoc.T("ColLastPlayed");
+            _headerTexts[6].Text = GcwLoc.T("ColPlays");
+            _headerTexts[7].Text = GcwLoc.T("ColLastPlayed");
         }
         RefreshRows();
     }
@@ -232,7 +232,7 @@ public class CollectorTableView : Border
             row.Children.Add(platCell);
 
             row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true));
-            row.Children.Add(CreateDataCell(GbcaLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
+            row.Children.Add(CreateDataCell(GcwLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
 
             var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 3, subtle, bodyText, allCells, bodyTexts);
             codeCell.IsVisible = !_isNarrow;

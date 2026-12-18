@@ -13,6 +13,15 @@
 
 namespace storm {
 
+struct ColorCorrectionProfile {
+    float matrix[9];
+    float gamma;
+    float contrast;
+    float brightness;
+};
+
+const ColorCorrectionProfile& get_color_correction_profile(int cc_mode);
+
 // Color LUT (cached 128 KiB RGB555 LUT) + single-pass software video post-processing
 struct VideoPostProcessor {
     std::vector<uint32_t> prev_frame;

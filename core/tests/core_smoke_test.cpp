@@ -85,13 +85,22 @@ void test_gcw_rom_inspection_and_platforms() {
     STORM_CHECK(info.platform == STORM_PLATFORM_WII_BASED);
     STORM_CHECK((info.hw_flags & STORM_HW_WII_ARCADE) != 0);
 
+    STORM_CHECK(storm_gcw_inspect_rom_buffer(gc.data(), gc.size(), "Metroid Prime.chd", &info) == 0);
+    STORM_CHECK(info.platform == STORM_PLATFORM_GAMECUBE);
+    STORM_CHECK(std::strcmp(info.game_code, "GALE01") == 0);
+
+    std::vector<uint8_t> raw_tri(256, 0);
+    STORM_CHECK(storm_gcw_inspect_rom_buffer(raw_tri.data(), raw_tri.size(), "F-Zero AX [GFZJ8P].chd", &info) == 0);
+    STORM_CHECK(info.platform == STORM_PLATFORM_TRIFORCE);
+    STORM_CHECK(std::strcmp(info.game_code, "GFZJ8P") == 0);
+
     std::printf("[PASS] GCW 5-platform inspection (GameCube, Panasonic Q, Wii, Triforce, Wii Based)\n");
 }
 
 void test_gcw_core_and_libretro_load() {
     StormGcwContext* ctx = storm_gcw_create();
     STORM_CHECK(ctx != nullptr);
-    STORM_CHECK(std::strcmp(storm_gcw_version(), "1.2.0") == 0);
+    STORM_CHECK(std::strcmp(storm_gcw_version(), "1.3.0") == 0);
 
     StormGcwConfig cfg{};
     storm_gcw_get_default_config(&cfg);

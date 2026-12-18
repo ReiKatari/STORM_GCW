@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -294,15 +295,56 @@ fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
     this.windowInsetsPadding(stormAllSystemBarsInsets())
 }
 
-val StormBackButtonSize: Dp = 44.dp
-val StormBackButtonIconSize: Dp = 20.dp
-val StormBackButtonTopPadding: Dp = 12.dp
-val StormBackButtonBottomPadding: Dp = 16.dp
-val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 16.dp
+val StormBackButtonSize: Dp = 42.dp
+val StormBackButtonLandscapeSize: Dp = 38.dp
+val StormBackButtonIconSize: Dp = 19.dp
+val StormBackButtonTopPadding: Dp = 6.dp
+val StormBackButtonBottomPadding: Dp = 6.dp
+val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 6.dp
+
+@Composable
+fun stormCompactBackButtonSize(): Dp {
+    val cfg = LocalConfiguration.current
+    return if (cfg.screenWidthDp > cfg.screenHeightDp) StormBackButtonLandscapeSize else StormBackButtonSize
+}
+
+fun Modifier.stormTvFocusRing(
+    interactionSource: MutableInteractionSource,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
+    focusBorderColor: Color = Color(0xFF00E5FF),
+    hoverBorderColor: Color = Color(0x6600E5FF),
+    focusScale: Float = 1.025f,
+    focusBorderWidth: Dp = 2.dp,
+    hoverBorderWidth: Dp = 1.2.dp,
+): Modifier = composed {
+    val focused by interactionSource.collectIsFocusedAsState()
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (focused) focusScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "tv_focus_scale",
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .then(
+            when {
+                focused -> Modifier.border(focusBorderWidth, focusBorderColor, shape)
+                hovered -> Modifier.border(hoverBorderWidth, hoverBorderColor, shape)
+                else -> Modifier
+            },
+        )
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(onBack: (() -> Unit)? = null) {
+    StormDialogGamepadInputEffect(onBack = onBack)
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -382,13 +424,14 @@ fun StormPopupImmersiveEffect() {
 fun UnifiedBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = StormBackButtonSize,
+    size: Dp? = null,
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     val colors = watermelon
+    val resolvedSize = size ?: stormCompactBackButtonSize()
     Box(
         modifier = modifier
-            .size(size)
+            .size(resolvedSize)
             .clip(CircleShape)
             .background(colors.surface2)
             .border(1.5.dp, colors.green, CircleShape)
@@ -411,7 +454,7 @@ fun StormBottomBackBar(
     backgroundColor: Color = watermelon.bg,
     showDivider: Boolean = false,
     applyNavigationBarPadding: Boolean = true,
-    size: Dp = StormBackButtonSize,
+    size: Dp? = null,
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(backgroundColor)) {
@@ -439,6 +482,9 @@ fun StormModalDialog(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = watermelon
+    val cfg = LocalConfiguration.current
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val backReserve = stormCompactBackButtonSize() + StormBackButtonBottomPadding + 6.dp
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -460,13 +506,13 @@ fun StormModalDialog(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .stormTopSystemBarPadding()
+                    .let { if (isLandscape) it else it.stormTopSystemBarPadding() }
                     .stormHorizontalSafePadding()
                     .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
-                        bottom = if (showBottomBackButton) StormModalBackBarReservedHeight else StormBackButtonBottomPadding,
+                        start = if (isLandscape) 8.dp else 12.dp,
+                        end = if (isLandscape) 8.dp else 12.dp,
+                        top = if (isLandscape) 4.dp else 8.dp,
+                        bottom = if (showBottomBackButton) backReserve else StormBackButtonBottomPadding,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -474,6 +520,7 @@ fun StormModalDialog(
                     modifier = Modifier
                         .widthIn(max = maxWidth)
                         .fillMaxWidth()
+                        .let { if (isLandscape) it.fillMaxHeight() else it }
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -1148,7 +1195,10 @@ fun StormDsDialogScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val cfg = LocalConfiguration.current
+    val screenHeightDp = cfg.screenHeightDp
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val effectiveHeightFraction = if (fillHeight && isLandscape) 0.99f else maxHeightFraction
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1173,10 +1223,10 @@ fun StormDsDialogScaffold(
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .stormTopSystemBarPadding()
+                    .let { if (fillHeight && isLandscape) it.fillMaxHeight() else it }
+                    .let { if (isLandscape) it else it.navigationBarsPadding().stormTopSystemBarPadding() }
                     .stormHorizontalSafePadding()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = if (isLandscape) 6.dp else 10.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -1184,16 +1234,21 @@ fun StormDsDialogScaffold(
                     ),
             ) {
                 val cardHeightModifier = if (fillHeight) {
-                    Modifier.fillMaxHeight(maxHeightFraction)
+                    if (isLandscape) Modifier.fillMaxHeight() else Modifier.fillMaxHeight(effectiveHeightFraction)
                 } else {
-                    Modifier.heightIn(max = (screenHeightDp * maxHeightFraction).dp)
+                    Modifier.heightIn(max = (screenHeightDp * effectiveHeightFraction).dp)
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
+                        .weight(1f, fill = fillHeight && isLandscape)
                         .then(cardHeightModifier)
-                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .padding(
+                            start = if (isLandscape) 8.dp else 12.dp,
+                            end = if (isLandscape) 8.dp else 12.dp,
+                            top = if (isLandscape) 4.dp else 12.dp,
+                            bottom = if (isLandscape) 6.dp else 8.dp,
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
@@ -1411,10 +1466,3 @@ fun StormDsCompactConfirmDialog(
         }
     }
 }
-
-val GCW_CPU_CORE_RES_IDS: List<Int> = listOf(
-    R.string.auto,
-    R.string.gcw_cpu_jit,
-    R.string.gcw_cpu_cached_interp,
-    R.string.gcw_cpu_interp,
-)

@@ -10,7 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stormgcw.emulator.R
 import com.stormgcw.emulator.data.BoxArtRepository
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.sgw.RomFileReplacementManager
 import com.stormgcw.emulator.sgw.SgwCatalogRepository
@@ -66,10 +66,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val _lastReplaceResult = MutableStateFlow<SgwReplaceResult?>(null)
     val lastReplaceResult: StateFlow<SgwReplaceResult?> = _lastReplaceResult.asStateFlow()
 
-    private val _installedRoms = MutableStateFlow<List<RomEntry>>(GbcaPrefs.getCachedRoms())
+    private val _installedRoms = MutableStateFlow<List<RomEntry>>(GcwPrefs.getCachedRoms())
     val installedRoms: StateFlow<List<RomEntry>> = _installedRoms.asStateFlow()
 
-    private val _installedMetaByUri = MutableStateFlow(GbcaPrefs.getSgwInstalledMeta())
+    private val _installedMetaByUri = MutableStateFlow(GcwPrefs.getSgwInstalledMeta())
     val installedMetaByUri = _installedMetaByUri.asStateFlow()
 
     private val _coverFilesByKey = MutableStateFlow<Map<String, File?>>(emptyMap())
@@ -85,8 +85,8 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     init {
         viewModelScope.launch {
             combine(
-                GbcaPrefs.cachedRomsFlow,
-                GbcaPrefs.sgwInstalledMetaFlow,
+                GcwPrefs.cachedRomsFlow,
+                GcwPrefs.sgwInstalledMetaFlow,
             ) { roms, meta -> roms to meta }
                 .distinctUntilChanged()
                 .collect { (roms, meta) ->
@@ -160,10 +160,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
         val existing = withContext(Dispatchers.IO) {
-            GbcaPrefs.pruneMissingCachedRoms(context)
+            GcwPrefs.pruneMissingCachedRoms(context)
         }
         _installedRoms.value = existing
-        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+        _installedMetaByUri.value = GcwPrefs.getSgwInstalledMeta()
         SgwCatalogRepository.recomputeUpdates(existing)
         return existing
     }
@@ -171,10 +171,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
             val localRoms = withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(getApplication())
+                GcwPrefs.pruneMissingCachedRoms(getApplication())
             }
             _installedRoms.value = localRoms
-            _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+            _installedMetaByUri.value = GcwPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
         }
     }
@@ -241,6 +241,52 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _isBusy.value = false
                 }
             }
+        }
+    }
+
+    fun streamAndPlayDirect(entry: SgwGameEntry, onReadyToPlay: (RomEntry) -> Unit) {
+        if (_isBusy.value || operationMutex.isLocked || activeJob?.isActive == true) return
+        val app = getApplication<Application>()
+        cancelRequested.set(false)
+        activeJob = viewModelScope.launch {
+            var readyRom: RomEntry? = null
+            operationMutex.withLock {
+                _isBusy.value = true
+                try {
+                    val statusText = app.getString(R.string.sgw_downloading_status)
+                    _downloadProgress.value = SgwDownloadProgress(
+                        entryId = entry.id,
+                        title = entry.title,
+                        downloadedBytes = 0L,
+                        totalBytes = entry.fileSizeBytes,
+                        statusText = statusText,
+                    )
+                    var lastProgressMs = 0L
+                    val onProgress: (Long, Long) -> Unit = { dl, total ->
+                        val now = SystemClock.elapsedRealtime()
+                        if ((total > 0L && dl >= total) || now - lastProgressMs >= 100L) {
+                            lastProgressMs = now
+                            _downloadProgress.value = SgwDownloadProgress(
+                                entryId = entry.id,
+                                title = entry.title,
+                                downloadedBytes = dl,
+                                totalBytes = total,
+                                statusText = statusText,
+                            )
+                        }
+                    }
+                    readyRom = RomFileReplacementManager.streamToPlayableCache(
+                        context = app,
+                        entry = entry,
+                        onProgress = onProgress,
+                        isCancelled = { cancelRequested.get() },
+                    )
+                } finally {
+                    _downloadProgress.value = null
+                    _isBusy.value = false
+                }
+            }
+            readyRom?.let(onReadyToPlay)
         }
     }
 

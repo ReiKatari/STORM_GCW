@@ -1,4 +1,6 @@
 package com.stormgcw.emulator.ui.ra
+import com.stormgcw.emulator.ui.common.stormGamepadTextField
+import androidx.compose.ui.focus.FocusRequester
 
 import android.content.Intent
 import android.net.Uri
@@ -105,7 +107,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.data.RaAchievementBadge
 import com.stormgcw.emulator.data.RaConnectionDiagnostics
 import com.stormgcw.emulator.data.RaGameSession
@@ -118,6 +120,7 @@ import com.stormgcw.emulator.ui.common.GamepadHintsFooter
 import com.stormgcw.emulator.ui.common.StormChoiceOption
 import com.stormgcw.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgcw.emulator.ui.common.StormDsCompactConfirmDialog
+import com.stormgcw.emulator.ui.common.StormBottomBackBar
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
 import com.stormgcw.emulator.ui.common.StormDsPreferenceCard
 import com.stormgcw.emulator.ui.common.StormDsPreferenceCategory
@@ -189,22 +192,22 @@ fun RetroAchievementsSettingsContent(
     var showStyleChoice by remember { mutableStateOf(false) }
     var showSoundChoice by remember { mutableStateOf(false) }
 
-    var raEnabled by remember { mutableStateOf(GbcaPrefs.isRaEnabled()) }
-    var hardcore by remember { mutableStateOf(GbcaPrefs.isRaHardcore()) }
-    LaunchedEffect(GbcaPrefs.raHardcoreState.value) {
-        hardcore = GbcaPrefs.raHardcoreState.value
+    var raEnabled by remember { mutableStateOf(GcwPrefs.isRaEnabled()) }
+    var hardcore by remember { mutableStateOf(GcwPrefs.isRaHardcore()) }
+    LaunchedEffect(GcwPrefs.raHardcoreState.value) {
+        hardcore = GcwPrefs.raHardcoreState.value
     }
-    var richPresence by remember { mutableStateOf(GbcaPrefs.isRaRichPresence()) }
-    var encore by remember { mutableStateOf(GbcaPrefs.isRaEncore()) }
-    var unofficial by remember { mutableStateOf(GbcaPrefs.isRaUnofficial()) }
-    var offlineSoftcore by remember { mutableStateOf(GbcaPrefs.isRaOfflineSoftcore()) }
-    var challengeInd by remember { mutableStateOf(GbcaPrefs.isRaChallengeIndicators()) }
-    var progressInd by remember { mutableStateOf(GbcaPrefs.isRaProgressIndicators()) }
-    var leaderboardInd by remember { mutableStateOf(GbcaPrefs.isRaLeaderboardIndicators()) }
-    var notifPos by remember { mutableStateOf(GbcaPrefs.getRaNotifPosition()) }
-    var notifStyle by remember { mutableStateOf(GbcaPrefs.getRaNotifStyle()) }
-    var notifSound by remember { mutableStateOf(GbcaPrefs.getRaNotifSound()) }
-    var pendingCount by remember { mutableIntStateOf(GbcaPrefs.getRaPendingQueueCount()) }
+    var richPresence by remember { mutableStateOf(GcwPrefs.isRaRichPresence()) }
+    var encore by remember { mutableStateOf(GcwPrefs.isRaEncore()) }
+    var unofficial by remember { mutableStateOf(GcwPrefs.isRaUnofficial()) }
+    var offlineSoftcore by remember { mutableStateOf(GcwPrefs.isRaOfflineSoftcore()) }
+    var challengeInd by remember { mutableStateOf(GcwPrefs.isRaChallengeIndicators()) }
+    var progressInd by remember { mutableStateOf(GcwPrefs.isRaProgressIndicators()) }
+    var leaderboardInd by remember { mutableStateOf(GcwPrefs.isRaLeaderboardIndicators()) }
+    var notifPos by remember { mutableStateOf(GcwPrefs.getRaNotifPosition()) }
+    var notifStyle by remember { mutableStateOf(GcwPrefs.getRaNotifStyle()) }
+    var notifSound by remember { mutableStateOf(GcwPrefs.getRaNotifSound()) }
+    var pendingCount by remember { mutableIntStateOf(GcwPrefs.getRaPendingQueueCount()) }
 
     LaunchedEffect(profile.connected) {
         if (profile.connected) {
@@ -252,7 +255,7 @@ fun RetroAchievementsSettingsContent(
                 checked = raEnabled,
                 onCheckedChange = {
                     raEnabled = it
-                    GbcaPrefs.setRaEnabled(it)
+                    GcwPrefs.setRaEnabled(it)
                 },
             )
 
@@ -266,10 +269,10 @@ fun RetroAchievementsSettingsContent(
                             onHardcoreChanged.invoke(true)
                         } else {
                             hardcore = wantsHardcore
-                            GbcaPrefs.setRaHardcore(wantsHardcore)
+                            GcwPrefs.setRaHardcore(wantsHardcore)
                             if (wantsHardcore) {
                                 richPresence = true
-                                GbcaPrefs.setRaRichPresence(true)
+                                GcwPrefs.setRaRichPresence(true)
                             }
                             onHardcoreChanged?.invoke(wantsHardcore)
                         }
@@ -283,7 +286,7 @@ fun RetroAchievementsSettingsContent(
                         checked = richPresence,
                         onCheckedChange = {
                             richPresence = it
-                            GbcaPrefs.setRaRichPresence(it)
+                            GcwPrefs.setRaRichPresence(it)
                         },
                     )
                 }
@@ -294,7 +297,7 @@ fun RetroAchievementsSettingsContent(
                     checked = unofficial,
                     onCheckedChange = {
                         unofficial = it
-                        GbcaPrefs.setRaUnofficial(it)
+                        GcwPrefs.setRaUnofficial(it)
                     },
                 )
 
@@ -304,7 +307,7 @@ fun RetroAchievementsSettingsContent(
                     checked = encore,
                     onCheckedChange = {
                         encore = it
-                        GbcaPrefs.setRaEncore(it)
+                        GcwPrefs.setRaEncore(it)
                     },
                 )
 
@@ -314,7 +317,7 @@ fun RetroAchievementsSettingsContent(
                     checked = offlineSoftcore,
                     onCheckedChange = {
                         offlineSoftcore = it
-                        GbcaPrefs.setRaOfflineSoftcore(it)
+                        GcwPrefs.setRaOfflineSoftcore(it)
                     },
                 )
 
@@ -323,7 +326,7 @@ fun RetroAchievementsSettingsContent(
                     checked = challengeInd,
                     onCheckedChange = {
                         challengeInd = it
-                        GbcaPrefs.setRaChallengeIndicators(it)
+                        GcwPrefs.setRaChallengeIndicators(it)
                     },
                 )
 
@@ -332,7 +335,7 @@ fun RetroAchievementsSettingsContent(
                     checked = progressInd,
                     onCheckedChange = {
                         progressInd = it
-                        GbcaPrefs.setRaProgressIndicators(it)
+                        GcwPrefs.setRaProgressIndicators(it)
                     },
                 )
 
@@ -341,7 +344,7 @@ fun RetroAchievementsSettingsContent(
                     checked = leaderboardInd,
                     onCheckedChange = {
                         leaderboardInd = it
-                        GbcaPrefs.setRaLeaderboardIndicators(it)
+                        GcwPrefs.setRaLeaderboardIndicators(it)
                     },
                 )
             }
@@ -382,7 +385,7 @@ fun RetroAchievementsSettingsContent(
             onClick = {
                 scope.launch {
                     val synced = RetroAchievementsClient.syncPendingSubmissions()
-                    pendingCount = GbcaPrefs.getRaPendingQueueCount()
+                    pendingCount = GcwPrefs.getRaPendingQueueCount()
                     val msg = if (synced > 0) {
                         context.getString(R.string.ra_synced_pending_fmt, synced)
                     } else {
@@ -405,7 +408,7 @@ fun RetroAchievementsSettingsContent(
 
     if (showLoginModal) {
         RetroAchievementsLoginModal(
-            existingUsername = GbcaPrefs.getRaUsername(),
+            existingUsername = GcwPrefs.getRaUsername(),
             onLoginSuccess = { loggedProfile ->
                 profile = loggedProfile
                 showLoginModal = false
@@ -418,7 +421,7 @@ fun RetroAchievementsSettingsContent(
         StormDsCompactConfirmDialog(
             onDismiss = { showLogoutConfirm = false },
             onConfirm = {
-                GbcaPrefs.clearRaAccount()
+                GcwPrefs.clearRaAccount()
                 profile = RetroAchievementsClient.getCachedProfile()
                 showLogoutConfirm = false
             },
@@ -583,7 +586,7 @@ fun RetroAchievementsSettingsContent(
             onSelect = { idx ->
                 val chosen = posKeys.getOrElse(idx) { "top" }
                 notifPos = chosen
-                GbcaPrefs.setRaNotifPosition(chosen)
+                GcwPrefs.setRaNotifPosition(chosen)
             },
             onDismiss = { showPosChoice = false },
         )
@@ -602,7 +605,7 @@ fun RetroAchievementsSettingsContent(
             onSelect = { idx ->
                 val chosen = styleKeys.getOrElse(idx) { "detailed" }
                 notifStyle = chosen
-                GbcaPrefs.setRaNotifStyle(chosen)
+                GcwPrefs.setRaNotifStyle(chosen)
             },
             onDismiss = { showStyleChoice = false },
         )
@@ -617,7 +620,7 @@ fun RetroAchievementsSettingsContent(
             onSelect = { idx ->
                 val chosen = soundOptions.getOrElse(idx) { soundOptions.first() }.first
                 notifSound = chosen
-                GbcaPrefs.setRaNotifSound(chosen)
+                GcwPrefs.setRaNotifSound(chosen)
             },
             onDismiss = { showSoundChoice = false },
         )
@@ -780,6 +783,8 @@ fun RetroAchievementsLoginModal(
     var username by rememberSaveable { mutableStateOf(existingUsername.orEmpty()) }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    val userFocus = remember { FocusRequester() }
+    val passFocus = remember { FocusRequester() }
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
@@ -1062,7 +1067,7 @@ private enum class RaStateFilter(val labelRes: Int) {
 fun WatermelonAchievementList(
     session: RaGameSession,
     modifier: Modifier = Modifier,
-    raHardcoreActive: Boolean = GbcaPrefs.isRaHardcore(),
+    raHardcoreActive: Boolean = GcwPrefs.isRaHardcore(),
     primedIds: Set<Int> = emptySet(),
     measuredMap: Map<Int, RaMeasuredProgress> = emptyMap(),
     onAchievementSelected: (RaAchievementBadge) -> Unit,
@@ -1097,14 +1102,6 @@ fun WatermelonAchievementList(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { selectedLb = null }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = colors.text,
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = activeLb.title,
@@ -1188,6 +1185,7 @@ fun WatermelonAchievementList(
                     }
                 }
             }
+            StormBottomBackBar(onBack = { selectedLb = null }, showDivider = true)
         }
         return
     }
@@ -1956,7 +1954,7 @@ fun GameAchievementsDialog(
     gameTitleFallback: String,
     session: RaGameSession?,
     isLoading: Boolean = false,
-    raHardcoreActive: Boolean = GbcaPrefs.isRaHardcore(),
+    raHardcoreActive: Boolean = GcwPrefs.isRaHardcore(),
     richPresenceText: String = "",
     primedIds: Set<Int> = emptySet(),
     measuredMap: Map<Int, RaMeasuredProgress> = emptyMap(),
@@ -1966,7 +1964,7 @@ fun GameAchievementsDialog(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val isLoggedIn = GbcaPrefs.getRaUsername().isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()
+    val isLoggedIn = GcwPrefs.getRaUsername().isNotBlank() && GcwPrefs.getRaToken().isNotBlank()
 
     var detailAchievement by remember { mutableStateOf<RaAchievementBadge?>(null) }
     var closeSelectedLeaderboard by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -1990,7 +1988,7 @@ fun GameAchievementsDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismiss)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -2333,7 +2331,7 @@ fun RaStartupSessionBanner(
     val accent = if (hardcore) WatermelonColors.gold else Color(0xFF38BDF8)
     val unlocked = if (hardcore) session.hardcoreUnlockedCount else session.unlockedCount
     val modeLabel = stringResource(if (hardcore) R.string.ra_banner_hardcore else R.string.ra_banner_casual)
-    val isCompact = GbcaPrefs.getRaNotifStyle() == "compact"
+    val isCompact = GcwPrefs.getRaNotifStyle() == "compact"
 
     WatermelonRaCard(
         modifier = modifier,
@@ -2359,7 +2357,7 @@ fun RaUnlockToastCard(
 ) {
     val colors = DarkWatermelonColors
     val ach = toast.achievement
-    val isCompact = GbcaPrefs.getRaNotifStyle() == "compact"
+    val isCompact = GcwPrefs.getRaNotifStyle() == "compact"
     val badgeUrl = if (ach.badgeName.isNotBlank()) {
         "https://media.retroachievements.org/Badge/${ach.badgeName}.png"
     } else ""

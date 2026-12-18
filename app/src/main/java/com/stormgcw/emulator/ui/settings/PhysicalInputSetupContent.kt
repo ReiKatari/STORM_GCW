@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,13 +68,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
+import com.stormgcw.emulator.data.GcwGamepadPortPrefs
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.GamepadAxisBinding
 import com.stormgcw.emulator.model.PhysicalAction
 import com.stormgcw.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgcw.emulator.ui.emulator.overlay.ButtonThemeManager
-import com.stormgcw.emulator.ui.emulator.overlay.GbcaButtonStyle
+import com.stormgcw.emulator.ui.emulator.overlay.GcwButtonStyle
 import com.stormgcw.emulator.ui.theme.SpaceGrotesk
 import com.stormgcw.emulator.ui.theme.watermelon
 
@@ -131,23 +134,151 @@ private val HOTKEY_ACTIONS = listOf(
 @Composable
 fun PhysicalInputSetupContent(
     awaitingAction: PhysicalAction?,
+    selectedPlayer: Int = 0,
+    onSelectPlayer: (Int) -> Unit = {},
     onStartBind: (PhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
+    val playerIdx = selectedPlayer.coerceIn(0, 1)
+    val playerAccent = if (playerIdx == 0) Color(0xFF00E5FF) else Color(0xFF10B981)
     var refreshTick by remember { mutableIntStateOf(0) }
-    val activeStyle = remember(GbcaPrefs.overlayStateFor(ConsoleSystem.GAMECUBE).value.buttonStyle) {
-        ButtonThemeManager.resolve(GbcaPrefs.overlayStateFor(ConsoleSystem.GAMECUBE).value.buttonStyle)
+    val activeStyle = remember(GcwPrefs.overlayStateFor(ConsoleSystem.GAMECUBE).value.buttonStyle) {
+        ButtonThemeManager.resolve(GcwPrefs.overlayStateFor(ConsoleSystem.GAMECUBE).value.buttonStyle)
     }
 
-    val mappedCount = remember(refreshTick, awaitingAction) {
-        PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it) != 0 }
+    val connectedPads = remember(refreshTick, playerIdx, awaitingAction) {
+        GcwGamepadPortPrefs.listConnectedGamepads(context)
+    }
+    val mappedCount = remember(refreshTick, awaitingAction, playerIdx) {
+        PhysicalAction.entries.count { GcwGamepadPortPrefs.getPlayerKeyCodeForAction(context, playerIdx, it) != 0 }
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Rule 15 & 23: P1 (Cyan) / P2 (Emerald) Port Cards + 1P <-> 2P Swap + Live Connected Devices
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                Triple(0, stringResource(R.string.gamepad_p1_label), Color(0xFF00E5FF)),
+                Triple(1, stringResource(R.string.gamepad_p2_label), Color(0xFF10B981)),
+            ).forEach { (pIdx, pLabel, pAccent) ->
+                val isSel = playerIdx == pIdx
+                val assignedPad = connectedPads.firstOrNull { it.assignedPlayer == pIdx }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSel) pAccent.copy(alpha = 0.16f) else colors.surface2)
+                        .border(if (isSel) 1.5.dp else 1.dp, if (isSel) pAccent else colors.line, RoundedCornerShape(12.dp))
+                        .clickable { onSelectPlayer(pIdx) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = pLabel,
+                        color = if (isSel) pAccent else colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = assignedPad?.name ?: stringResource(R.string.gamepad_no_device_slot),
+                        color = colors.text3,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface2)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                    .clickable {
+                        GcwGamepadPortPrefs.swapPlayer1AndPlayer2(context)
+                        refreshTick++
+                    }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(R.string.gamepad_swap_p1_p2), tint = colors.green, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "1P<->2P",
+                    color = colors.green,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        if (connectedPads.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface2)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.gamepad_devices_section),
+                    color = playerAccent,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                connectedPads.forEach { pad ->
+                    val padAccent = when (pad.assignedPlayer) {
+                        0 -> Color(0xFF00E5FF)
+                        1 -> Color(0xFF10B981)
+                        else -> colors.text3
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.bg)
+                            .border(1.dp, padAccent.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                            .clickable {
+                                GcwGamepadPortPrefs.setAssignedDescriptor(context, playerIdx, pad.descriptor)
+                                refreshTick++
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Gamepad, contentDescription = null, tint = padAccent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = pad.name,
+                            color = colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "P${pad.assignedPlayer + 1}",
+                            color = padAccent,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
         // Pulsing listening banner when binding a key
         if (awaitingAction != null) {
             Row(
@@ -200,11 +331,11 @@ fun PhysicalInputSetupContent(
             totalCount = PhysicalAction.entries.size,
             style = activeStyle,
             onAutoMap = {
-                GbcaPrefs.resetKeyMappings()
+                GcwGamepadPortPrefs.resetPlayerKeyMappings(context, playerIdx)
                 refreshTick++
             },
             onClearAll = {
-                GbcaPrefs.clearAllKeyMappings()
+                GcwGamepadPortPrefs.clearAllPlayerKeyMappings(context, playerIdx)
                 refreshTick++
             },
         )
@@ -216,7 +347,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, playerIdx) { GcwGamepadPortPrefs.getPlayerKeyCodeForAction(context, playerIdx, action) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -224,7 +355,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GcwGamepadPortPrefs.clearPlayerKeyCodeForAction(context, playerIdx, action)
                     refreshTick++
                 },
             )
@@ -238,7 +369,7 @@ fun PhysicalInputSetupContent(
             icon = Icons.Filled.Bolt,
             accent = Color(0xFFF59E0B),
         )
-        val coreCfg = GbcaPrefs.coreConfigState.value
+        val coreCfg = GcwPrefs.coreConfigState.value
         StormDsSeekBarPreferenceCard(
             title = stringResource(R.string.ctrl_turbo_rate),
             valueText = "${coreCfg.turboRateHz} Hz",
@@ -249,11 +380,11 @@ fun PhysicalInputSetupContent(
             horizontalPadding = 0.dp,
             onValueChangeFinished = { v ->
                 val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
-                GbcaPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
+                GcwPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
             },
         )
         TURBO_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, playerIdx) { GcwGamepadPortPrefs.getPlayerKeyCodeForAction(context, playerIdx, action) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -261,7 +392,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GcwGamepadPortPrefs.clearPlayerKeyCodeForAction(context, playerIdx, action)
                     refreshTick++
                 },
             )
@@ -276,7 +407,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         GCW_EXTRA_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, playerIdx) { GcwGamepadPortPrefs.getPlayerKeyCodeForAction(context, playerIdx, action) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -284,7 +415,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GcwGamepadPortPrefs.clearPlayerKeyCodeForAction(context, playerIdx, action)
                     refreshTick++
                 },
             )
@@ -299,7 +430,7 @@ fun PhysicalInputSetupContent(
             accent = colors.green,
         )
         HOTKEY_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, playerIdx) { GcwGamepadPortPrefs.getPlayerKeyCodeForAction(context, playerIdx, action) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -307,7 +438,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GcwGamepadPortPrefs.clearPlayerKeyCodeForAction(context, playerIdx, action)
                     refreshTick++
                 },
             )
@@ -319,7 +450,7 @@ fun PhysicalInputSetupContent(
 private fun InputSummaryCard3D(
     mappedCount: Int,
     totalCount: Int,
-    style: GbcaButtonStyle,
+    style: GcwButtonStyle,
     onAutoMap: () -> Unit,
     onClearAll: () -> Unit,
 ) {
@@ -543,7 +674,7 @@ private data class CapSpec(
 @Composable
 private fun ConsoleButtonCap3D(
     action: PhysicalAction,
-    style: GbcaButtonStyle,
+    style: GcwButtonStyle,
     size: Dp,
     isHighlighted: Boolean = false,
 ) {
@@ -653,7 +784,7 @@ private fun ConsoleButtonCap3D(
 private fun InputRow3D(
     action: PhysicalAction,
     keyCode: Int,
-    style: GbcaButtonStyle,
+    style: GcwButtonStyle,
     isBeingConfigured: Boolean,
     onClick: () -> Unit,
     onClearClick: () -> Unit,

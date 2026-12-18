@@ -44,6 +44,55 @@ public static partial class RetroArchSkslShaderEngine
         }
     }
 
+    private static readonly HashSet<string> s_builtinWrapperKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "nearest",
+        "bilinear",
+        "sharp-bilinear",
+        "crt-scanlines",
+        "fsr1-easu-rcas",
+        "fsr3-temporal-rcas",
+    };
+
+    public static string NormalizeShaderPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        string trimmed = path.Trim();
+        try
+        {
+            return Path.GetFullPath(trimmed).Replace('\\', '/');
+        }
+        catch
+        {
+            return trimmed.Replace('\\', '/');
+        }
+    }
+
+    public static string CanonicalShaderKey(string filePath)
+    {
+        string stem = Path.GetFileNameWithoutExtension(filePath).ToLowerInvariant();
+        return stem switch
+        {
+            "dot" => "dot",
+            "lcd-grid-v2" or "lcd_grid_v2" => "lcd-grid-v2",
+            "lcd3x" or "lcd3x-sharp" => "lcd3x",
+            "crt-geom" => "crt-geom",
+            "crt-lottes" => "crt-lottes",
+            "crt-lottes-fast" => "crt-lottes-fast",
+            "crt-easymode" => "crt-easymode",
+            "zfast-crt" => "zfast-crt",
+            "sabr" or "sabr-v3" => "sabr",
+            "vhs" or "vhs-retro" => "vhs",
+            "xbrz-freescale" or "xbrz-smooth" => "xbrz",
+            "hq2x" => "hq2x",
+            "adaptive-sharpen" => "adaptive-sharpen",
+            _ => stem,
+        };
+    }
+
+    public static bool IsBuiltinDisplayFilterWrapper(string filePath)
+        => s_builtinWrapperKeys.Contains(CanonicalShaderKey(filePath));
+
     public static List<string> DiscoverAllShaders()
     {
         var dirs = new[]
@@ -55,33 +104,45 @@ public static partial class RetroArchSkslShaderEngine
         };
 
         var found = new List<string>();
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenCanonical = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var d in dirs)
         {
             if (!Directory.Exists(d)) continue;
-            bool isCustom = string.Equals(d, CustomShadersDirectory, StringComparison.OrdinalIgnoreCase);
-            var opt = isCustom ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            foreach (var ext in new[] { "*.slangp", "*.glslp" })
+            bool isCustom = string.Equals(NormalizeShaderPath(d), NormalizeShaderPath(CustomShadersDirectory), StringComparison.OrdinalIgnoreCase);
+            var opt = SearchOption.AllDirectories;
+
+            // Prefer subdirectory RetroArch presets over root wrappers, and .slangp over .glslp/.glsl
+            static int PriorityKey(string rootDir, string file)
             {
-                foreach (var f in Directory.EnumerateFiles(d, ext, opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-                {
-                    string name = Path.GetFileName(f);
-                    if (isCustom || seenNames.Add(name))
-                    {
-                        found.Add(f);
-                    }
-                }
+                string rel = Path.GetRelativePath(rootDir, file).Replace('\\', '/');
+                int depthScore = rel.Contains('/') ? 0 : 10;
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                int extScore = ext == ".slangp" ? 0 : (ext == ".glslp" ? 1 : 2);
+                return depthScore + extScore;
             }
-            // Standalone dot.glsl / standalone custom .glsl if no matching .slangp/.glslp
-            foreach (var f in Directory.EnumerateFiles(d, "*.glsl", opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+
+            var candidates = Directory.EnumerateFiles(d, "*.slangp", opt)
+                .Concat(Directory.EnumerateFiles(d, "*.glslp", opt))
+                .Concat(Directory.EnumerateFiles(d, "*.glsl", opt))
+                .OrderBy(f => PriorityKey(d, f))
+                .ThenBy(f => f, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var f in candidates)
             {
-                string name = Path.GetFileName(f);
-                if (!seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".slangp") &&
-                    !seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".glslp") &&
-                    (isCustom || seenNames.Add(name)))
+                string normPath = NormalizeShaderPath(f);
+                if (!seenPaths.Add(normPath)) continue;
+                if (isCustom)
                 {
-                    found.Add(f);
+                    found.Add(normPath);
+                    continue;
+                }
+                string cKey = CanonicalShaderKey(f);
+                if (s_builtinWrapperKeys.Contains(cKey)) continue;
+                if (seenCanonical.Add(cKey))
+                {
+                    found.Add(normPath);
                 }
             }
         }

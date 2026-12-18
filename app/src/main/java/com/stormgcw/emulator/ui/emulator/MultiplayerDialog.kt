@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.ui.common.StormBottomBackBar
 import com.stormgcw.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
@@ -153,7 +153,7 @@ fun MultiplayerPanelContent(
     val colors = watermelon
     val accent = colors.green
     val onAccent = if (accent.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
 
     val wiimoteModes = listOf(
         NativeCore.CTRL_AUTO to R.string.auto,
@@ -197,7 +197,7 @@ fun MultiplayerPanelContent(
                                 .background(if (sel) accent else colors.bg)
                                 .border(1.dp, if (sel) accent else colors.line, RoundedCornerShape(10.dp))
                                 .clickable {
-                                    GbcaPrefs.updateCoreConfig { it.copy(wiimoteControllerMode = modeId) }
+                                    GcwPrefs.updateCoreConfig { it.copy(wiimoteControllerMode = modeId) }
                                     onConfigChanged?.invoke()
                                 }
                                 .padding(vertical = 9.dp, horizontal = 6.dp),
@@ -226,7 +226,7 @@ fun MultiplayerPanelContent(
                 .background(colors.surface2)
                 .border(1.dp, colors.line, RoundedCornerShape(14.dp))
                 .clickable {
-                    GbcaPrefs.updateCoreConfig { it.copy(wiimoteGyroEnabled = !it.wiimoteGyroEnabled) }
+                    GcwPrefs.updateCoreConfig { it.copy(wiimoteGyroEnabled = !it.wiimoteGyroEnabled) }
                     onConfigChanged?.invoke()
                 }
                 .padding(14.dp),
@@ -248,7 +248,7 @@ fun MultiplayerPanelContent(
             StormDsSwitch(
                 checked = cfg.wiimoteGyroEnabled,
                 onCheckedChange = { c ->
-                    GbcaPrefs.updateCoreConfig { it.copy(wiimoteGyroEnabled = c) }
+                    GcwPrefs.updateCoreConfig { it.copy(wiimoteGyroEnabled = c) }
                     onConfigChanged?.invoke()
                 },
             )

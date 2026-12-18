@@ -38,11 +38,11 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
-        assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(19.dp, StormBackButtonIconSize)
+        assertEquals(6.dp, StormBackButtonTopPadding)
+        assertEquals(6.dp, StormBackButtonBottomPadding)
+        assertEquals(54.dp, StormModalBackBarReservedHeight)
     }
 
     @Test
@@ -74,8 +74,8 @@ class ImmersiveUiAndBackBarInvariantTest {
             val content = file.readText(Charsets.UTF_8)
             if (rawDialogCall.containsMatchIn(content)) {
                 assertTrue(
-                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect()",
-                    content.contains("StormDialogImmersiveEffect()"),
+                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect(",
+                    content.contains("StormDialogImmersiveEffect("),
                 )
             }
             if (dropdownMenuCall.containsMatchIn(content)) {

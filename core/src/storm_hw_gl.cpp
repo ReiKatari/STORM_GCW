@@ -591,7 +591,7 @@ void StormHwGlHost::destroy() {
         if (impl_->shared_surface != EGL_NO_SURFACE) eglDestroySurface(impl_->display, impl_->shared_surface);
         if (impl_->context != EGL_NO_CONTEXT) eglDestroyContext(impl_->display, impl_->context);
         if (impl_->surface != EGL_NO_SURFACE) eglDestroySurface(impl_->display, impl_->surface);
-        eglTerminate(impl_->display);
+        // Never call eglTerminate(EGL_DEFAULT_DISPLAY) on Android: it tears down the process-wide EGL display used by GLSurfaceView/HWUI.
     }
 #endif
 

@@ -63,7 +63,7 @@ public sealed class RetroAchievementsService
     private readonly HttpClient _httpClient;
     private readonly List<RetroAchievementsQueueItem> _offlineQueue = [];
     private readonly object _lock = new();
-    private static volatile string s_activeCoreSegment = "STORM CORE/1.2.0";
+    private static volatile string s_activeCoreSegment = "STORM CORE/1.3.2";
 
     public string Username { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
@@ -97,7 +97,7 @@ public sealed class RetroAchievementsService
     public void SetActiveCore(string? coreName)
     {
         _ = coreName;
-        string appVer = GbcaLoc.AppVersion.Trim().TrimStart('v', 'V');
+        string appVer = GcwLoc.AppVersion.Trim().TrimStart('v', 'V');
         string next = $"storm-gcw/{appVer}";
         if (!string.Equals(s_activeCoreSegment, next, StringComparison.Ordinal))
         {
@@ -108,7 +108,7 @@ public sealed class RetroAchievementsService
 
     public static string BuildUserAgent(string? coreOverride = null)
     {
-        string appVer = GbcaLoc.AppVersion.Trim().TrimStart('v', 'V');
+        string appVer = GcwLoc.AppVersion.Trim().TrimStart('v', 'V');
         var osVer = Environment.OSVersion.Version;
         if (!string.IsNullOrWhiteSpace(coreOverride))
         {
@@ -152,7 +152,7 @@ public sealed class RetroAchievementsService
         AvatarUrl = string.Empty;
         Motto = string.Empty;
         ActiveSession = null;
-        LastStatusMessage = GbcaLoc.T("RaSvcLoggedOut");
+        LastStatusMessage = GcwLoc.T("RaSvcLoggedOut");
     }
 
     public bool IsFeatureAllowedInCurrentMode(string featureName)
@@ -212,7 +212,7 @@ public sealed class RetroAchievementsService
     {
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            return (false, GbcaLoc.T("RaSvcCredsReq"));
+            return (false, GcwLoc.T("RaSvcCredsReq"));
         }
 
         string user = username.Trim();
@@ -237,18 +237,18 @@ public sealed class RetroAchievementsService
                 Rank = ReadInt(root, "Rank");
                 Motto = root.TryGetProperty("Motto", out var mProp) ? (mProp.GetString() ?? string.Empty) : string.Empty;
                 AvatarUrl = $"https://media.retroachievements.org/UserPic/{Uri.EscapeDataString(Username)}.png";
-                LastStatusMessage = GbcaLoc.Format("RaSvcConnectedFmt", Username, Points, SoftcorePoints);
+                LastStatusMessage = GcwLoc.Format("RaSvcConnectedFmt", Username, Points, SoftcorePoints);
                 _ = FlushOfflineQueueAsync(ct);
                 return (true, LastStatusMessage);
             }
 
-            string err = root.TryGetProperty("Error", out var eProp) ? (eProp.GetString() ?? GbcaLoc.T("RaSvcLoginError")) : GbcaLoc.T("RaSvcInvalidCreds");
+            string err = root.TryGetProperty("Error", out var eProp) ? (eProp.GetString() ?? GcwLoc.T("RaSvcLoginError")) : GcwLoc.T("RaSvcInvalidCreds");
             LastStatusMessage = err;
             return (false, err);
         }
         catch (Exception ex)
         {
-            LastStatusMessage = GbcaLoc.Format("RaSvcNetErrFmt", ex.Message);
+            LastStatusMessage = GcwLoc.Format("RaSvcNetErrFmt", ex.Message);
             return (false, LastStatusMessage);
         }
     }
@@ -275,9 +275,9 @@ public sealed class RetroAchievementsService
                     Points = ReadInt(doc.RootElement, "Score");
                     SoftcorePoints = ReadInt(doc.RootElement, "SoftcoreScore");
                     Rank = ReadInt(doc.RootElement, "Rank");
-                    return (true, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcTestOkFmt", sw.ElapsedMilliseconds, Username, Points, SoftcorePoints));
+                    return (true, (int)sw.ElapsedMilliseconds, GcwLoc.Format("RaSvcTestOkFmt", sw.ElapsedMilliseconds, Username, Points, SoftcorePoints));
                 }
-                return (false, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcTokenRejectedFmt", sw.ElapsedMilliseconds));
+                return (false, (int)sw.ElapsedMilliseconds, GcwLoc.Format("RaSvcTokenRejectedFmt", sw.ElapsedMilliseconds));
             }
             else
             {
@@ -285,14 +285,14 @@ public sealed class RetroAchievementsService
                 sw.Stop();
                 return (resp.IsSuccessStatusCode, (int)sw.ElapsedMilliseconds,
                     resp.IsSuccessStatusCode
-                        ? GbcaLoc.Format("RaSvcReachableFmt", sw.ElapsedMilliseconds)
+                        ? GcwLoc.Format("RaSvcReachableFmt", sw.ElapsedMilliseconds)
                         : $"HTTP {(int)resp.StatusCode} ({sw.ElapsedMilliseconds} ms)");
             }
         }
         catch (Exception ex)
         {
             sw.Stop();
-            return (false, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcErrFmt", ex.Message));
+            return (false, (int)sw.ElapsedMilliseconds, GcwLoc.Format("RaSvcErrFmt", ex.Message));
         }
     }
 
@@ -317,7 +317,7 @@ public sealed class RetroAchievementsService
                 Rank = ReadInt(root, "Rank");
                 Motto = root.TryGetProperty("Motto", out var mProp) ? (mProp.GetString() ?? string.Empty) : string.Empty;
                 AvatarUrl = $"https://media.retroachievements.org/UserPic/{Uri.EscapeDataString(Username)}.png";
-                LastStatusMessage = GbcaLoc.Format("RaSvcProfileUpdatedFmt", Username, Points);
+                LastStatusMessage = GcwLoc.Format("RaSvcProfileUpdatedFmt", Username, Points);
                 return true;
             }
         }
@@ -347,7 +347,7 @@ public sealed class RetroAchievementsService
             using var pDoc = JsonDocument.Parse(pJson);
             if (!pDoc.RootElement.TryGetProperty("PatchData", out var patchData)) return null;
 
-            string title = patchData.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? GbcaLoc.Format("RaSvcGameFallbackFmt", gameId)) : GbcaLoc.Format("RaSvcGameFallbackFmt", gameId);
+            string title = patchData.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? GcwLoc.Format("RaSvcGameFallbackFmt", gameId)) : GcwLoc.Format("RaSvcGameFallbackFmt", gameId);
             string iconName = patchData.TryGetProperty("ImageIcon", out var iEl) ? (iEl.GetString() ?? string.Empty) : string.Empty;
             string gameIconUrl = string.IsNullOrWhiteSpace(iconName) ? string.Empty : $"https://media.retroachievements.org{iconName}";
             string boxArtName = patchData.TryGetProperty("ImageBoxArt", out var baEl) ? (baEl.GetString() ?? string.Empty) : string.Empty;
@@ -502,7 +502,7 @@ public sealed class RetroAchievementsService
         ActiveGameHash = raHash ?? string.Empty;
         if (!IsLoggedIn || string.IsNullOrWhiteSpace(ActiveGameHash))
         {
-            return GbcaLoc.T("RaSvcInsufficientData");
+            return GcwLoc.T("RaSvcInsufficientData");
         }
 
         try
@@ -510,17 +510,17 @@ public sealed class RetroAchievementsService
             var session = await FetchGameSessionAsync(ActiveGameHash, ct).ConfigureAwait(false);
             if (session == null)
             {
-                return GbcaLoc.Format("RaSvcHashNotFoundFmt", ActiveGameHash);
+                return GcwLoc.Format("RaSvcHashNotFoundFmt", ActiveGameHash);
             }
 
             bool started = await StartSessionAsync(session.GameId, ActiveGameHash, IsHardcoreMode, ct).ConfigureAwait(false);
             return started
-                ? GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints)
-                : GbcaLoc.Format("RaSvcRecognizedFmt", session.GameTitle);
+                ? GcwLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints)
+                : GcwLoc.Format("RaSvcRecognizedFmt", session.GameTitle);
         }
         catch (Exception ex)
         {
-            return GbcaLoc.Format("RaSvcCheckErrFmt", ex.Message);
+            return GcwLoc.Format("RaSvcCheckErrFmt", ex.Message);
         }
     }
 
@@ -729,7 +729,7 @@ public sealed class RetroAchievementsService
         try
         {
             string json = File.ReadAllText(path);
-            var items = JsonSerializer.Deserialize(json, GbcaJsonContext.Default.ListRetroAchievementsQueueItem);
+            var items = JsonSerializer.Deserialize(json, GcwJsonContext.Default.ListRetroAchievementsQueueItem);
             if (items != null)
             {
                 lock (_lock)
@@ -755,7 +755,7 @@ public sealed class RetroAchievementsService
             {
                 snapshot = _offlineQueue.ToList();
             }
-            string json = JsonSerializer.Serialize(snapshot, GbcaJsonContext.Default.ListRetroAchievementsQueueItem);
+            string json = JsonSerializer.Serialize(snapshot, GcwJsonContext.Default.ListRetroAchievementsQueueItem);
             File.WriteAllText(path, json);
         }
         catch

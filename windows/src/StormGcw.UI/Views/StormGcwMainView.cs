@@ -39,7 +39,7 @@ public class StormGcwMainView : Grid
     private readonly NavDockView _navDock;
     private readonly BentoWorkspaceView _bentoWorkspace;
     private readonly CatalogView _catalogView;
-    private readonly GbcaSkinAndOverlayViews _skinsView;
+    private readonly GcwSkinAndOverlayViews _skinsView;
     private readonly AchievementsView _achievementsView;
     private readonly NetplayView _netplayView;
     private readonly PlayerStatsView _statsView;
@@ -92,7 +92,7 @@ public class StormGcwMainView : Grid
         _centerGrid = new Grid();
         _bentoWorkspace = new BentoWorkspaceView();
         _catalogView = new CatalogView { IsVisible = false };
-        _skinsView = new GbcaSkinAndOverlayViews { IsVisible = false };
+        _skinsView = new GcwSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
         _netplayView = new NetplayView { IsVisible = false };
         _statsView = new PlayerStatsView { IsVisible = false };
@@ -159,7 +159,8 @@ public class StormGcwMainView : Grid
         StormGcwUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormGcwUiState.Instance.RomModalRequested += ShowRomModal;
         StormGcwUiState.Instance.CoverViewerRequested += ShowCoverViewer;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
+        StormGcwUiState.Instance.DeleteRomConfirmRequested += ShowDeleteConfirmModal;
+        GcwLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
@@ -194,12 +195,12 @@ public class StormGcwMainView : Grid
         };
 
         var menuStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 2, 14, 2) };
-        _fileMenuBtn = CreateMenuButton(GbcaLoc.T("MenuFile"), ShowFileMenu);
-        _emuMenuBtn = CreateMenuButton(GbcaLoc.T("MenuEmulation"), ShowEmulationMenu);
-        _toolsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuTools"), ShowToolsMenu);
-        _skinsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSkins"), _ => StormGcwUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
-        _configMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSettings"), _ => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Settings));
-        _helpMenuBtn = CreateMenuButton(GbcaLoc.T("MenuHelp"), ShowHelpMenu);
+        _fileMenuBtn = CreateMenuButton(GcwLoc.T("MenuFile"), ShowFileMenu);
+        _emuMenuBtn = CreateMenuButton(GcwLoc.T("MenuEmulation"), ShowEmulationMenu);
+        _toolsMenuBtn = CreateMenuButton(GcwLoc.T("MenuTools"), ShowToolsMenu);
+        _skinsMenuBtn = CreateMenuButton(GcwLoc.T("MenuSkins"), _ => StormGcwUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
+        _configMenuBtn = CreateMenuButton(GcwLoc.T("MenuSettings"), _ => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Settings));
+        _helpMenuBtn = CreateMenuButton(GcwLoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
         menuStrip.Children.Add(_emuMenuBtn);
@@ -217,7 +218,7 @@ public class StormGcwMainView : Grid
         var brandStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _stormTitleText = new TextBlock { Text = "STORM", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
         _gbcaTitleText = new TextBlock { Text = "GCW", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
-        _subTitleText = new TextBlock { Text = "- " + GbcaLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+        _subTitleText = new TextBlock { Text = "- " + GcwLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         brandStack.Children.Add(_stormTitleText);
         brandStack.Children.Add(_gbcaTitleText);
         brandStack.Children.Add(_subTitleText);
@@ -225,7 +226,7 @@ public class StormGcwMainView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder"),
+            PlaceholderText = GcwLoc.T("SearchLibraryPlaceholder"),
             HotkeyHint = "Ctrl+K",
             MinWidth = 200,
             MaxWidth = 320,
@@ -262,18 +263,18 @@ public class StormGcwMainView : Grid
         if (_subTitleText != null)
         {
             _subTitleText.Foreground = StormThemeBrushes.SecondaryText;
-            _subTitleText.Text = "- " + GbcaLoc.T("AppSubtitle");
+            _subTitleText.Text = "- " + GcwLoc.T("AppSubtitle");
         }
         if (_searchBox != null)
         {
-            _searchBox.PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder");
+            _searchBox.PlaceholderText = GcwLoc.T("SearchLibraryPlaceholder");
         }
-        SetMenuText(_fileMenuBtn, GbcaLoc.T("MenuFile"));
-        SetMenuText(_emuMenuBtn, GbcaLoc.T("MenuEmulation"));
-        SetMenuText(_toolsMenuBtn, GbcaLoc.T("MenuTools"));
-        SetMenuText(_skinsMenuBtn, GbcaLoc.T("MenuSkins"));
-        SetMenuText(_configMenuBtn, GbcaLoc.T("MenuSettings"));
-        SetMenuText(_helpMenuBtn, GbcaLoc.T("MenuHelp"));
+        SetMenuText(_fileMenuBtn, GcwLoc.T("MenuFile"));
+        SetMenuText(_emuMenuBtn, GcwLoc.T("MenuEmulation"));
+        SetMenuText(_toolsMenuBtn, GcwLoc.T("MenuTools"));
+        SetMenuText(_skinsMenuBtn, GcwLoc.T("MenuSkins"));
+        SetMenuText(_configMenuBtn, GcwLoc.T("MenuSettings"));
+        SetMenuText(_helpMenuBtn, GcwLoc.T("MenuHelp"));
     }
 
     private static void SetMenuText(Button? btn, string text)
@@ -326,11 +327,11 @@ public class StormGcwMainView : Grid
     private void ShowFileMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuRescanLibrary"), () => _ = StormGcwUiState.Instance.Library.ScanDirectoriesAsync(StormGcwUiState.Instance.Settings.RomDirectories)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuRescanLibrary"), () => _ = StormGcwUiState.Instance.Library.ScanDirectoriesAsync(StormGcwUiState.Instance.Settings.RomDirectories)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
         flyout.ShowAt(anchor, true);
     }
 
@@ -339,15 +340,15 @@ public class StormGcwMainView : Grid
         bool active = StormGcwUiState.Instance.IsEmulationActive;
         bool paused = StormGcwUiState.Instance.IsPaused;
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(active ? (paused ? GbcaLoc.T("MenuResume") : GbcaLoc.T("MenuPause")) : GbcaLoc.T("LaunchGame"), () =>
+        flyout.Items.Add(CreateMenuItem(active ? (paused ? GcwLoc.T("MenuResume") : GcwLoc.T("MenuPause")) : GcwLoc.T("LaunchGame"), () =>
         {
             if (active) StormGcwUiState.Instance.TogglePause();
             else StormGcwUiState.Instance.StartEmulation();
         }));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuReset"), () => StormGcwUiState.Instance.Emulator.Reset(), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickSave"), () => StormGcwUiState.Instance.Emulator.SaveState(0), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickLoad"), () =>
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuReset"), () => StormGcwUiState.Instance.Emulator.Reset(), active));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuQuickSave"), () => StormGcwUiState.Instance.Emulator.SaveState(0), active));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuQuickLoad"), () =>
         {
             if (StormGcwUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
             {
@@ -360,20 +361,20 @@ public class StormGcwMainView : Grid
     private void ShowToolsMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavNetplay"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavCatalog"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuSkins"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("NavAchievements"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("NavNetplay"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("NavCatalog"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuSkins"), () => StormGcwUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCommandPalette"), ShowCommandPalette));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuCommandPalette"), ShowCommandPalette));
         flyout.ShowAt(anchor, true);
     }
 
     private void ShowHelpMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCheckUpdates"), () => StormGcwUiState.Instance.RequestUpdateCheck(true)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuAbout"), ShowAboutModal));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuCheckUpdates"), () => StormGcwUiState.Instance.RequestUpdateCheck(true)));
+        flyout.Items.Add(CreateMenuItem(GcwLoc.T("MenuAbout"), ShowAboutModal));
         flyout.ShowAt(anchor, true);
     }
 
@@ -381,15 +382,15 @@ public class StormGcwMainView : Grid
     {
         var card = new AuroraGlassCard { Width = 520, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
-        sp.Children.Add(new TextBlock { Text = $"STORM GCW {GbcaLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = $"{GbcaLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"STORM GCW {GcwLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
+        sp.Children.Add(new TextBlock { Text = GcwLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GcwLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"{GcwLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GcwLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
 
         sp.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("AboutCreditsTitle"),
+            Text = GcwLoc.T("AboutCreditsTitle"),
             FontSize = 13,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -400,7 +401,7 @@ public class StormGcwMainView : Grid
             MaxHeight = 160,
             Content = new TextBlock
             {
-                Text = GbcaLoc.T("AboutCreditsBody"),
+                Text = GcwLoc.T("AboutCreditsBody"),
                 FontSize = 11,
                 LineHeight = 16,
                 Foreground = StormThemeBrushes.SecondaryText,
@@ -417,12 +418,12 @@ public class StormGcwMainView : Grid
             lb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
             linkRow.Children.Add(lb);
         }
-        AddLink(GbcaLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_GCW/blob/main/PRIVACY_POLICY.md");
-        AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GCW/blob/main/THIRD_PARTY_LICENSES.md");
+        AddLink(GcwLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_GCW/blob/main/PRIVACY_POLICY.md");
+        AddLink(GcwLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GCW/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
         var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
-        closeBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        closeBtn.Content = new TextBlock { Text = GcwLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         closeBtn.Click += (_, _) => _modalHost.Dismiss();
         sp.Children.Add(closeBtn);
         card.Content = sp;
@@ -435,11 +436,11 @@ public class StormGcwMainView : Grid
         if (top?.StorageProvider == null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = GbcaLoc.T("MenuOpenRom"),
+            Title = GcwLoc.T("MenuOpenRom"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.iso", "*.gcm", "*.gcz", "*.rvz", "*.ciso", "*.wia", "*.wbfs", "*.wad", "*.dol", "*.elf", "*.m3u", "*.chd", "*.zip", "*.7z"] },
+                new FilePickerFileType(GcwLoc.T("DialogRomFilterName")) { Patterns = ["*.iso", "*.gcm", "*.gcz", "*.rvz", "*.ciso", "*.wia", "*.wbfs", "*.wad", "*.dol", "*.elf", "*.m3u", "*.chd", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });
@@ -454,7 +455,7 @@ public class StormGcwMainView : Grid
     {
         var top = TopLevel.GetTopLevel(this);
         if (top?.StorageProvider == null) return;
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = GbcaLoc.T("MenuScanFolder"), AllowMultiple = false });
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = GcwLoc.T("MenuScanFolder"), AllowMultiple = false });
         string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
         if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
         {
@@ -479,7 +480,7 @@ public class StormGcwMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GcwLoc.AppVersion, out var parsed) ? parsed : new Version(1, 3, 0);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormGcwUpdateAsync(curVer, StormGcwUiState.Instance.Settings.DefaultUpdateSource);
 
@@ -513,7 +514,7 @@ public class StormGcwMainView : Grid
         {
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 3);
+                var curVer = new Version(1, 3, 0);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));
@@ -529,18 +530,60 @@ public class StormGcwMainView : Grid
         _modalHost.Show(palette);
     }
 
-    private void ShowRomModal(GbcaRomRecord rom, int tabIdx)
+    private void ShowRomModal(GcwRomRecord rom, int tabIdx)
     {
         var modal = new RomDetailsModal(rom, tabIdx);
         modal.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(modal);
     }
 
-    private void ShowCoverViewer(GbcaRomRecord rom)
+    private void ShowCoverViewer(GcwRomRecord rom)
     {
         var viewer = new CoverViewerModal(rom);
         viewer.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(viewer);
+    }
+
+    private void ShowDeleteConfirmModal(GcwRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 14 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = GcwLoc.T("CtxDeleteGame"),
+            FontSize = 16,
+            FontWeight = FontWeight.Black,
+            Foreground = new SolidColorBrush(Color.Parse("#EF4444"))
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = GcwLoc.Format("ConfirmDeleteGameMsg", rom.GetDisplayTitle()),
+            FontSize = 12.5,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var btns = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        var cancelBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 100 };
+        cancelBtn.Content = new TextBlock { Text = GcwLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+        var confirmBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, MinWidth = 120 };
+        confirmBtn.Content = new TextBlock { Text = GcwLoc.T("CtxDeleteGame"), FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        confirmBtn.Click += (_, _) =>
+        {
+            _modalHost.Dismiss();
+            StormGcwUiState.Instance.DeleteLocalRom(rom);
+        };
+        btns.Children.Add(cancelBtn);
+        btns.Children.Add(confirmBtn);
+        sp.Children.Add(btns);
+        card.Content = sp;
+        _modalHost.Show(card);
     }
 
     private void OnNavSectionChanged(NavSectionKind section)
@@ -662,7 +705,7 @@ public class StormGcwMainView : Grid
                 _ = StormGcwUiState.Instance.Library.ScanDirectoriesAsync([path]);
                 AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             }
-            else if (File.Exists(path) && GbcaRomLibrary.IsSupportedRomExtension(path))
+            else if (File.Exists(path) && GcwRomLibrary.IsSupportedRomExtension(path))
             {
                 StormGcwUiState.Instance.StartRomFromPath(path);
                 AuroraTactileFeedbackService.Instance.PlayLaunchChord();

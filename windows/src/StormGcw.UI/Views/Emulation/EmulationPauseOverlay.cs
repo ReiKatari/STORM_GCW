@@ -77,7 +77,7 @@ public class EmulationPauseOverlay : Border
         var titleStack = new StackPanel { Spacing = 4 };
         var titleRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         _bannerGameTitle = new TextBlock { Text = "STORM GCW", FontSize = 16, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2), TextWrapping = TextWrapping.Wrap };
-        _pausedBadgeLabel = new TextBlock { Text = GbcaLoc.T("PauseBadge"), FontSize = 10, FontWeight = FontWeight.Black, Foreground = Brushes.White };
+        _pausedBadgeLabel = new TextBlock { Text = GcwLoc.T("PauseBadge"), FontSize = 10, FontWeight = FontWeight.Black, Foreground = Brushes.White };
         var pausedBadge = new Border
         {
             CornerRadius = new CornerRadius(6),
@@ -89,12 +89,12 @@ public class EmulationPauseOverlay : Border
         titleRow.Children.Add(_bannerGameTitle);
         titleRow.Children.Add(pausedBadge);
         titleStack.Children.Add(titleRow);
-        _bannerTelemetry = new TextBlock { Text = GbcaLoc.T("PauseEscResume"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        _bannerTelemetry = new TextBlock { Text = GcwLoc.T("PauseEscResume"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
         titleStack.Children.Add(_bannerTelemetry);
         header.Children.Add(titleStack);
 
         var resumeBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, MinWidth = 136, Padding = new Thickness(14, 0) };
-        _resumeBtnLabel = new TextBlock { Text = GbcaLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _resumeBtnLabel = new TextBlock { Text = GcwLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resumeBtn.Content = _resumeBtnLabel;
         resumeBtn.Click += (_, _) => ResumeRequested?.Invoke();
         header.Children.Add(resumeBtn);
@@ -103,13 +103,13 @@ public class EmulationPauseOverlay : Border
 
         // Tabs (WrapPanel: ZERO horizontal scrolling!)
         _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        AddTab(0, GbcaLoc.T("PauseTabSlots"));
-        AddTab(1, GbcaLoc.T("PauseTabSkins"));
-        AddTab(2, GbcaLoc.T("PauseTabVideo"));
-        AddTab(3, GbcaLoc.T("PauseTabAudio"));
-        AddTab(4, GbcaLoc.T("PauseTabLink"));
-        AddTab(5, GbcaLoc.T("PauseTabSensors"));
-        AddTab(6, GbcaLoc.T("PauseTabRam"));
+        AddTab(0, GcwLoc.T("PauseTabSlots"));
+        AddTab(1, GcwLoc.T("PauseTabSkins"));
+        AddTab(2, GcwLoc.T("PauseTabVideo"));
+        AddTab(3, GcwLoc.T("PauseTabAudio"));
+        AddTab(4, GcwLoc.T("PauseTabLink"));
+        AddTab(5, GcwLoc.T("PauseTabSensors"));
+        AddTab(6, GcwLoc.T("PauseTabRam"));
         AddTab(7, "RetroAchievements");
         root.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
@@ -128,7 +128,7 @@ public class EmulationPauseOverlay : Border
         // Bottom bar (WrapPanel-safe)
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 12, 0, 0), ColumnSpacing = 8 };
         var leftBottom = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var rwBtn = CreateActionPill(GbcaLoc.T("PauseBtnRewind"), Color.Parse("#38BDF8"), () =>
+        var rwBtn = CreateActionPill(GcwLoc.T("PauseBtnRewind"), Color.Parse("#38BDF8"), () =>
         {
             if (StormGcwUiState.Instance.Emulator.IsHardcoreMode) return;
             RewindRequested?.Invoke();
@@ -136,14 +136,14 @@ public class EmulationPauseOverlay : Border
         _bottomRewindBtn = rwBtn;
         _bottomRewindLabel = (TextBlock)rwBtn.Child!;
         rwBtn.Margin = new Thickness(0, 0, 8, 4);
-        var rstBtn = CreateActionPill(GbcaLoc.T("PauseBtnReset"), Color.Parse("#F59E0B"), () => ResetRequested?.Invoke());
+        var rstBtn = CreateActionPill(GcwLoc.T("PauseBtnReset"), Color.Parse("#F59E0B"), () => ResetRequested?.Invoke());
         _bottomResetLabel = (TextBlock)rstBtn.Child!;
         rstBtn.Margin = new Thickness(0, 0, 8, 4);
         leftBottom.Children.Add(rwBtn);
         leftBottom.Children.Add(rstBtn);
         bottom.Children.Add(leftBottom);
 
-        var exitBtn = CreateActionPill(GbcaLoc.T("PauseBtnExitLib"), Color.Parse("#EF4444"), () => StopRequested?.Invoke());
+        var exitBtn = CreateActionPill(GcwLoc.T("PauseBtnExitLib"), Color.Parse("#EF4444"), () => StopRequested?.Invoke());
         _bottomExitLabel = (TextBlock)exitBtn.Child!;
         exitBtn.Margin = new Thickness(0, 0, 0, 4);
         bottom.Children.Add(exitBtn);
@@ -161,7 +161,7 @@ public class EmulationPauseOverlay : Border
 
         Child = card;
 
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLanguage);
+        GcwLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLanguage);
         StormThemeBrushes.BindTheme(this, () =>
         {
             _bannerGameTitle.Foreground = StormThemeBrushes.PrimaryText;
@@ -177,21 +177,21 @@ public class EmulationPauseOverlay : Border
 
     private void RefreshLanguage()
     {
-        _pausedBadgeLabel.Text = GbcaLoc.T("PauseBadge");
-        _resumeBtnLabel.Text = GbcaLoc.T("PauseBtnResume");
+        _pausedBadgeLabel.Text = GcwLoc.T("PauseBadge");
+        _resumeBtnLabel.Text = GcwLoc.T("PauseBtnResume");
         if (_tabLabels.Count >= 7)
         {
-            _tabLabels[0].Text = GbcaLoc.T("PauseTabSlots");
-            _tabLabels[1].Text = GbcaLoc.T("PauseTabSkins");
-            _tabLabels[2].Text = GbcaLoc.T("PauseTabVideo");
-            _tabLabels[3].Text = GbcaLoc.T("PauseTabAudio");
-            _tabLabels[4].Text = GbcaLoc.T("PauseTabLink");
-            _tabLabels[5].Text = GbcaLoc.T("PauseTabSensors");
-            _tabLabels[6].Text = GbcaLoc.T("PauseTabRam");
+            _tabLabels[0].Text = GcwLoc.T("PauseTabSlots");
+            _tabLabels[1].Text = GcwLoc.T("PauseTabSkins");
+            _tabLabels[2].Text = GcwLoc.T("PauseTabVideo");
+            _tabLabels[3].Text = GcwLoc.T("PauseTabAudio");
+            _tabLabels[4].Text = GcwLoc.T("PauseTabLink");
+            _tabLabels[5].Text = GcwLoc.T("PauseTabSensors");
+            _tabLabels[6].Text = GcwLoc.T("PauseTabRam");
         }
-        _bottomRewindLabel.Text = GbcaLoc.T("PauseBtnRewind");
-        _bottomResetLabel.Text = GbcaLoc.T("PauseBtnReset");
-        _bottomExitLabel.Text = GbcaLoc.T("PauseBtnExitLib");
+        _bottomRewindLabel.Text = GcwLoc.T("PauseBtnRewind");
+        _bottomResetLabel.Text = GcwLoc.T("PauseBtnReset");
+        _bottomExitLabel.Text = GcwLoc.T("PauseBtnExitLib");
         UpdateBannerTelemetry();
         RefreshTab();
     }
@@ -200,8 +200,8 @@ public class EmulationPauseOverlay : Border
     {
         var s = StormGcwUiState.Instance.Settings;
         string periTag = s.WiimoteControllerMode != StormGcwControllerMode.Auto ? $"  |  {s.WiimoteControllerMode}" : (s.WiimoteGyroEnabled ? "  |  Wiimote Gyro" : "");
-        string hcTag = StormGcwUiState.Instance.Emulator.IsHardcoreMode ? GbcaLoc.T("PauseHardcoreTag") : "";
-        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {StormGcwUiState.Instance.Emulator.ActivePlatform}  |  {GbcaLoc.T("PauseEscResume")}{hcTag}{periTag}";
+        string hcTag = StormGcwUiState.Instance.Emulator.IsHardcoreMode ? GcwLoc.T("PauseHardcoreTag") : "";
+        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {StormGcwUiState.Instance.Emulator.ActivePlatform}  |  {GcwLoc.T("PauseEscResume")}{hcTag}{periTag}";
     }
 
     public void RefreshOnOpen()
@@ -254,7 +254,7 @@ public class EmulationPauseOverlay : Border
         bool hc = StormGcwUiState.Instance.Emulator.IsHardcoreMode;
         _bottomRewindBtn.IsEnabled = !hc;
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_bottomRewindBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : null);
+        ToolTip.SetTip(_bottomRewindBtn, hc ? GcwLoc.T("CoreRewindHardcoreBlocked") : null);
 
         _bodyPanel.Children.Clear();
         switch (_activeTab)
@@ -284,7 +284,7 @@ public class EmulationPauseOverlay : Border
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("CoreLoadHardcoreBlocked"),
+                    Text = GcwLoc.T("CoreLoadHardcoreBlocked"),
                     FontSize = 11.5,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -331,10 +331,10 @@ public class EmulationPauseOverlay : Border
             row.Children.Add(thumb);
 
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), Spacing = 2 };
-            info.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slot + 1), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
+            info.Children.Add(new TextBlock { Text = GcwLoc.Format("SlotNumberFmt", slot + 1), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
             info.Children.Add(new TextBlock
             {
-                Text = exists ? $"{File.GetLastWriteTime(stPath):dd.MM.yyyy HH:mm}" : GbcaLoc.T("SlotEmptyLabel"),
+                Text = exists ? $"{File.GetLastWriteTime(stPath):dd.MM.yyyy HH:mm}" : GcwLoc.T("SlotEmptyLabel"),
                 FontSize = 10,
                 Foreground = StormThemeBrushes.SecondaryText
             });
@@ -342,12 +342,12 @@ public class EmulationPauseOverlay : Border
             Grid.SetColumn(info, 1);
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-            btns.Children.Add(CreateMiniBtn(GbcaLoc.T("PauseSaveBtn"), Color.Parse("#10B981"), () =>
+            btns.Children.Add(CreateMiniBtn(GcwLoc.T("PauseSaveBtn"), Color.Parse("#10B981"), () =>
             {
                 SaveSlotRequested?.Invoke(slot);
                 RefreshTab();
             }));
-            var loadBtn = CreateMiniBtn(GbcaLoc.T("PauseLoadBtn"), Color.Parse("#38BDF8"), () =>
+            var loadBtn = CreateMiniBtn(GcwLoc.T("PauseLoadBtn"), Color.Parse("#38BDF8"), () =>
             {
                 if (!hc)
                 {
@@ -359,7 +359,7 @@ public class EmulationPauseOverlay : Border
             {
                 loadBtn.IsEnabled = false;
                 loadBtn.Opacity = 0.42;
-                ToolTip.SetTip(loadBtn, GbcaLoc.T("CoreLoadHardcoreBlocked"));
+                ToolTip.SetTip(loadBtn, GcwLoc.T("CoreLoadHardcoreBlocked"));
             }
             btns.Children.Add(loadBtn);
             row.Children.Add(btns);
@@ -372,16 +372,16 @@ public class EmulationPauseOverlay : Border
     }
 
     private static string[] LocalizeSkinNames(string[] names)
-        => names.Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray();
+        => names.Select(n => n == "None" ? GcwLoc.T("SkinNoneLabel") : n).ToArray();
     private void BuildSkinOverlayTab()
     {
         var s = StormGcwUiState.Instance.Settings;
         var plat = StormGcwUiState.Instance.Emulator.ActivePlatform;
         var prof = s.GetOverlayProfileForPlatform(plat);
 
-        _bodyPanel.Children.Add(new TextBlock { Text = GbcaLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
+        _bodyPanel.Children.Add(new TextBlock { Text = GcwLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
 
-        var enableSkinCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinEnable3d"), IsChecked = s.ConsoleSkinEnabled };
+        var enableSkinCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("SetSkinEnable3d"), IsChecked = s.ConsoleSkinEnabled };
         enableSkinCheck.IsCheckedChanged += (_, v) =>
         {
             s.ConsoleSkinEnabled = v;
@@ -391,7 +391,7 @@ public class EmulationPauseOverlay : Border
 
         if (plat == StormPlatform.PanasonicQ)
         {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinQLabel"), LocalizeSkinNames(Enum.GetNames<PanasonicQConsoleSkin>()), (int)s.PanasonicQConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetSkinQLabel"), LocalizeSkinNames(Enum.GetNames<PanasonicQConsoleSkin>()), (int)s.PanasonicQConsoleSkin, idx =>
             {
                 s.PanasonicQConsoleSkin = (PanasonicQConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -400,7 +400,7 @@ public class EmulationPauseOverlay : Border
         }
         else if (plat == StormPlatform.Wii)
         {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinWiiLabel"), LocalizeSkinNames(Enum.GetNames<WiiConsoleSkin>()), (int)s.WiiConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetSkinWiiLabel"), LocalizeSkinNames(Enum.GetNames<WiiConsoleSkin>()), (int)s.WiiConsoleSkin, idx =>
             {
                 s.WiiConsoleSkin = (WiiConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -409,7 +409,7 @@ public class EmulationPauseOverlay : Border
         }
         else if (plat == StormPlatform.Triforce)
         {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinTriforceLabel"), LocalizeSkinNames(Enum.GetNames<TriforceConsoleSkin>()), (int)s.TriforceConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetSkinTriforceLabel"), LocalizeSkinNames(Enum.GetNames<TriforceConsoleSkin>()), (int)s.TriforceConsoleSkin, idx =>
             {
                 s.TriforceConsoleSkin = (TriforceConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -418,7 +418,7 @@ public class EmulationPauseOverlay : Border
         }
         else if (plat == StormPlatform.WiiBased)
         {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinWiiBasedLabel"), LocalizeSkinNames(Enum.GetNames<WiiBasedConsoleSkin>()), (int)s.WiiBasedConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetSkinWiiBasedLabel"), LocalizeSkinNames(Enum.GetNames<WiiBasedConsoleSkin>()), (int)s.WiiBasedConsoleSkin, idx =>
             {
                 s.WiiBasedConsoleSkin = (WiiBasedConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -427,7 +427,7 @@ public class EmulationPauseOverlay : Border
         }
         else
         {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGcLabel"), LocalizeSkinNames(Enum.GetNames<GameCubeConsoleSkin>()), (int)s.GameCubeConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetSkinGcLabel"), LocalizeSkinNames(Enum.GetNames<GameCubeConsoleSkin>()), (int)s.GameCubeConsoleSkin, idx =>
             {
                 s.GameCubeConsoleSkin = (GameCubeConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -435,7 +435,7 @@ public class EmulationPauseOverlay : Border
             }));
         }
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("StudioOverlayLayoutLabel"), LocalizeSkinNames(Enum.GetNames<OverlayBezelStyle>()), (int)prof.OverlayLayout, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("StudioOverlayLayoutLabel"), LocalizeSkinNames(Enum.GetNames<OverlayBezelStyle>()), (int)prof.OverlayLayout, idx =>
         {
             prof.OverlayLayout = (OverlayBezelStyle)idx;
             StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
@@ -443,28 +443,28 @@ public class EmulationPauseOverlay : Border
 
         string[] bezelNames =
         [
-            GbcaLoc.T("BezelStyleNone"),
-            GbcaLoc.T("BezelStyleHardwareArt"),
-            GbcaLoc.T("BezelStyleCartridge"),
-            GbcaLoc.T("BezelStyleSuperBorder"),
-            GbcaLoc.T("BezelStyleCyberArcade"),
-            GbcaLoc.T("BezelStyleMuseumDark"),
-            GbcaLoc.T("BezelStyleRetroMagazine"),
-            GbcaLoc.T("BezelStyleCustom")
+            GcwLoc.T("BezelStyleNone"),
+            GcwLoc.T("BezelStyleHardwareArt"),
+            GcwLoc.T("BezelStyleCartridge"),
+            GcwLoc.T("BezelStyleSuperBorder"),
+            GcwLoc.T("BezelStyleCyberArcade"),
+            GcwLoc.T("BezelStyleMuseumDark"),
+            GcwLoc.T("BezelStyleRetroMagazine"),
+            GcwLoc.T("BezelStyleCustom")
         ];
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)prof.BezelTheme, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("BezelThemeLabel"), bezelNames, (int)prof.BezelTheme, idx =>
         {
             prof.BezelTheme = (SystemBezelTheme)idx;
             StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
         {
             prof.ButtonStyle = (OverlayButtonStyle)idx;
             StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        var deckCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowButtonsChk"), IsChecked = prof.ShowControlsDeck };
+        var deckCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("StudioShowButtonsChk"), IsChecked = prof.ShowControlsDeck };
         deckCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowControlsDeck = v;
@@ -472,7 +472,7 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(deckCheck);
 
-        var lrCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowPlatformActions };
+        var lrCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowPlatformActions };
         lrCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowPlatformActions = v;
@@ -480,7 +480,7 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(lrCheck);
 
-        var turboCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowTurboChk"), IsChecked = prof.ShowTurboButtons };
+        var turboCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("StudioShowTurboChk"), IsChecked = prof.ShowTurboButtons };
         turboCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowTurboButtons = v;
@@ -488,32 +488,52 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(turboCheck);
 
-        var dimCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinDimLabel"), IsChecked = s.SkinNightDimming };
+        var dimCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("SetSkinDimLabel"), IsChecked = s.SkinNightDimming };
         dimCheck.IsCheckedChanged += (_, v) =>
         {
             s.SkinNightDimming = v;
             StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
         };
         _bodyPanel.Children.Add(dimCheck);
+
+        bool isArcadePlat = plat is StormPlatform.Triforce or StormPlatform.WiiBased;
+        string[] leftCtrlLabels = isArcadePlat
+            ? ["Arcade Lever (8-Way)", "Floating Arcade Stick"]
+            : ["D-Pad", "Virtual Stick", "Floating Stick"];
+        int effLeftCtrl = prof.GetEffectiveLeftControlMode(plat);
+        int leftCtrlIdx = isArcadePlat ? Math.Clamp(effLeftCtrl - 1, 0, 1) : Math.Clamp(effLeftCtrl, 0, 2);
+        _bodyPanel.Children.Add(CreateCombo("Left Control", leftCtrlLabels, leftCtrlIdx, idx =>
+        {
+            prof.LeftControlMode = isArcadePlat ? (idx + 1) : idx;
+            StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
+
+        var lhCheck = new AuroraNeonCheckBox { Label = "Left-Handed Layout", IsChecked = prof.UseLeftHandedMode };
+        lhCheck.IsCheckedChanged += (_, v) =>
+        {
+            prof.UseLeftHandedMode = v;
+            StormGcwUiState.Instance.NotifySkinOrOverlayChanged();
+        };
+        _bodyPanel.Children.Add(lhCheck);
     }
 
     private void BuildVideoTab()
     {
         var s = StormGcwUiState.Instance.Settings;
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetVidInternalScale"), [GbcaLoc.T("SetScale1xShort"), "2x HD", "3x Full HD", "4x Ultra HD"], Math.Clamp(s.ResolutionScale - 1, 0, 3), idx =>
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetVidInternalScale"), [GcwLoc.T("SetScale1xShort"), "2x HD", "3x Full HD", "4x Ultra HD"], Math.Clamp(s.ResolutionScale - 1, 0, 3), idx =>
         {
             s.ResolutionScale = idx + 1;
             if (s.ResolutionScale > 1 && s.UpscaleMode == StormUpscaleMode.None) s.UpscaleMode = StormUpscaleMode.Xbrz;
             StormGcwUiState.Instance.SaveSettings();
         }));
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"),
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("UpscalingAlgorithmLabel"),
         [
-            GbcaLoc.T("SetUpscalerNearestDesc"),
-            GbcaLoc.T("SetUpscalerXbrzDesc"),
-            GbcaLoc.T("SetUpscalerScale2xDesc"),
-            GbcaLoc.T("SetUpscalerMmpxDesc"),
-            GbcaLoc.T("SetUpscalerLcdDesc"),
-            GbcaLoc.T("SetUpscalerCrtDesc")
+            GcwLoc.T("SetUpscalerNearestDesc"),
+            GcwLoc.T("SetUpscalerXbrzDesc"),
+            GcwLoc.T("SetUpscalerScale2xDesc"),
+            GcwLoc.T("SetUpscalerMmpxDesc"),
+            GcwLoc.T("SetUpscalerLcdDesc"),
+            GcwLoc.T("SetUpscalerCrtDesc")
         ], (int)s.UpscaleMode, idx =>
         {
             s.UpscaleMode = (StormUpscaleMode)idx;
@@ -522,7 +542,7 @@ public class EmulationPauseOverlay : Border
             StormGcwUiState.Instance.SaveSettings();
         }));
         bool hc = StormGcwUiState.Instance.Emulator.IsHardcoreMode;
-        var ocSlider = CreateSlider(hc ? GbcaLoc.T("SetCpuOverclockHardcore") : GbcaLoc.T("SetCpuOverclockLabel"), 50, 400, hc ? 100 : s.CpuOverclockPct, "%", v =>
+        var ocSlider = CreateSlider(hc ? GcwLoc.T("SetCpuOverclockHardcore") : GcwLoc.T("SetCpuOverclockLabel"), 50, 400, hc ? 100 : s.CpuOverclockPct, "%", v =>
         {
             if (hc) return;
             s.CpuOverclockPct = Math.Clamp((int)v, 50, 400);
@@ -532,30 +552,30 @@ public class EmulationPauseOverlay : Border
         {
             ocSlider.IsEnabled = false;
             ocSlider.Opacity = 0.45;
-            ToolTip.SetTip(ocSlider, GbcaLoc.T("CoreHardcoreActivated"));
+            ToolTip.SetTip(ocSlider, GcwLoc.T("CoreHardcoreActivated"));
         }
         _bodyPanel.Children.Add(ocSlider);
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"),
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetFrameSkipLabel"),
         [
-            GbcaLoc.T("SetFrameSkip0"),
-            GbcaLoc.T("SetFrameSkip1"),
-            GbcaLoc.T("SetFrameSkip2"),
-            GbcaLoc.T("SetFrameSkip3"),
-            GbcaLoc.T("SetFrameSkip4")
+            GcwLoc.T("SetFrameSkip0"),
+            GcwLoc.T("SetFrameSkip1"),
+            GcwLoc.T("SetFrameSkip2"),
+            GcwLoc.T("SetFrameSkip3"),
+            GcwLoc.T("SetFrameSkip4")
         ], Math.Clamp(s.FrameSkip, 0, 4), idx =>
         {
             s.FrameSkip = idx;
             StormGcwUiState.Instance.SaveSettings();
         }));
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetColorModesLabel"),
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetColorModesLabel"),
         [
-            GbcaLoc.T("SetColorOff"),
-            GbcaLoc.T("SetColorCurves"),
-            GbcaLoc.T("SetColorModBal"),
-            GbcaLoc.T("SetColorModBoost"),
-            GbcaLoc.T("SetColorReduce"),
-            GbcaLoc.T("SetColorLow"),
-            GbcaLoc.T("SetColorModAcc")
+            GcwLoc.T("SetColorOff"),
+            GcwLoc.T("SetColorCurves"),
+            GcwLoc.T("SetColorModBal"),
+            GcwLoc.T("SetColorModBoost"),
+            GcwLoc.T("SetColorReduce"),
+            GcwLoc.T("SetColorLow"),
+            GcwLoc.T("SetColorModAcc")
         ], Math.Clamp((int)s.ColorCorrectionMode, 0, 6), idx =>
         {
             s.ColorCorrectionMode = (StormColorCorrectionMode)idx;
@@ -582,19 +602,19 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(BuildVideoInterlockNote(s, activeProf, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockSummaryText));
 
         string fsr3OptionLabel = isLiteProfile
-            ? $"{GbcaLoc.T("FilterFsr3")} [{GbcaLoc.T("FsrInterlockLockedTag")}]"
-            : GbcaLoc.T("FilterFsr3");
+            ? $"{GcwLoc.T("FilterFsr3")} [{GcwLoc.T("FsrInterlockLockedTag")}]"
+            : GcwLoc.T("FilterFsr3");
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetVideoFilterLabel"),
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetVideoFilterLabel"),
         [
-            GbcaLoc.T("FilterNearest"),
-            GbcaLoc.T("FilterBilinear"),
-            GbcaLoc.T("FilterLcdGrid"),
-            GbcaLoc.T("FilterRgbSubpixel"),
-            GbcaLoc.T("FilterXbrzLite"),
-            GbcaLoc.T("FilterCrtScanlines"),
-            GbcaLoc.T("FilterSharpBilinear"),
-            GbcaLoc.T("FilterFsr1"),
+            GcwLoc.T("FilterNearest"),
+            GcwLoc.T("FilterBilinear"),
+            GcwLoc.T("FilterLcdGrid"),
+            GcwLoc.T("FilterRgbSubpixel"),
+            GcwLoc.T("FilterXbrzLite"),
+            GcwLoc.T("FilterCrtScanlines"),
+            GcwLoc.T("FilterSharpBilinear"),
+            GcwLoc.T("FilterFsr1"),
             fsr3OptionLabel
         ], (int)s.VideoFilter, idx =>
         {
@@ -619,7 +639,7 @@ public class EmulationPauseOverlay : Border
         {
             _bodyPanel.Children.Add(new TextBlock
             {
-                Text = _fsr3BlockedNotice ? GbcaLoc.T("FsrInterlockFsr3RejectedMsg") : GbcaLoc.T("FsrInterlockFsr3LockHint"),
+                Text = _fsr3BlockedNotice ? GcwLoc.T("FsrInterlockFsr3RejectedMsg") : GcwLoc.T("FsrInterlockFsr3LockHint"),
                 FontSize = 10.5,
                 FontWeight = _fsr3BlockedNotice ? FontWeight.SemiBold : FontWeight.Normal,
                 Foreground = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309")),
@@ -627,12 +647,12 @@ public class EmulationPauseOverlay : Border
                 Margin = new Thickness(4, -2, 0, 2)
             });
         }
-        var fsrQualityRow = CreateCombo(GbcaLoc.T("FsrQualityLabel"),
+        var fsrQualityRow = CreateCombo(GcwLoc.T("FsrQualityLabel"),
         [
-            GbcaLoc.T("FsrQuality0"),
-            GbcaLoc.T("FsrQuality1"),
-            GbcaLoc.T("FsrQuality2"),
-            GbcaLoc.T("FsrQuality3")
+            GcwLoc.T("FsrQuality0"),
+            GcwLoc.T("FsrQuality1"),
+            GcwLoc.T("FsrQuality2"),
+            GcwLoc.T("FsrQuality3")
         ], Math.Clamp(s.FsrQualityMode, 0, 3), idx =>
         {
             s.FsrQualityMode = idx;
@@ -646,7 +666,7 @@ public class EmulationPauseOverlay : Border
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
         _bodyPanel.Children.Add(fsrQualityRow);
 
-        var fsrSharpnessRow = CreateSlider(GbcaLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
+        var fsrSharpnessRow = CreateSlider(GcwLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
         {
             s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100);
             StormGcwUiState.Instance.SaveSettings();
@@ -663,7 +683,7 @@ public class EmulationPauseOverlay : Border
         {
             _bodyPanel.Children.Add(new TextBlock
             {
-                Text = hasCustomShader ? GbcaLoc.T("FsrInterlockControlsShaderDisabled") : GbcaLoc.T("FsrInterlockRequiresFsrHint"),
+                Text = hasCustomShader ? GcwLoc.T("FsrInterlockControlsShaderDisabled") : GcwLoc.T("FsrInterlockRequiresFsrHint"),
                 FontSize = 10.5,
                 Foreground = hasCustomShader
                     ? new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309"))
@@ -673,7 +693,7 @@ public class EmulationPauseOverlay : Border
             });
         }
 
-        var fgCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("FrameGenToggle"), IsChecked = !isLiteProfile && s.FrameGeneration };
+        var fgCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("FrameGenToggle"), IsChecked = !isLiteProfile && s.FrameGeneration };
         fgCheck.IsEnabled = !isLiteProfile;
         fgCheck.Opacity = isLiteProfile ? 0.5 : 1.0;
         fgCheck.IsCheckedChanged += (_, v) =>
@@ -693,7 +713,7 @@ public class EmulationPauseOverlay : Border
         {
             _bodyPanel.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("FsrInterlockFrameGenLockReason"),
+                Text = GcwLoc.T("FsrInterlockFrameGenLockReason"),
                 FontSize = 10.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309")),
@@ -703,7 +723,7 @@ public class EmulationPauseOverlay : Border
         }
         _bodyPanel.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("FrameGenNote"),
+            Text = GcwLoc.T("FrameGenNote"),
             FontSize = 10.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
@@ -711,7 +731,7 @@ public class EmulationPauseOverlay : Border
         });
         _bodyPanel.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("Depth3dSection"),
+            Text = GcwLoc.T("Depth3dSection"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -719,12 +739,12 @@ public class EmulationPauseOverlay : Border
         });
 
         _bodyPanel.Children.Add(CreateCombo(
-            GbcaLoc.T("Depth3dModeLabel"),
+            GcwLoc.T("Depth3dModeLabel"),
             [
-                GbcaLoc.T("Depth3dMode0"),
-                GbcaLoc.T("Depth3dMode1"),
-                GbcaLoc.T("Depth3dMode2"),
-                GbcaLoc.T("Depth3dMode3")
+                GcwLoc.T("Depth3dMode0"),
+                GcwLoc.T("Depth3dMode1"),
+                GcwLoc.T("Depth3dMode2"),
+                GcwLoc.T("Depth3dMode3")
             ],
             Math.Clamp(s.Depth3dMode, 0, 3),
             idx =>
@@ -739,7 +759,7 @@ public class EmulationPauseOverlay : Border
         int pauseDepthIdx = Array.IndexOf(pauseDepthValues, s.Depth3dStrength);
         if (pauseDepthIdx < 0) pauseDepthIdx = 1;
         var pauseDepthStrengthRow = CreateCombo(
-            GbcaLoc.T("Depth3dStrengthLabel"),
+            GcwLoc.T("Depth3dStrengthLabel"),
             ["25%", "50%", "75%", "100%"],
             pauseDepthIdx,
             idx =>
@@ -751,32 +771,32 @@ public class EmulationPauseOverlay : Border
         pauseDepthStrengthRow.IsEnabled = s.Depth3dMode != 0;
         pauseDepthStrengthRow.Opacity = s.Depth3dMode != 0 ? 1.0 : 0.48;
         _bodyPanel.Children.Add(pauseDepthStrengthRow);
-        var wideChk = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetGcwWidescreen"), IsChecked = s.Widescreen169 };
+        var wideChk = new AuroraNeonCheckBox { Label = GcwLoc.T("SetGcwWidescreen"), IsChecked = s.Widescreen169 };
         wideChk.IsCheckedChanged += (_, v) => { s.Widescreen169 = v; StormGcwUiState.Instance.Emulator.ApplySettings(s); StormGcwUiState.Instance.SaveSettings(); };
         _bodyPanel.Children.Add(wideChk);
-        var progChk = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetGcwProgressive"), IsChecked = s.ProgressiveScan };
+        var progChk = new AuroraNeonCheckBox { Label = GcwLoc.T("SetGcwProgressive"), IsChecked = s.ProgressiveScan };
         progChk.IsCheckedChanged += (_, v) => { s.ProgressiveScan = v; StormGcwUiState.Instance.Emulator.ApplySettings(s); StormGcwUiState.Instance.SaveSettings(); };
         _bodyPanel.Children.Add(progChk);
-        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v =>
+        _bodyPanel.Children.Add(CreateSlider(GcwLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v =>
         {
             s.FastForwardMultiplier = (float)v;
             StormGcwUiState.Instance.SaveSettings();
         }));
     }
 
-    private static string FormatActiveFsrSummary(GbcaAppSettings s)
+    private static string FormatActiveFsrSummary(GcwAppSettings s)
     {
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
-            ? GbcaLoc.T("FsrInterlockActiveFsr3")
-            : GbcaLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+            ? GcwLoc.T("FsrInterlockActiveFsr3")
+            : GcwLoc.T("FsrInterlockActiveFsr1");
+        string qualityLabel = GcwLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
-            ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
+            ? $"{summary} + {GcwLoc.T("FsrInterlockFrameGenActive")}"
             : summary;
     }
 
-    private Border BuildVideoInterlockNote(GbcaAppSettings s, SystemOverlayProfile activeProf, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? summaryText)
+    private Border BuildVideoInterlockNote(GcwAppSettings s, SystemOverlayProfile activeProf, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? summaryText)
     {
         summaryText = null;
         bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
@@ -792,8 +812,8 @@ public class EmulationPauseOverlay : Border
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(40, 245, 158, 11);
             textBrush = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309"));
-            message = GbcaLoc.T("FsrInterlockLiteBanner");
-            actionLabel = GbcaLoc.T("FsrInterlockSwitchBalancedBtn");
+            message = GcwLoc.T("FsrInterlockLiteBanner");
+            actionLabel = GcwLoc.T("FsrInterlockSwitchBalancedBtn");
             actionCallback = () =>
             {
                 s.OptimizationProfile = StormOptimizationProfile.Balanced;
@@ -809,8 +829,8 @@ public class EmulationPauseOverlay : Border
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(40, 245, 158, 11);
             textBrush = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309"));
-            message = string.Format(GbcaLoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
-            actionLabel = GbcaLoc.T("FsrInterlockResetShaderBtn");
+            message = string.Format(GcwLoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
+            actionLabel = GcwLoc.T("FsrInterlockResetShaderBtn");
             actionCallback = () =>
             {
                 activeProf.RetroArchShaderPath = string.Empty;
@@ -837,7 +857,7 @@ public class EmulationPauseOverlay : Border
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("FsrInterlockSelectFsrHint"),
+                    Text = GcwLoc.T("FsrInterlockSelectFsrHint"),
                     FontSize = 10.5,
                     Foreground = StormThemeBrushes.SecondaryText,
                     TextWrapping = TextWrapping.Wrap
@@ -877,19 +897,19 @@ public class EmulationPauseOverlay : Border
     private void BuildAudioMixerTab()
     {
         var s = StormGcwUiState.Instance.Settings;
-        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v =>
+        _bodyPanel.Children.Add(CreateSlider(GcwLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v =>
         {
             s.MasterVolume = (float)v;
             StormGcwUiState.Instance.SaveSettings();
         }));
         string[] chNames =
         [
-            GbcaLoc.T("AudCh1"),
-            GbcaLoc.T("AudCh2"),
-            GbcaLoc.T("AudCh3"),
-            GbcaLoc.T("AudCh4"),
-            GbcaLoc.T("AudCh5"),
-            GbcaLoc.T("AudCh6")
+            GcwLoc.T("AudCh1"),
+            GcwLoc.T("AudCh2"),
+            GcwLoc.T("AudCh3"),
+            GcwLoc.T("AudCh4"),
+            GcwLoc.T("AudCh5"),
+            GcwLoc.T("AudCh6")
         ];
         for (int i = 0; i < 6; i++)
         {
@@ -907,26 +927,26 @@ public class EmulationPauseOverlay : Border
         var s = StormGcwUiState.Instance.Settings;
         var emu = StormGcwUiState.Instance.Emulator;
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("MpWiimoteModeLabel"),
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("MpWiimoteModeLabel"),
         [
-            GbcaLoc.T("MpWiiAuto"),
-            GbcaLoc.T("MpWiiGameCube"),
-            GbcaLoc.T("MpWiiUpright"),
-            GbcaLoc.T("MpWiiSideways"),
-            GbcaLoc.T("MpWiiNunchuk"),
-            GbcaLoc.T("MpWiiClassic"),
-            GbcaLoc.T("MpWiiClassicPro"),
-            GbcaLoc.T("MpWiiMotionPlus"),
-            GbcaLoc.T("MpWiiMotionPlusNunchuk"),
-            GbcaLoc.T("MpWiiTriforce"),
-            GbcaLoc.T("MpWiiArcade")
+            GcwLoc.T("MpWiiAuto"),
+            GcwLoc.T("MpWiiGameCube"),
+            GcwLoc.T("MpWiiUpright"),
+            GcwLoc.T("MpWiiSideways"),
+            GcwLoc.T("MpWiiNunchuk"),
+            GcwLoc.T("MpWiiClassic"),
+            GcwLoc.T("MpWiiClassicPro"),
+            GcwLoc.T("MpWiiMotionPlus"),
+            GcwLoc.T("MpWiiMotionPlusNunchuk"),
+            GcwLoc.T("MpWiiTriforce"),
+            GcwLoc.T("MpWiiArcade")
         ], Math.Clamp((int)s.WiimoteControllerMode, 0, 10), idx =>
         {
             s.WiimoteControllerMode = (StormGcwControllerMode)idx;
             emu.ApplySettings(s);
             StormGcwUiState.Instance.SaveSettings();
         }));
-        var gyroChk = new AuroraNeonCheckBox { Label = GbcaLoc.T("MpWiimoteGyroLabel"), IsChecked = s.WiimoteGyroEnabled };
+        var gyroChk = new AuroraNeonCheckBox { Label = GcwLoc.T("MpWiimoteGyroLabel"), IsChecked = s.WiimoteGyroEnabled };
         gyroChk.IsCheckedChanged += (_, v) => { s.WiimoteGyroEnabled = v; emu.ApplySettings(s); StormGcwUiState.Instance.SaveSettings(); };
         _bodyPanel.Children.Add(gyroChk);
 
@@ -937,10 +957,10 @@ public class EmulationPauseOverlay : Border
             p.Margin = new Thickness(0, 0, 8, 8);
             quickWrap.Children.Add(p);
         }
-        AddQuick(GbcaLoc.T("HudDiscSwapBtn"), Color.Parse("#6366F1"), () => emu.DiscSwapNext());
-        AddQuick(GbcaLoc.T("HudInsertCoinBtn"), Color.Parse("#EA580C"), () => emu.InsertCoin(0));
-        AddQuick(GbcaLoc.T("HudServiceBtn"), Color.Parse("#7C3AED"), () => emu.PressService());
-        AddQuick(GbcaLoc.T("HudTestBtn"), Color.Parse("#06B6D4"), () => emu.PressTest());
+        AddQuick(GcwLoc.T("HudDiscSwapBtn"), Color.Parse("#6366F1"), () => emu.DiscSwapNext());
+        AddQuick(GcwLoc.T("HudInsertCoinBtn"), Color.Parse("#EA580C"), () => emu.InsertCoin(0));
+        AddQuick(GcwLoc.T("HudServiceBtn"), Color.Parse("#7C3AED"), () => emu.PressService());
+        AddQuick(GcwLoc.T("HudTestBtn"), Color.Parse("#06B6D4"), () => emu.PressTest());
         _bodyPanel.Children.Add(quickWrap);
     }
 
@@ -949,31 +969,35 @@ public class EmulationPauseOverlay : Border
         var s = StormGcwUiState.Instance.Settings;
         var emu = StormGcwUiState.Instance.Emulator;
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGcwRegionLabel"), [GbcaLoc.T("RegionAuto"), "NTSC-U (USA)", "NTSC-J (JPN)", "PAL (EUR)"], Math.Clamp((int)s.RegionMode, 0, 3), idx =>
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetGcwRegionLabel"), [GcwLoc.T("RegionAuto"), "NTSC-U (USA)", "NTSC-J (JPN)", "PAL (EUR)"], Math.Clamp((int)s.RegionMode, 0, 3), idx =>
         {
             s.RegionMode = (StormGcwRegion)idx;
             emu.ApplySettings(s);
             StormGcwUiState.Instance.SaveSettings();
         }));
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGcwCpuCoreLabel"), [GbcaLoc.T("RegionAuto"), "JIT64", "Cached Interpreter", "Interpreter"], Math.Clamp((int)s.CpuCore, 0, 3), idx =>
+        float[] rwSpeedVals = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1x", "1.5x", "2x", "3x", "4x"];
+        int rwSpeedIdx = Array.FindIndex(rwSpeedVals, x => Math.Abs(x - s.RewindSpeedMultiplier) < 0.05f);
+        if (rwSpeedIdx < 0) rwSpeedIdx = 1;
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("SetRewindSpeedLabel"), rwSpeedLabels, rwSpeedIdx, idx =>
         {
-            s.CpuCore = (StormGcwCpuCore)idx;
-            emu.ApplySettings(s);
+            s.RewindSpeedMultiplier = rwSpeedVals[Math.Clamp(idx, 0, rwSpeedVals.Length - 1)];
+            emu.SetRewindSpeedMultiplier(s.RewindSpeedMultiplier);
             StormGcwUiState.Instance.SaveSettings();
         }));
 
         bool hc = StormGcwUiState.Instance.Emulator.IsHardcoreMode;
         var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        var patchPill = CreateActionPill(GbcaLoc.T("PauseApplyPatchBtn"), Color.Parse("#8B5CF6"), async () =>
+        var patchPill = CreateActionPill(GcwLoc.T("PauseApplyPatchBtn"), Color.Parse("#8B5CF6"), async () =>
         {
             if (hc) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = GbcaLoc.T("PausePickPatchTitle"),
+                Title = GcwLoc.T("PausePickPatchTitle"),
                 AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType(GbcaLoc.T("PausePatchesTitle")) { Patterns = ["*.ips", "*.ups", "*.bps"] }]
+                FileTypeFilter = [new FilePickerFileType(GcwLoc.T("PausePatchesTitle")) { Patterns = ["*.ips", "*.ups", "*.bps"] }]
             });
             string? path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
             if (!string.IsNullOrWhiteSpace(path)) emu.ApplyPatchFile(path);
@@ -983,11 +1007,11 @@ public class EmulationPauseOverlay : Border
         {
             patchPill.IsEnabled = false;
             patchPill.Opacity = 0.42;
-            ToolTip.SetTip(patchPill, GbcaLoc.T("CorePatchHardcoreBlocked"));
+            ToolTip.SetTip(patchPill, GcwLoc.T("CorePatchHardcoreBlocked"));
         }
         row.Children.Add(patchPill);
 
-        var cheatPill = CreateActionPill(GbcaLoc.T("PauseCheatMgrBtn"), Color.Parse("#10B981"), () =>
+        var cheatPill = CreateActionPill(GcwLoc.T("PauseCheatMgrBtn"), Color.Parse("#10B981"), () =>
         {
             if (hc) return;
             var rom = StormGcwUiState.Instance.SelectedRom;
@@ -998,7 +1022,7 @@ public class EmulationPauseOverlay : Border
         {
             cheatPill.IsEnabled = false;
             cheatPill.Opacity = 0.42;
-            ToolTip.SetTip(cheatPill, GbcaLoc.T("CheatsHardcoreLocked"));
+            ToolTip.SetTip(cheatPill, GcwLoc.T("CheatsHardcoreLocked"));
         }
         row.Children.Add(cheatPill);
         _bodyPanel.Children.Add(row);
@@ -1008,7 +1032,7 @@ public class EmulationPauseOverlay : Border
     private int _ramValSize = 1;
     private string _ramSearchInput = "0";
     private string _ramWriteInput = "99";
-    private Func<string> _ramStatusProvider = () => GbcaLoc.T("RamTapNewSearch");
+    private Func<string> _ramStatusProvider = () => GcwLoc.T("RamTapNewSearch");
     private List<(uint Offset, uint Value)> _ramHits = [];
 
     private void BuildRamFinderTab()
@@ -1025,7 +1049,7 @@ public class EmulationPauseOverlay : Border
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("CoreRamHardcoreBlocked"),
+                    Text = GcwLoc.T("CoreRamHardcoreBlocked"),
                     FontSize = 12,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -1035,21 +1059,21 @@ public class EmulationPauseOverlay : Border
             return;
         }
         StormMemoryRegion[] regions = [StormMemoryRegion.SystemRam, StormMemoryRegion.SaveRam, StormMemoryRegion.DiscImage];
-        string unitKb = GbcaLoc.T("UnitKb");
+        string unitKb = GcwLoc.T("UnitKb");
         string[] regionNames = ["MEM1/MEM2 RAM", "SRAM / MemCard", $"Disc / Bus ({unitKb})"];
         int regIdx = Array.IndexOf(regions, _ramRegion);
         if (regIdx < 0) { regIdx = 0; _ramRegion = regions[0]; }
 
         _bodyPanel.Children.Add(new TextBlock { Text = _ramStatusProvider(), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent });
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("RamRegionLabel"), regionNames, regIdx, idx => _ramRegion = regions[idx]));
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("RamRegionLabel"), regionNames, regIdx, idx => _ramRegion = regions[idx]));
         int szIdx = _ramValSize == 4 ? 2 : (_ramValSize == 2 ? 1 : 0);
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("RamSizeLabel"), [GbcaLoc.T("Ram8Bit"), GbcaLoc.T("Ram16Bit"), GbcaLoc.T("Ram32Bit")], szIdx, idx => _ramValSize = idx == 2 ? 4 : (idx == 1 ? 2 : 1)));
+        _bodyPanel.Children.Add(CreateCombo(GcwLoc.T("RamSizeLabel"), [GcwLoc.T("Ram8Bit"), GcwLoc.T("Ram16Bit"), GcwLoc.T("Ram32Bit")], szIdx, idx => _ramValSize = idx == 2 ? 4 : (idx == 1 ? 2 : 1)));
 
         var inputs = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 10 };
-        var searchBox = new TextBox { Text = _ramSearchInput, PlaceholderText = GbcaLoc.T("RamSearchValueHint"), Height = 30 };
+        var searchBox = new TextBox { Text = _ramSearchInput, PlaceholderText = GcwLoc.T("RamSearchValueHint"), Height = 30 };
         searchBox.TextChanged += (_, _) => _ramSearchInput = searchBox.Text ?? "0";
-        var writeBox = new TextBox { Text = _ramWriteInput, PlaceholderText = GbcaLoc.T("RamWriteValueHint"), Height = 30 };
+        var writeBox = new TextBox { Text = _ramWriteInput, PlaceholderText = GcwLoc.T("RamWriteValueHint"), Height = 30 };
         writeBox.TextChanged += (_, _) => _ramWriteInput = writeBox.Text ?? "99";
         inputs.Children.Add(searchBox);
         inputs.Children.Add(writeBox);
@@ -1063,18 +1087,18 @@ public class EmulationPauseOverlay : Border
             p.Margin = new Thickness(0, 0, 6, 6);
             row1.Children.Add(p);
         }
-        AddSearchPill(GbcaLoc.T("RamBtnNewSearch"), Color.Parse("#10B981"), () =>
+        AddSearchPill(GcwLoc.T("RamBtnNewSearch"), Color.Parse("#10B981"), () =>
         {
             int n = emu.MemSearchReset(_ramRegion, _ramValSize);
             _ramHits = n <= 64 ? emu.MemSearchGetResults(48) : [];
-            _ramStatusProvider = () => GbcaLoc.Format("RamSnapshotFmt", n);
+            _ramStatusProvider = () => GcwLoc.Format("RamSnapshotFmt", n);
             RefreshTab();
         });
-        AddSearchPill(GbcaLoc.T("RamEq"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Eq));
-        AddSearchPill(GbcaLoc.T("RamGt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Gt));
-        AddSearchPill(GbcaLoc.T("RamLt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Lt));
-        AddSearchPill(GbcaLoc.T("RamInc"), Color.Parse("#A855F7"), () => RunRamFilter(StormSearchCmp.Increased));
-        AddSearchPill(GbcaLoc.T("RamDec"), Color.Parse("#F59E0B"), () => RunRamFilter(StormSearchCmp.Decreased));
+        AddSearchPill(GcwLoc.T("RamEq"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Eq));
+        AddSearchPill(GcwLoc.T("RamGt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Gt));
+        AddSearchPill(GcwLoc.T("RamLt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Lt));
+        AddSearchPill(GcwLoc.T("RamInc"), Color.Parse("#A855F7"), () => RunRamFilter(StormSearchCmp.Increased));
+        AddSearchPill(GcwLoc.T("RamDec"), Color.Parse("#F59E0B"), () => RunRamFilter(StormSearchCmp.Decreased));
         _bodyPanel.Children.Add(row1);
 
         foreach (var hit in _ramHits.Take(24))
@@ -1099,18 +1123,18 @@ public class EmulationPauseOverlay : Border
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.Format("RamHitRowFmt", hexAddr, hit.Value, hit.Value),
+                Text = GcwLoc.Format("RamHitRowFmt", hexAddr, hit.Value, hit.Value),
                 FontSize = 11.5,
                 FontFamily = new FontFamily("Consolas, monospace"),
                 Foreground = StormThemeBrushes.PrimaryText,
                 VerticalAlignment = VerticalAlignment.Center
             });
-            var wBtn = CreateMiniBtn(GbcaLoc.T("RamBtnWrite"), Color.Parse("#10B981"), () =>
+            var wBtn = CreateMiniBtn(GcwLoc.T("RamBtnWrite"), Color.Parse("#10B981"), () =>
             {
                 uint wv = uint.TryParse(_ramWriteInput.Trim(), out uint parsed) ? parsed : 0;
                 if (emu.WriteMemoryValue(_ramRegion, hit.Offset, wv, _ramValSize))
                 {
-                    _ramStatusProvider = () => GbcaLoc.Format("RamWroteFmt", wv, hexAddr);
+                    _ramStatusProvider = () => GcwLoc.Format("RamWroteFmt", wv, hexAddr);
                     _ramHits = emu.MemSearchGetResults(48);
                     RefreshTab();
                 }
@@ -1127,7 +1151,7 @@ public class EmulationPauseOverlay : Border
         uint val = uint.TryParse(_ramSearchInput.Trim(), out uint parsed) ? parsed : 0;
         int n = StormGcwUiState.Instance.Emulator.MemSearchFilter(op, val);
         _ramHits = StormGcwUiState.Instance.Emulator.MemSearchGetResults(48);
-        _ramStatusProvider = () => GbcaLoc.Format("RamMatchesFmt", n);
+        _ramStatusProvider = () => GcwLoc.Format("RamMatchesFmt", n);
         RefreshTab();
     }
 
@@ -1150,7 +1174,7 @@ public class EmulationPauseOverlay : Border
         var modeCol = new StackPanel { Spacing = 2 };
         modeCol.Children.Add(new TextBlock
         {
-            Text = hc ? GbcaLoc.T("RaBannerHardcore") : GbcaLoc.T("RaBannerCasual"),
+            Text = hc ? GcwLoc.T("RaBannerHardcore") : GcwLoc.T("RaBannerCasual"),
             FontSize = 13,
             FontWeight = FontWeight.Bold,
             Foreground = new SolidColorBrush(modeColor)
@@ -1158,8 +1182,8 @@ public class EmulationPauseOverlay : Border
         modeCol.Children.Add(new TextBlock
         {
             Text = hc
-                ? GbcaLoc.T("RaUiModeHardcoreLong")
-                : GbcaLoc.T("RaUiModeCasualLong"),
+                ? GcwLoc.T("RaUiModeHardcoreLong")
+                : GcwLoc.T("RaUiModeCasualLong"),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -1167,7 +1191,7 @@ public class EmulationPauseOverlay : Border
         modeGrid.Children.Add(modeCol);
 
         var toggleBtn = CreateActionPill(
-            hc ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeHardcore"),
+            hc ? GcwLoc.T("RaBadgeCasual") : GcwLoc.T("RaBadgeHardcore"),
             hc ? Color.Parse("#38BDF8") : Color.Parse("#FACC15"),
             () =>
             {
@@ -1201,20 +1225,20 @@ public class EmulationPauseOverlay : Border
             var cStack = new StackPanel { Spacing = 8 };
             cStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("SetRaConfirmTitleMsg"),
+                Text = GcwLoc.T("SetRaConfirmTitleMsg"),
                 FontSize = 11.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = StormThemeBrushes.PrimaryText,
                 TextWrapping = TextWrapping.Wrap
             });
             var cBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            cBtns.Children.Add(CreateActionPill(GbcaLoc.T("SetBtnConfirmRestart"), Color.Parse("#FACC15"), () =>
+            cBtns.Children.Add(CreateActionPill(GcwLoc.T("SetBtnConfirmRestart"), Color.Parse("#FACC15"), () =>
             {
                 _pendingHardcoreConfirm = false;
                 StormGcwUiState.Instance.SetHardcoreModeFromUi(true);
                 RefreshOnOpen();
             }));
-            cBtns.Children.Add(CreateActionPill(GbcaLoc.T("ActionCancel"), Color.Parse("#64748B"), () =>
+            cBtns.Children.Add(CreateActionPill(GcwLoc.T("ActionCancel"), Color.Parse("#64748B"), () =>
             {
                 _pendingHardcoreConfirm = false;
                 RefreshTab();
@@ -1242,8 +1266,8 @@ public class EmulationPauseOverlay : Border
             _bodyPanel.Children.Add(new TextBlock
             {
                 Text = ra.IsLoggedIn
-                    ? GbcaLoc.T("RaUiSelectAnyHint")
-                    : GbcaLoc.T("RaUiSignInFirst"),
+                    ? GcwLoc.T("RaUiSelectAnyHint")
+                    : GcwLoc.T("RaUiSignInFirst"),
                 FontSize = 12,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
@@ -1253,7 +1277,7 @@ public class EmulationPauseOverlay : Border
 
         _bodyPanel.Children.Add(new TextBlock
         {
-            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
+            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} {GcwLoc.T("UnitPts")}",
             FontSize = 12.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -1284,7 +1308,7 @@ public class EmulationPauseOverlay : Border
             };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
             var col = new StackPanel { Spacing = 2 };
-            string extraTag = isPrimed ? GbcaLoc.T("RaUiChallengeTag") : (hasMeasured ? $" [{(!string.IsNullOrWhiteSpace(mInfo.Formatted) ? mInfo.Formatted : $"{mInfo.Value}/{mInfo.Target}")}]" : string.Empty);
+            string extraTag = isPrimed ? GcwLoc.T("RaUiChallengeTag") : (hasMeasured ? $" [{(!string.IsNullOrWhiteSpace(mInfo.Formatted) ? mInfo.Formatted : $"{mInfo.Value}/{mInfo.Target}")}]" : string.Empty);
             col.Children.Add(new TextBlock
             {
                 Text = ach.Title + extraTag,
@@ -1305,7 +1329,7 @@ public class EmulationPauseOverlay : Border
             var right = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             right.Children.Add(new TextBlock
             {
-                Text = $"{ach.Points} {GbcaLoc.T("UnitPts")}",
+                Text = $"{ach.Points} {GcwLoc.T("UnitPts")}",
                 FontSize = 11,
                 FontWeight = FontWeight.Bold,
                 Foreground = new SolidColorBrush(Color.Parse("#FACC15")),
@@ -1313,7 +1337,7 @@ public class EmulationPauseOverlay : Border
             });
             right.Children.Add(new TextBlock
             {
-                Text = ach.UnlockedHardcore ? GbcaLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeLocked")),
+                Text = ach.UnlockedHardcore ? GcwLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GcwLoc.T("RaBadgeCasual") : GcwLoc.T("RaBadgeLocked")),
                 FontSize = 9.5,
                 FontWeight = FontWeight.Bold,
                 Foreground = new SolidColorBrush(accent),

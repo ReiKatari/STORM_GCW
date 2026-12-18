@@ -577,3 +577,8 @@ private fun Np4ActionButton(
         )
     }
 }
+
+object StormNetplayUiSync {
+    val statusVersion = androidx.compose.runtime.mutableIntStateOf(0)
+    fun bump() { statusVersion.intValue = statusVersion.intValue + 1 }
+}

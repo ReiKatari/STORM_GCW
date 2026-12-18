@@ -646,6 +646,9 @@ public static unsafe class NativeCoreBindings
     public static extern int storm_gcw_rewind_step(nint ctx);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_gcw_rewind_step_speed(nint ctx, float speed_mult);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gcw_rewind_available_frames(nint ctx);
 
     // Cheats

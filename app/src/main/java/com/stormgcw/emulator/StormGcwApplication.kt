@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.ui.theme.AppOrientationManager
 import com.stormgcw.emulator.ui.theme.AppThemeManager
 
@@ -41,7 +41,7 @@ class StormGcwApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        GbcaPrefs.init(this)
+        GcwPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()

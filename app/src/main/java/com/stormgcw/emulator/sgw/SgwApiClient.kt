@@ -27,7 +27,7 @@ object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
     private const val USER_AGENT = "STORM-GCW/1.0.2 (Android)"
 
-    private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
+    private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU|BR|BRA|KR|KOR)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
     private val EM_EN_DASH_REGEX = Regex("""[\u2012\u2013\u2014\u2015]""")
     private val MOD_DIRECT_VERSION_REGEX = Regex("""(?i)^\s*(?:[vV]+\.?|ver\.?|rev\.?)?\s*(\d+(?:\.\d+)*(?:[a-zA-Z]{1,2})?)\s*$""")
@@ -107,6 +107,8 @@ object SgwApiClient {
             "WW", "WORLD", "W" -> "WW"
             "AU", "AUS", "AUSTRALIA" -> "AU"
             "RU", "RUSSIA" -> "RU"
+            "BR", "BRA", "BRAZIL" -> "BR"
+            "KR", "KOR", "KOREA" -> "KR"
             else -> null
         }
     }

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.stormgcw.emulator.R
 import com.stormgcw.emulator.data.BoxArtRepository
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.data.RaGameSession
 import com.stormgcw.emulator.data.RetroAchievementsClient
 import com.stormgcw.emulator.data.RomRepository
@@ -118,6 +120,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
+    private val pendingDeleteConfirmRomState = mutableStateOf<RomEntry?>(null)
+    private val cloudStreamingProgressState = mutableStateOf<Pair<String, Float>?>(null)
+    private var cloudStreamJob: Job? = null
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
@@ -129,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                 contentResolver,
                 uri,
             )
-            GbcaPrefs.addRomFolder(uri.toString())
+            GcwPrefs.addRomFolder(uri.toString())
             rescanLibrary()
         }
     }
@@ -144,12 +149,12 @@ class MainActivity : AppCompatActivity() {
         val rom = pendingPatchRom ?: return@registerForActivityResult
         pendingPatchRom = null
         if (uri != null) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            com.stormgcw.emulator.utils.DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
             val updated = romsState.value.map {
                 if (it.uriString == rom.uriString) it.copy(softPatchUri = uri.toString()) else it
             }
             romsState.value = updated
-            GbcaPrefs.saveCachedRoms(updated)
+            GcwPrefs.saveCachedRoms(updated)
             Toast.makeText(this, getString(R.string.toast_patch_linked), Toast.LENGTH_SHORT).show()
         }
     }
@@ -188,17 +193,17 @@ class MainActivity : AppCompatActivity() {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
 
-        filterState.value = GbcaPrefs.getRomFilter()
-        val initialSort = GbcaPrefs.getRomSortMode()
+        filterState.value = GcwPrefs.getRomFilter()
+        val initialSort = GcwPrefs.getRomSortMode()
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
-        viewModeState.value = GbcaPrefs.getRomViewMode()
-        romsState.value = GbcaPrefs.getCachedRoms()
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+        viewModeState.value = GcwPrefs.getRomViewMode()
+        romsState.value = GcwPrefs.getCachedRoms()
+        installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
 
         setContent {
             StormWatermelonTheme {
-                val coreCfg = GbcaPrefs.coreConfigState.value
+                val coreCfg = GcwPrefs.coreConfigState.value
                 var showMultiplayerHub by remember { mutableStateOf(false) }
                 val hasNearbyRooms = false
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
@@ -220,6 +225,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 val filteredRoms = remember(
                     romsState.value,
+                    sgwSnapshot.allMainGames,
+                    coreCfg.sgwDirectPlayEnabled,
                     filterState.value,
                     modFilterState.value,
                     sortModeState.value,
@@ -232,7 +239,42 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     val q = searchQueryState.value.trim().lowercase()
                     val useHeader = coreCfg.romDisplayNameMode == 1
-                    romsState.value
+                    val localList = romsState.value
+                    val baseRoms = if (coreCfg.sgwDirectPlayEnabled && sgwSnapshot.allMainGames.isNotEmpty()) {
+                        val localKeys = localList.mapTo(HashSet()) {
+                            "${it.consoleSystem.linkedGroup}|${SgwVersionMatcher.normalizeTitle(it.displayTitle)}"
+                        }
+                        val cloudEntries = sgwSnapshot.allMainGames.mapNotNull { entry ->
+                            val sys = entry.platform.toConsoleSystem()
+                            val key = "${sys.linkedGroup}|${entry.normalizedTitle}"
+                            if (key in localKeys) null else RomEntry(
+                                uriString = "sgw://cloud/${entry.platform.name}/${entry.id}/${entry.translationReleaseId ?: 0}",
+                                fileName = entry.fileName ?: "${entry.title}.iso",
+                                internalTitle = entry.title,
+                                platform = when (entry.platform) {
+                                    com.stormgcw.emulator.sgw.SgwPlatform.GAMECUBE -> NativeCore.PLATFORM_GAMECUBE
+                                    com.stormgcw.emulator.sgw.SgwPlatform.PANASONIC_Q -> NativeCore.PLATFORM_PANASONIC_Q
+                                    com.stormgcw.emulator.sgw.SgwPlatform.WII -> NativeCore.PLATFORM_WII
+                                    com.stormgcw.emulator.sgw.SgwPlatform.TRIFORCE -> NativeCore.PLATFORM_TRIFORCE
+                                    com.stormgcw.emulator.sgw.SgwPlatform.WII_BASED -> NativeCore.PLATFORM_WII_BASED
+                                },
+                                gameCode = entry.serialId ?: entry.codeName ?: "",
+                                region = entry.regions.firstOrNull() ?: "WW",
+                                crc32 = 0L,
+                                md5 = entry.md5 ?: "",
+                                romSize = entry.fileSizeBytes,
+                                hwFlags = 0,
+                                isCloudSgw = true,
+                                sgwEntryId = entry.id,
+                                sgwDownloadUrl = entry.downloadUrl,
+                                sgwFallbackUrls = entry.fallbackDownloadUrls,
+                            )
+                        }
+                        localList + cloudEntries
+                    } else {
+                        localList
+                    }
+                    baseRoms
                         .filter { rom ->
                             val matchesFilter = when (val activeFilter = filterState.value) {
                                 RomFilter.ALL -> true
@@ -264,7 +306,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 // Re-evaluate covers whenever ROM list, cover toggles, or cache clear generation changes!
-                val coverCacheGen = GbcaPrefs.coverCacheGenState.value
+                val coverCacheGen = GcwPrefs.coverCacheGenState.value
                 LaunchedEffect(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers, coverCacheGen) {
                     if (coverCacheGen > 0) boxArtMap.clear()
                     preloadCovers(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers)
@@ -282,7 +324,7 @@ class MainActivity : AppCompatActivity() {
                         var hasQuickSave = false
                         var quickTs: Long? = null
                         if (topRom != null) {
-                            val activeSlot = GbcaPrefs.getActiveQuickSlot()
+                            val activeSlot = GcwPrefs.getActiveQuickSlot()
                             val candidateFiles = listOf(
                                 RomRepository.getStateFile(this@MainActivity, topRom, 0),
                                 RomRepository.getStateFile(this@MainActivity, topRom, activeSlot),
@@ -335,7 +377,7 @@ class MainActivity : AppCompatActivity() {
                     onSearchQueryChange = { searchQueryState.value = it },
                     onFilterChange = { f ->
                         filterState.value = f
-                        GbcaPrefs.setRomFilter(f)
+                        GcwPrefs.setRomFilter(f)
                         if (f == RomFilter.ALL) {
                             modFilterState.value = RomModFilter.NONE
                         }
@@ -349,13 +391,13 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             sortModeState.value = m
                             sortAscendingState.value = (m == RomSortMode.TITLE || m == RomSortMode.PLATFORM)
-                            GbcaPrefs.setRomSortMode(m)
+                            GcwPrefs.setRomSortMode(m)
                         }
                     },
                     onToggleViewMode = {
                         val next = if (viewModeState.value == RomViewMode.GRID) RomViewMode.LIST else RomViewMode.GRID
                         viewModeState.value = next
-                        GbcaPrefs.setRomViewMode(next)
+                        GcwPrefs.setRomViewMode(next)
                     },
                     onOpenCatalog = { openUpdates ->
                         openStormGamesWorld(openUpdates = openUpdates)
@@ -383,14 +425,21 @@ class MainActivity : AppCompatActivity() {
                     },
                     onLaunchRom = { launchRom(it) },
                     onOpenRomDetails = { rom ->
-                        startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom))
+                        if (!rom.isCloudSgw) {
+                            startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom))
+                        }
+                    },
+                    onDeleteRom = { rom ->
+                        if (!rom.isCloudSgw) {
+                            pendingDeleteConfirmRomState.value = rom
+                        }
                     },
                     onToggleFavorite = { rom ->
                         val updated = romsState.value.map {
                             if (it.uriString == rom.uriString) it.copy(isFavorite = !it.isFavorite) else it
                         }
                         romsState.value = updated
-                        GbcaPrefs.saveCachedRoms(updated)
+                        GcwPrefs.saveCachedRoms(updated)
                     },
                     onSendSaveFile = { rom ->
                         RomSaveFileManager.shareSaveFile(this@MainActivity, rom)
@@ -408,7 +457,7 @@ class MainActivity : AppCompatActivity() {
                             val removed = withContext(Dispatchers.IO) {
                                 BoxArtRepository.clearCustomCover(this@MainActivity, rom)
                             }
-                            val cfg = GbcaPrefs.coreConfigState.value
+                            val cfg = GcwPrefs.coreConfigState.value
                             val fallback = withContext(Dispatchers.IO) {
                                 BoxArtRepository.getCachedBoxArtPath(
                                     this@MainActivity,
@@ -434,6 +483,68 @@ class MainActivity : AppCompatActivity() {
 
                 if (showMultiplayerHub) {
                     MultiplayerHubOverlay(onDismiss = { showMultiplayerHub = false })
+                }
+
+                pendingDeleteConfirmRomState.value?.let { targetRom ->
+                    val colors = watermelon
+                    val title = targetRom.formattedTitle(coreCfg.romDisplayNameMode == 1)
+                    StormDsCompactConfirmDialog(
+                        onDismiss = { pendingDeleteConfirmRomState.value = null },
+                        onConfirm = {
+                            pendingDeleteConfirmRomState.value = null
+                            lifecycleScope.launch {
+                                val deleted = RomRepository.deleteRomFromDevice(this@MainActivity, targetRom)
+                                if (deleted) {
+                                    val updated = romsState.value.filterNot { it.uriString == targetRom.uriString }
+                                    romsState.value = updated
+                                    boxArtMap.remove(targetRom.uriString)
+                                    installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
+                                    SgwCatalogRepository.recomputeUpdates(updated)
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.delete_game_success_fmt, title),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.delete_game_fail),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
+                        },
+                        title = stringResource(R.string.delete_game_confirm_title),
+                        subtitle = title,
+                        message = stringResource(R.string.delete_game_confirm_msg_fmt, title),
+                        icon = Icons.Filled.Delete,
+                        iconTint = colors.red,
+                        cancelLabel = stringResource(R.string.cancel),
+                        confirmLabel = stringResource(R.string.delete_game_action),
+                        confirmColor = colors.red,
+                    )
+                }
+
+                cloudStreamingProgressState.value?.let { (gameTitle, progressFrac) ->
+                    val colors = watermelon
+                    StormDsCompactConfirmDialog(
+                        onDismiss = {
+                            cloudStreamJob?.cancel()
+                            cloudStreamingProgressState.value = null
+                        },
+                        onConfirm = {
+                            cloudStreamJob?.cancel()
+                            cloudStreamingProgressState.value = null
+                        },
+                        title = gameTitle,
+                        subtitle = "${(progressFrac * 100f).toInt().coerceIn(0, 100)}%",
+                        message = stringResource(R.string.sgw_downloading_status),
+                        icon = Icons.Filled.CloudDownload,
+                        iconTint = colors.green,
+                        cancelLabel = stringResource(R.string.cancel),
+                        confirmLabel = stringResource(R.string.cancel),
+                        confirmColor = colors.red,
+                    )
                 }
 
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
@@ -511,7 +622,7 @@ class MainActivity : AppCompatActivity() {
                         release = updateRes.primary,
                         stormRelease = updateRes.stormRelease,
                         githubRelease = updateRes.githubRelease,
-                        preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
+                        preferredSource = GcwPrefs.coreConfigState.value.updateSourcePref,
                         downloadState = sessionDownloadState,
                         onStartDownload = { selectedRel ->
                             activeProgressVersionState.value = selectedRel.version
@@ -522,7 +633,7 @@ class MainActivity : AppCompatActivity() {
                             StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
                         },
                         onSkipVersion = {
-                            GbcaPrefs.setSkippedUpdateVersion(updateRes.primary.version)
+                            GcwPrefs.setSkippedUpdateVersion(updateRes.primary.version)
                             showUpdateDialogState.value = false
                         },
                         onDismiss = { showUpdateDialogState.value = false },
@@ -555,11 +666,11 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-        if (GbcaPrefs.consumeRomFoldersDirty()) {
+        installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
+        if (GcwPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(this)) {
-                GbcaPrefs.saveCachedRoms(emptyList())
-                GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+                GcwPrefs.saveCachedRoms(emptyList())
+                GcwPrefs.saveSgwInstalledMetaMap(emptyMap())
                 installedMetaByUriState.value = emptyMap()
                 romsState.value = emptyList()
                 sgwUpdateCheckJob?.cancel()
@@ -568,16 +679,16 @@ class MainActivity : AppCompatActivity() {
                 rescanLibrary()
             }
         } else {
-            val cachedInitial = GbcaPrefs.getCachedRoms()
+            val cachedInitial = GcwPrefs.getCachedRoms()
             romsState.value = cachedInitial
             sgwUpdateCheckJob?.cancel()
             sgwUpdateCheckJob = lifecycleScope.launch {
                 val cached = withContext(Dispatchers.IO) {
-                    GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                    GcwPrefs.pruneMissingCachedRoms(this@MainActivity)
                 }
                 romsState.value = cached
-                installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-                val cfg = GbcaPrefs.coreConfigState.value
+                installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
+                val cfg = GcwPrefs.coreConfigState.value
                 preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
                 if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
                     if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
@@ -621,7 +732,7 @@ class MainActivity : AppCompatActivity() {
     private fun openRomAchievements(rom: RomEntry) {
         raGameDialogRomState.value = rom
         raGameSessionState.value = null
-        if (GbcaPrefs.getRaUsername().isBlank() || GbcaPrefs.getRaToken().isBlank()) {
+        if (GcwPrefs.getRaUsername().isBlank() || GcwPrefs.getRaToken().isBlank()) {
             raGameLoadingState.value = false
             return
         }
@@ -641,8 +752,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun rescanLibrary(forceRescan: Boolean = false) {
         if (!RomRepository.hasAnyScanSource(this)) {
-            GbcaPrefs.saveCachedRoms(emptyList())
-            GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+            GcwPrefs.saveCachedRoms(emptyList())
+            GcwPrefs.saveSgwInstalledMetaMap(emptyMap())
             installedMetaByUriState.value = emptyMap()
             romsState.value = emptyList()
             sgwUpdateCheckJob?.cancel()
@@ -654,9 +765,9 @@ class MainActivity : AppCompatActivity() {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
             withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                GcwPrefs.pruneMissingCachedRoms(this@MainActivity)
             }
-            installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+            installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
             romsState.value = scanned
             isScanningState.value = false
             checkSgwGameUpdates(scanned)
@@ -664,7 +775,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
+        if (!GcwPrefs.coreConfigState.value.autoCheckGameUpdates) {
             return
         }
         sgwUpdateCheckJob?.cancel()
@@ -695,7 +806,7 @@ class MainActivity : AppCompatActivity() {
         raBadgeJob?.cancel()
         raBadgeJob = lifecycleScope.launch {
             val (initialConfirmed, toCheck) = withContext(Dispatchers.IO) {
-                val cached = GbcaPrefs.getCachedRaGameIds()
+                val cached = GcwPrefs.getCachedRaGameIds()
                 val confirmed = HashSet<String>()
                 for ((hash, id) in cached) {
                     if (id > 0) confirmed.add(hash)
@@ -786,7 +897,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRomFromUri(uri: Uri) {
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        com.stormgcw.emulator.utils.DirectoryPickerContract.takePersistableUriPermissionSafe(contentResolver, uri)
         lifecycleScope.launch {
             val entry = withContext(Dispatchers.IO) { RomRepository.inspectUri(this@MainActivity, uri) }
             if (entry != null) {
@@ -798,6 +909,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchRom(rom: RomEntry) {
+        if (rom.isCloudSgw) {
+            val sgwEntry = SgwCatalogRepository.snapshot.value.allMainGames.firstOrNull {
+                it.id == rom.sgwEntryId || (it.platform.toConsoleSystem() == rom.consoleSystem && it.title == rom.internalTitle)
+            }
+            if (sgwEntry == null) {
+                Toast.makeText(this, getString(R.string.err_download_failed), Toast.LENGTH_SHORT).show()
+                return
+            }
+            cloudStreamJob?.cancel()
+            cloudStreamingProgressState.value = rom.displayTitle to 0f
+            cloudStreamJob = lifecycleScope.launch {
+                val streamed = com.stormgcw.emulator.sgw.RomFileReplacementManager.streamToPlayableCache(
+                    context = this@MainActivity,
+                    entry = sgwEntry,
+                    onProgress = { dl, total ->
+                        val frac = if (total > 0L) (dl.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                        cloudStreamingProgressState.value = rom.displayTitle to frac
+                    },
+                    isCancelled = { cloudStreamingProgressState.value == null },
+                )
+                cloudStreamingProgressState.value = null
+                if (streamed != null) {
+                    val intent = Intent(this@MainActivity, EmulatorActivity::class.java).apply {
+                        putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(streamed))
+                    }
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this@MainActivity, getString(R.string.err_download_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
         val intent = Intent(this, EmulatorActivity::class.java).apply {
             putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(rom))
         }
@@ -806,7 +949,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun runManualUpdateCheck() {
         lifecycleScope.launch {
-            val cfg = GbcaPrefs.coreConfigState.value
+            val cfg = GcwPrefs.coreConfigState.value
             when (
                 val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
                     preferredSource = cfg.updateSourcePref,
@@ -828,14 +971,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUpdatesOnLaunch() {
-        val cfg = GbcaPrefs.coreConfigState.value
+        val cfg = GcwPrefs.coreConfigState.value
         if (!cfg.autoCheckUpdates) return
         lifecycleScope.launch {
             val res = StormUpdateMirrorClient.checkLatestUpdate(
                 preferredSource = cfg.updateSourcePref,
                 updateChannel = cfg.updateChannel,
             )
-            if (res != null && res.primary.version != GbcaPrefs.getSkippedUpdateVersion()) {
+            if (res != null && res.primary.version != GcwPrefs.getSkippedUpdateVersion()) {
                 latestUpdateState.value = res
                 // Automatically pop up the update dialog on launch when a newer release exists!
                 showUpdateDialogState.value = true

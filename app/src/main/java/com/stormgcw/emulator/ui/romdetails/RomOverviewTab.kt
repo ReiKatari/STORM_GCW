@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.sgw.SgwInstalledMeta
 import com.stormgcw.emulator.ui.common.StormBoxArtAspectRatio
@@ -117,7 +117,7 @@ fun RomDetailsCompactTopBar(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
     Column(
@@ -350,7 +350,7 @@ private fun HeroShowcaseCard(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val (regFlag, regCode) = remember(rom.gameCode, rom.fileName, rom.region) { resolveRomRegionBadge(rom) }
     val versionLabel = remember(rom.fileName, installedMeta) { resolveRomVersionLabel(rom, installedMeta) }
@@ -512,7 +512,7 @@ private fun OverviewActionDeck(
     onOpenCover: () -> Unit,
 ) {
     val colors = watermelon
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     var savesExpanded by remember { mutableStateOf(false) }
     var netplayOpen by remember { mutableStateOf(false) }

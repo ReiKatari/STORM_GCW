@@ -44,7 +44,7 @@ public class StormGcwApp : Application
 
         if (!string.IsNullOrWhiteSpace(uiState.Settings.Language))
         {
-            GbcaLoc.CurrentLanguage = uiState.Settings.Language;
+            GcwLoc.CurrentLanguage = uiState.Settings.Language;
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -52,7 +52,7 @@ public class StormGcwApp : Application
             var mainWindow = new StormGcwMainWindow();
             desktop.MainWindow = mainWindow;
 
-            var trayIcon = new TrayIcon { ToolTipText = $"STORM GCW {GbcaLoc.AppVersion}" };
+            var trayIcon = new TrayIcon { ToolTipText = $"STORM GCW {GcwLoc.AppVersion}" };
             string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
             if (File.Exists(iconPath))
             {
@@ -60,16 +60,16 @@ public class StormGcwApp : Application
             }
 
             var trayMenu = new NativeMenu();
-            trayMenu.Items.Add(new NativeMenuItem($"STORM GCW {GbcaLoc.AppVersion}") { IsEnabled = false });
-            var statusItem = new NativeMenuItem(GbcaLoc.T("TrayReady")) { IsEnabled = false };
+            trayMenu.Items.Add(new NativeMenuItem($"STORM GCW {GcwLoc.AppVersion}") { IsEnabled = false });
+            var statusItem = new NativeMenuItem(GcwLoc.T("TrayReady")) { IsEnabled = false };
             trayMenu.Items.Add(statusItem);
             trayMenu.Items.Add(new NativeMenuItemSeparator());
 
-            var openItem = new NativeMenuItem(GbcaLoc.T("TrayOpenWindow"));
+            var openItem = new NativeMenuItem(GcwLoc.T("TrayOpenWindow"));
             openItem.Click += (_, _) => AuroraTrayManager.Instance.ShowAndActivate();
             trayMenu.Items.Add(openItem);
 
-            var resumeItem = new NativeMenuItem(GbcaLoc.T("TrayContinue"));
+            var resumeItem = new NativeMenuItem(GcwLoc.T("TrayContinue"));
             resumeItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -78,7 +78,7 @@ public class StormGcwApp : Application
             };
             trayMenu.Items.Add(resumeItem);
 
-            var pauseItem = new NativeMenuItem(GbcaLoc.T("TrayPause"));
+            var pauseItem = new NativeMenuItem(GcwLoc.T("TrayPause"));
             pauseItem.Click += (_, _) =>
             {
                 if (StormGcwUiState.Instance.IsEmulationActive && !StormGcwUiState.Instance.IsPaused)
@@ -88,7 +88,7 @@ public class StormGcwApp : Application
             };
             trayMenu.Items.Add(pauseItem);
 
-            var settingsItem = new NativeMenuItem(GbcaLoc.T("TraySettings"));
+            var settingsItem = new NativeMenuItem(GcwLoc.T("TraySettings"));
             settingsItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -97,7 +97,7 @@ public class StormGcwApp : Application
             trayMenu.Items.Add(settingsItem);
 
             trayMenu.Items.Add(new NativeMenuItemSeparator());
-            var exitItem = new NativeMenuItem(GbcaLoc.T("TrayExit"));
+            var exitItem = new NativeMenuItem(GcwLoc.T("TrayExit"));
             exitItem.Click += (_, _) =>
             {
                 StormGcwUiState.Instance.StopEmulation();
@@ -117,26 +117,26 @@ public class StormGcwApp : Application
                     if (active && state.SelectedRom != null)
                     {
                         statusItem.Header = paused
-                            ? $"{state.SelectedRom.Title} ({GbcaLoc.T("MenuPause")})"
+                            ? $"{state.SelectedRom.Title} ({GcwLoc.T("MenuPause")})"
                             : state.SelectedRom.Title;
                     }
                     else
                     {
-                        statusItem.Header = GbcaLoc.T("TrayReady");
+                        statusItem.Header = GcwLoc.T("TrayReady");
                     }
 
-                    openItem.Header = GbcaLoc.T("TrayOpenWindow");
-                    resumeItem.Header = GbcaLoc.T("TrayContinue");
+                    openItem.Header = GcwLoc.T("TrayOpenWindow");
+                    resumeItem.Header = GcwLoc.T("TrayContinue");
                     resumeItem.IsEnabled = !active || paused || state.SelectedRom != null;
-                    pauseItem.Header = GbcaLoc.T("TrayPause");
+                    pauseItem.Header = GcwLoc.T("TrayPause");
                     pauseItem.IsEnabled = active && !paused;
-                    settingsItem.Header = GbcaLoc.T("TraySettings");
-                    exitItem.Header = GbcaLoc.T("TrayExit");
+                    settingsItem.Header = GcwLoc.T("TraySettings");
+                    exitItem.Header = GcwLoc.T("TrayExit");
                 });
             }
 
-            AuroraLocalizationService.Instance.SetLanguageCode(GbcaLoc.CurrentLanguage);
-            GbcaLoc.LanguageChanged += lang =>
+            AuroraLocalizationService.Instance.SetLanguageCode(GcwLoc.CurrentLanguage);
+            GcwLoc.LanguageChanged += lang =>
             {
                 AuroraLocalizationService.Instance.SetLanguageCode(lang);
                 RefreshTrayMenu();
@@ -150,7 +150,7 @@ public class StormGcwApp : Application
             AuroraTrayManager.Instance.AttachToWindow(
                 mainWindow,
                 "STORM GCW",
-                GbcaLoc.AppVersion,
+                GcwLoc.AppVersion,
                 trayIcon,
                 onShowRequested: () =>
                 {

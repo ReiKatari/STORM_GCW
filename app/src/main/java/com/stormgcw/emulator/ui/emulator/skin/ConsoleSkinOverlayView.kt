@@ -44,7 +44,7 @@ import com.stormgcw.emulator.StormGcwApplication
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.ScreenRectConfig
 
-enum class GbcaSkinId(
+enum class GcwSkinId(
     val key: String,
     val system: ConsoleSystem?,
     @StringRes val labelRes: Int,
@@ -118,10 +118,10 @@ enum class GbcaSkinId(
     fun localizedLabel(): String = stringResource(labelRes)
 
     companion object {
-        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =
+        fun forSystem(system: ConsoleSystem): List<GcwSkinId> =
             entries.filter { it.system == system } + listOf(NONE)
 
-        fun fromKey(key: String?, system: ConsoleSystem): GbcaSkinId {
+        fun fromKey(key: String?, system: ConsoleSystem): GcwSkinId {
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found == NONE) return NONE
             if (found != null && found.system == system) return found
@@ -154,68 +154,68 @@ private data class SkinColors(
     val title: String,
 )
 
-private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
+private fun resolvePalette(id: GcwSkinId): SkinColors = when (id) {
     // 1. NINTENDO GAMECUBE
-    GbcaSkinId.GC_INDIGO -> SkinColors(Color(0xFF5B4CB2), Color(0xFF392D7A), Color(0xFF231D4B), Color(0xFF100E1C), Color(0xFF8B5CF6), Color(0xFFA78BFA), Color(0xFFF5F3FF), Color(0xFFFB923C), HardwareShellForm.GAMECUBE, false, false, "NINTENDO GAMECUBE")
-    GbcaSkinId.GC_JET_BLACK -> SkinColors(Color(0xFF20222A), Color(0xFF0E1015), Color(0xFF3A3F4D), Color(0xFF0B0C10), Color(0xFF8B5CF6), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE JET BLACK")
-    GbcaSkinId.GC_PLATINUM -> SkinColors(Color(0xFFDCE1EA), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF141821), Color(0xFF8B5CF6), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.GAMECUBE, false, true, "GAMECUBE PLATINUM")
-    GbcaSkinId.GC_SPICE_ORANGE -> SkinColors(Color(0xFFF97316), Color(0xFFC2410C), Color(0xFF431407), Color(0xFF1A0A04), Color(0xFFFDBA74), Color(0xFFEA580C), Color(0xFFFFF7ED), Color(0xFFFACC15), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE SPICE ORANGE")
-    GbcaSkinId.GC_EMERALD_BLUE -> SkinColors(Color(0xFF0D9488), Color(0xFF115E59), Color(0xFF134E4A), Color(0xFF071E1C), Color(0xFF5EEAD4), Color(0xFF14B8A6), Color(0xFFF0FDFA), Color(0xFF2DD4BF), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE EMERALD BLUE")
-    GbcaSkinId.GC_SYMPHONIC_GREEN -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF064E3B), Color(0xFF061E16), Color(0xFFA7F3D0), Color(0xFF34D399), Color(0xFFECFDF5), Color(0xFF22C55E), HardwareShellForm.GAMECUBE, false, false, "SYMPHONIC GREEN GC")
-    GbcaSkinId.GC_HANSHIN_TIGERS -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFFFACC15), Color(0xFF121006), Color(0xFFFACC15), Color(0xFFFFFFFF), Color(0xFFFEF08A), Color(0xFFFACC15), HardwareShellForm.GAMECUBE, false, false, "HANSHIN TIGERS GC")
-    GbcaSkinId.GC_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFA78BFA), Color(0xFF6D28D9), Color(0xFFC4B5FD), Color(0xFF130D24), Color(0xFFDDD6FE), Color(0xFF7C3AED), Color(0xFFF5F3FF), Color(0xFFC084FC), HardwareShellForm.GAMECUBE, true, false, "GAMECUBE CRYSTAL")
-    GbcaSkinId.GC_STORM_AURORA -> SkinColors(Color(0xFF140F2D), Color(0xFF060412), Color(0xFF8B5CF6), Color(0xFF090718), Color(0xFF00E5FF), Color(0xFF8B5CF6), Color(0xFFF5F3FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM GC AURORA")
-    GbcaSkinId.GC_STORM_STYLE -> SkinColors(Color(0xFF1B102E), Color(0xFF090512), Color(0xFFC084FC), Color(0xFF0D071A), Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFFFDF4FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE GC")
+    GcwSkinId.GC_INDIGO -> SkinColors(Color(0xFF5B4CB2), Color(0xFF392D7A), Color(0xFF231D4B), Color(0xFF100E1C), Color(0xFF8B5CF6), Color(0xFFA78BFA), Color(0xFFF5F3FF), Color(0xFFFB923C), HardwareShellForm.GAMECUBE, false, false, "NINTENDO GAMECUBE")
+    GcwSkinId.GC_JET_BLACK -> SkinColors(Color(0xFF20222A), Color(0xFF0E1015), Color(0xFF3A3F4D), Color(0xFF0B0C10), Color(0xFF8B5CF6), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE JET BLACK")
+    GcwSkinId.GC_PLATINUM -> SkinColors(Color(0xFFDCE1EA), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF141821), Color(0xFF8B5CF6), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.GAMECUBE, false, true, "GAMECUBE PLATINUM")
+    GcwSkinId.GC_SPICE_ORANGE -> SkinColors(Color(0xFFF97316), Color(0xFFC2410C), Color(0xFF431407), Color(0xFF1A0A04), Color(0xFFFDBA74), Color(0xFFEA580C), Color(0xFFFFF7ED), Color(0xFFFACC15), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE SPICE ORANGE")
+    GcwSkinId.GC_EMERALD_BLUE -> SkinColors(Color(0xFF0D9488), Color(0xFF115E59), Color(0xFF134E4A), Color(0xFF071E1C), Color(0xFF5EEAD4), Color(0xFF14B8A6), Color(0xFFF0FDFA), Color(0xFF2DD4BF), HardwareShellForm.GAMECUBE, false, false, "GAMECUBE EMERALD BLUE")
+    GcwSkinId.GC_SYMPHONIC_GREEN -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF064E3B), Color(0xFF061E16), Color(0xFFA7F3D0), Color(0xFF34D399), Color(0xFFECFDF5), Color(0xFF22C55E), HardwareShellForm.GAMECUBE, false, false, "SYMPHONIC GREEN GC")
+    GcwSkinId.GC_HANSHIN_TIGERS -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFFFACC15), Color(0xFF121006), Color(0xFFFACC15), Color(0xFFFFFFFF), Color(0xFFFEF08A), Color(0xFFFACC15), HardwareShellForm.GAMECUBE, false, false, "HANSHIN TIGERS GC")
+    GcwSkinId.GC_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFA78BFA), Color(0xFF6D28D9), Color(0xFFC4B5FD), Color(0xFF130D24), Color(0xFFDDD6FE), Color(0xFF7C3AED), Color(0xFFF5F3FF), Color(0xFFC084FC), HardwareShellForm.GAMECUBE, true, false, "GAMECUBE CRYSTAL")
+    GcwSkinId.GC_STORM_AURORA -> SkinColors(Color(0xFF140F2D), Color(0xFF060412), Color(0xFF8B5CF6), Color(0xFF090718), Color(0xFF00E5FF), Color(0xFF8B5CF6), Color(0xFFF5F3FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM GC AURORA")
+    GcwSkinId.GC_STORM_STYLE -> SkinColors(Color(0xFF1B102E), Color(0xFF090512), Color(0xFFC084FC), Color(0xFF0D071A), Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFFFDF4FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE GC")
 
     // 2. PANASONIC Q
-    GbcaSkinId.PQ_BRUSHED_CHROME -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q")
-    GbcaSkinId.PQ_SL_GC10_SILVER -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFF090D16), Color(0xFF60A5FA), Color(0xFF475569), Color(0xFFF1F5F9), Color(0xFF3B82F6), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC SL-GC10")
-    GbcaSkinId.PQ_TITANIUM_MIRROR -> SkinColors(Color(0xFF9CA3AF), Color(0xFF4B5563), Color(0xFF1F2937), Color(0xFF090B10), Color(0xFFA78BFA), Color(0xFF6B7280), Color(0xFFF9FAFB), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q TITANIUM")
-    GbcaSkinId.PQ_OLED_BLUE -> SkinColors(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF00E5FF), Color(0xFF070B14), Color(0xFF00E5FF), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q OLED")
-    GbcaSkinId.PQ_DVD_OBSIDIAN -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFF52525B), Color(0xFF070709), Color(0xFF38BDF8), Color(0xFF27272A), Color(0xFFFAFAFA), Color(0xFF22C55E), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q OBSIDIAN")
-    GbcaSkinId.PQ_PLATINUM_AUDIO -> SkinColors(Color(0xFFF1F5F9), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF111827), Color(0xFF22D3EE), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF22D3EE), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q HI-FI")
-    GbcaSkinId.PQ_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFF78350F), Color(0xFF1C1406), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q GOLD")
-    GbcaSkinId.PQ_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF071A2B), Color(0xFFBAE6FD), Color(0xFF0369A1), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, true, false, "PANASONIC Q CRYSTAL")
-    GbcaSkinId.PQ_STORM_AURORA -> SkinColors(Color(0xFF0C1829), Color(0xFF040912), Color(0xFF38BDF8), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF8B5CF6), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM PANASONIC Q")
-    GbcaSkinId.PQ_STORM_STYLE -> SkinColors(Color(0xFF121828), Color(0xFF060810), Color(0xFF00E5FF), Color(0xFF080D18), Color(0xFF22D3EE), Color(0xFFEC4899), Color(0xFFF0F9FF), Color(0xFF22D3EE), HardwareShellForm.AURORA, false, false, "STORM STYLE Q")
+    GcwSkinId.PQ_BRUSHED_CHROME -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q")
+    GcwSkinId.PQ_SL_GC10_SILVER -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFF090D16), Color(0xFF60A5FA), Color(0xFF475569), Color(0xFFF1F5F9), Color(0xFF3B82F6), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC SL-GC10")
+    GcwSkinId.PQ_TITANIUM_MIRROR -> SkinColors(Color(0xFF9CA3AF), Color(0xFF4B5563), Color(0xFF1F2937), Color(0xFF090B10), Color(0xFFA78BFA), Color(0xFF6B7280), Color(0xFFF9FAFB), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q TITANIUM")
+    GcwSkinId.PQ_OLED_BLUE -> SkinColors(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF00E5FF), Color(0xFF070B14), Color(0xFF00E5FF), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q OLED")
+    GcwSkinId.PQ_DVD_OBSIDIAN -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFF52525B), Color(0xFF070709), Color(0xFF38BDF8), Color(0xFF27272A), Color(0xFFFAFAFA), Color(0xFF22C55E), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q OBSIDIAN")
+    GcwSkinId.PQ_PLATINUM_AUDIO -> SkinColors(Color(0xFFF1F5F9), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF111827), Color(0xFF22D3EE), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFF22D3EE), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q HI-FI")
+    GcwSkinId.PQ_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFF78350F), Color(0xFF1C1406), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.PANASONIC_Q, false, true, "PANASONIC Q GOLD")
+    GcwSkinId.PQ_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF071A2B), Color(0xFFBAE6FD), Color(0xFF0369A1), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.PANASONIC_Q, true, false, "PANASONIC Q CRYSTAL")
+    GcwSkinId.PQ_STORM_AURORA -> SkinColors(Color(0xFF0C1829), Color(0xFF040912), Color(0xFF38BDF8), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF8B5CF6), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM PANASONIC Q")
+    GcwSkinId.PQ_STORM_STYLE -> SkinColors(Color(0xFF121828), Color(0xFF060810), Color(0xFF00E5FF), Color(0xFF080D18), Color(0xFF22D3EE), Color(0xFFEC4899), Color(0xFFF0F9FF), Color(0xFF22D3EE), HardwareShellForm.AURORA, false, false, "STORM STYLE Q")
 
     // 3. NINTENDO WII
-    GbcaSkinId.WII_ARCTIC_WHITE -> SkinColors(Color(0xFFF8FAFC), Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF141820), Color(0xFF38BDF8), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFF00E5FF), HardwareShellForm.WII, false, false, "NINTENDO WII")
-    GbcaSkinId.WII_JET_BLACK -> SkinColors(Color(0xFF1E222B), Color(0xFF0A0C12), Color(0xFF334155), Color(0xFF090B10), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "NINTENDO WII BLACK")
-    GbcaSkinId.WII_CRIMSON_RED -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF14090B), Color(0xFFFCA5A5), Color(0xFF991B1B), Color(0xFFFEF2F2), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "WII MARIO 25TH RED")
-    GbcaSkinId.WII_COBALT_BLUE -> SkinColors(Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF081024), Color(0xFF93C5FD), Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "WII COBALT BLUE")
-    GbcaSkinId.WII_FAMILY_EDITION -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF22D3EE), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22D3EE), HardwareShellForm.WII, false, false, "WII FAMILY EDITION")
-    GbcaSkinId.WII_MINI_RED_BLACK -> SkinColors(Color(0xFFB91C1C), Color(0xFF18181B), Color(0xFF27272A), Color(0xFF09090B), Color(0xFFEF4444), Color(0xFF18181B), Color(0xFFFEF2F2), Color(0xFF22C55E), HardwareShellForm.WII, false, false, "NINTENDO WII MINI")
-    GbcaSkinId.WII_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WII, false, true, "WII GOLD EDITION")
-    GbcaSkinId.WII_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF60A5FA), Color(0xFF0F172A), Color(0xFFBAE6FD), Color(0xFF1D4ED8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WII, true, false, "WII CRYSTAL EDITION")
-    GbcaSkinId.WII_STORM_AURORA -> SkinColors(Color(0xFF0B1628), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070C16), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII AURORA")
-    GbcaSkinId.WII_STORM_STYLE -> SkinColors(Color(0xFF111827), Color(0xFF030712), Color(0xFF38BDF8), Color(0xFF080D18), Color(0xFF8B5CF6), Color(0xFF00E5FF), Color(0xFFF0F9FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM STYLE WII")
+    GcwSkinId.WII_ARCTIC_WHITE -> SkinColors(Color(0xFFF8FAFC), Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF141820), Color(0xFF38BDF8), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFF00E5FF), HardwareShellForm.WII, false, false, "NINTENDO WII")
+    GcwSkinId.WII_JET_BLACK -> SkinColors(Color(0xFF1E222B), Color(0xFF0A0C12), Color(0xFF334155), Color(0xFF090B10), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "NINTENDO WII BLACK")
+    GcwSkinId.WII_CRIMSON_RED -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF14090B), Color(0xFFFCA5A5), Color(0xFF991B1B), Color(0xFFFEF2F2), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "WII MARIO 25TH RED")
+    GcwSkinId.WII_COBALT_BLUE -> SkinColors(Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF081024), Color(0xFF93C5FD), Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFF38BDF8), HardwareShellForm.WII, false, false, "WII COBALT BLUE")
+    GcwSkinId.WII_FAMILY_EDITION -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF22D3EE), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22D3EE), HardwareShellForm.WII, false, false, "WII FAMILY EDITION")
+    GcwSkinId.WII_MINI_RED_BLACK -> SkinColors(Color(0xFFB91C1C), Color(0xFF18181B), Color(0xFF27272A), Color(0xFF09090B), Color(0xFFEF4444), Color(0xFF18181B), Color(0xFFFEF2F2), Color(0xFF22C55E), HardwareShellForm.WII, false, false, "NINTENDO WII MINI")
+    GcwSkinId.WII_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WII, false, true, "WII GOLD EDITION")
+    GcwSkinId.WII_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF60A5FA), Color(0xFF0F172A), Color(0xFFBAE6FD), Color(0xFF1D4ED8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WII, true, false, "WII CRYSTAL EDITION")
+    GcwSkinId.WII_STORM_AURORA -> SkinColors(Color(0xFF0B1628), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070C16), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII AURORA")
+    GcwSkinId.WII_STORM_STYLE -> SkinColors(Color(0xFF111827), Color(0xFF030712), Color(0xFF38BDF8), Color(0xFF080D18), Color(0xFF8B5CF6), Color(0xFF00E5FF), Color(0xFFF0F9FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM STYLE WII")
 
     // 4. SEGA TRIFORCE
-    GbcaSkinId.TRI_NAMCO_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFFF59E0B), Color(0xFF090D16), Color(0xFFFACC15), Color(0xFF2563EB), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.TRIFORCE_CAB, false, false, "SEGA TRIFORCE CAB")
-    GbcaSkinId.TRI_SEGA_VIRTUA -> SkinColors(Color(0xFF0284C7), Color(0xFF0369A1), Color(0xFF0F172A), Color(0xFF07131E), Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.TRIFORCE_CAB, false, false, "VIRTUA STRIKER 4")
-    GbcaSkinId.TRI_FZERO_AX_DELUXE -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF18181B), Color(0xFF100709), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFFFEF2F2), Color(0xFFFACC15), HardwareShellForm.TRIFORCE_CAB, false, false, "F-ZERO AX DELUXE")
-    GbcaSkinId.TRI_MARIO_KART_GP -> SkinColors(Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFFEF4444), Color(0xFF0C1224), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.TRIFORCE_CAB, false, false, "MARIO KART GP")
-    GbcaSkinId.TRI_CYBER_BLUE -> SkinColors(Color(0xFF0F172A), Color(0xFF020617), Color(0xFF00E5FF), Color(0xFF050B16), Color(0xFF00E5FF), Color(0xFF3B82F6), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.TRIFORCE_CAB, false, false, "TRIFORCE CYBER BLUE")
-    GbcaSkinId.TRI_STEEL_JVS -> SkinColors(Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFFE2E8F0), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.TRIFORCE_CAB, false, true, "TRIFORCE STEEL JVS")
-    GbcaSkinId.TRI_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFA16207), Color(0xFF422006), Color(0xFF1C1004), Color(0xFFFEF08A), Color(0xFF854D0E), Color(0xFFFEF9C3), Color(0xFFFACC15), HardwareShellForm.TRIFORCE_CAB, false, true, "TRIFORCE GOLD")
-    GbcaSkinId.TRI_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF22D3EE), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0E7490), Color(0xFFECFEFF), Color(0xFF22D3EE), HardwareShellForm.TRIFORCE_CAB, true, false, "TRIFORCE CRYSTAL")
-    GbcaSkinId.TRI_STORM_AURORA -> SkinColors(Color(0xFF0B1426), Color(0xFF040710), Color(0xFF38BDF8), Color(0xFF070C18), Color(0xFFF59E0B), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false, "STORM TRIFORCE")
-    GbcaSkinId.TRI_STORM_STYLE -> SkinColors(Color(0xFF1A0F24), Color(0xFF08040E), Color(0xFFEC4899), Color(0xFF0C0512), Color(0xFFEC4899), Color(0xFFFACC15), Color(0xFFFDF2F8), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE TRIFORCE")
+    GcwSkinId.TRI_NAMCO_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFFF59E0B), Color(0xFF090D16), Color(0xFFFACC15), Color(0xFF2563EB), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.TRIFORCE_CAB, false, false, "SEGA TRIFORCE CAB")
+    GcwSkinId.TRI_SEGA_VIRTUA -> SkinColors(Color(0xFF0284C7), Color(0xFF0369A1), Color(0xFF0F172A), Color(0xFF07131E), Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.TRIFORCE_CAB, false, false, "VIRTUA STRIKER 4")
+    GcwSkinId.TRI_FZERO_AX_DELUXE -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF18181B), Color(0xFF100709), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFFFEF2F2), Color(0xFFFACC15), HardwareShellForm.TRIFORCE_CAB, false, false, "F-ZERO AX DELUXE")
+    GcwSkinId.TRI_MARIO_KART_GP -> SkinColors(Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFFEF4444), Color(0xFF0C1224), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.TRIFORCE_CAB, false, false, "MARIO KART GP")
+    GcwSkinId.TRI_CYBER_BLUE -> SkinColors(Color(0xFF0F172A), Color(0xFF020617), Color(0xFF00E5FF), Color(0xFF050B16), Color(0xFF00E5FF), Color(0xFF3B82F6), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.TRIFORCE_CAB, false, false, "TRIFORCE CYBER BLUE")
+    GcwSkinId.TRI_STEEL_JVS -> SkinColors(Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFFE2E8F0), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.TRIFORCE_CAB, false, true, "TRIFORCE STEEL JVS")
+    GcwSkinId.TRI_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFA16207), Color(0xFF422006), Color(0xFF1C1004), Color(0xFFFEF08A), Color(0xFF854D0E), Color(0xFFFEF9C3), Color(0xFFFACC15), HardwareShellForm.TRIFORCE_CAB, false, true, "TRIFORCE GOLD")
+    GcwSkinId.TRI_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF22D3EE), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0E7490), Color(0xFFECFEFF), Color(0xFF22D3EE), HardwareShellForm.TRIFORCE_CAB, true, false, "TRIFORCE CRYSTAL")
+    GcwSkinId.TRI_STORM_AURORA -> SkinColors(Color(0xFF0B1426), Color(0xFF040710), Color(0xFF38BDF8), Color(0xFF070C18), Color(0xFFF59E0B), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false, "STORM TRIFORCE")
+    GcwSkinId.TRI_STORM_STYLE -> SkinColors(Color(0xFF1A0F24), Color(0xFF08040E), Color(0xFFEC4899), Color(0xFF0C0512), Color(0xFFEC4899), Color(0xFFFACC15), Color(0xFFFDF2F8), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE TRIFORCE")
 
     // 5. NINTENDO WII BASED
-    GbcaSkinId.WIIB_TATSUNOKO_CAB -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFF43F5E), Color(0xFF110722), Color(0xFFF43F5E), Color(0xFFA855F7), Color(0xFFFAF5FF), Color(0xFFF43F5E), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE CABINET")
-    GbcaSkinId.WIIB_NAMCO_ARCADE -> SkinColors(Color(0xFFEA580C), Color(0xFF9A3412), Color(0xFF1E293B), Color(0xFF140904), Color(0xFFFDBA74), Color(0xFFC2410C), Color(0xFFFFF7ED), Color(0xFFFB923C), HardwareShellForm.WII_ARCADE, false, false, "WII NAMCO ARCADE")
-    GbcaSkinId.WIIB_TAITO_TYPE_X -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF10B981), Color(0xFF090C0B), Color(0xFF34D399), Color(0xFF059669), Color(0xFFECFDF5), Color(0xFF10B981), HardwareShellForm.WII_ARCADE, false, true, "WII ARCADE PRO")
-    GbcaSkinId.WIIB_NEON_CRIMSON -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFFEF4444), Color(0xFF160507), Color(0xFFFCA5A5), Color(0xFFDC2626), Color(0xFFFFF1F2), Color(0xFFEF4444), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE CRIMSON")
-    GbcaSkinId.WIIB_COBALT_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF081020), Color(0xFF7DD3FC), Color(0xFF2563EB), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE COBALT")
-    GbcaSkinId.WIIB_STEEL_CABINET -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.WII_ARCADE, false, true, "WII STEEL CABINET")
-    GbcaSkinId.WIIB_GOLD_EDITION -> SkinColors(Color(0xFFFCD34D), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WII_ARCADE, false, true, "WII ARCADE GOLD")
-    GbcaSkinId.WIIB_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.WII_ARCADE, true, false, "WII ARCADE CRYSTAL")
-    GbcaSkinId.WIIB_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFFECFDF5), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII ARCADE")
-    GbcaSkinId.WIIB_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFFDF4FF), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE WII ARCADE")
+    GcwSkinId.WIIB_TATSUNOKO_CAB -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFF43F5E), Color(0xFF110722), Color(0xFFF43F5E), Color(0xFFA855F7), Color(0xFFFAF5FF), Color(0xFFF43F5E), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE CABINET")
+    GcwSkinId.WIIB_NAMCO_ARCADE -> SkinColors(Color(0xFFEA580C), Color(0xFF9A3412), Color(0xFF1E293B), Color(0xFF140904), Color(0xFFFDBA74), Color(0xFFC2410C), Color(0xFFFFF7ED), Color(0xFFFB923C), HardwareShellForm.WII_ARCADE, false, false, "WII NAMCO ARCADE")
+    GcwSkinId.WIIB_TAITO_TYPE_X -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF10B981), Color(0xFF090C0B), Color(0xFF34D399), Color(0xFF059669), Color(0xFFECFDF5), Color(0xFF10B981), HardwareShellForm.WII_ARCADE, false, true, "WII ARCADE PRO")
+    GcwSkinId.WIIB_NEON_CRIMSON -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFFEF4444), Color(0xFF160507), Color(0xFFFCA5A5), Color(0xFFDC2626), Color(0xFFFFF1F2), Color(0xFFEF4444), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE CRIMSON")
+    GcwSkinId.WIIB_COBALT_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF081020), Color(0xFF7DD3FC), Color(0xFF2563EB), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.WII_ARCADE, false, false, "WII ARCADE COBALT")
+    GcwSkinId.WIIB_STEEL_CABINET -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.WII_ARCADE, false, true, "WII STEEL CABINET")
+    GcwSkinId.WIIB_GOLD_EDITION -> SkinColors(Color(0xFFFCD34D), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WII_ARCADE, false, true, "WII ARCADE GOLD")
+    GcwSkinId.WIIB_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.WII_ARCADE, true, false, "WII ARCADE CRYSTAL")
+    GcwSkinId.WIIB_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFFECFDF5), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII ARCADE")
+    GcwSkinId.WIIB_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFFDF4FF), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE WII ARCADE")
 
-    GbcaSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.GAMECUBE, false, false, "")
+    GcwSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.GAMECUBE, false, false, "")
 }
 
 fun computeGameViewportRect(
@@ -223,7 +223,7 @@ fun computeGameViewportRect(
     containerH: Int,
     nativeW: Int,
     nativeH: Int,
-    skinId: GbcaSkinId,
+    skinId: GcwSkinId,
     aspectMode: Int,
     customScreen: ScreenRectConfig? = null,
     safeLeftPx: Float = 0f,
@@ -277,7 +277,7 @@ fun computeGameViewportRect(
     val preset = customScreen?.screenPreset ?: 0
     val effAspect = customScreen?.aspectMode ?: aspectMode
 
-    if (preset == 2 || (skinId == GbcaSkinId.NONE && effAspect == 2)) {
+    if (preset == 2 || (skinId == GcwSkinId.NONE && effAspect == 2)) {
         return Rect(0f, 0f, containerW.toFloat().coerceAtLeast(1f), containerH.toFloat().coerceAtLeast(1f))
     }
 
@@ -303,7 +303,7 @@ fun computeGameViewportRect(
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    if (skinId == GbcaSkinId.NONE) {
+    if (skinId == GcwSkinId.NONE) {
         val availW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
         val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
         var targetW: Float
@@ -359,12 +359,12 @@ fun computeGameViewportRect(
 
 @Composable
 fun ConsoleSkinOverlayView(
-    skinId: GbcaSkinId,
+    skinId: GcwSkinId,
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
 ) {
-    if (skinId == GbcaSkinId.NONE) return
+    if (skinId == GcwSkinId.NONE) return
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
     val density = LocalDensity.current

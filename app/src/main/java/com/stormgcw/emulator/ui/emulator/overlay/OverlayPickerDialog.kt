@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,8 +56,9 @@ import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.stormgcw.emulator.R
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
+import com.stormgcw.emulator.ui.common.StormPlatformDropdown
 import com.stormgcw.emulator.ui.common.StormShaderGalleryInlineContent
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.data.RetroArchShaderPreset
 import com.stormgcw.emulator.data.ShaderRepository
 import com.stormgcw.emulator.model.ConsoleSystem
@@ -103,7 +103,7 @@ fun OverlayPickerDialog(
             scope.launch {
                 val savedPath = BezelRepository.importCustomBezel(context, uri, activeTab)
                 if (savedPath != null) {
-                    GbcaPrefs.updateOverlayProfile(activeTab) {
+                    GcwPrefs.updateOverlayProfile(activeTab) {
                         it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = savedPath)
                     }
                 }
@@ -119,7 +119,7 @@ fun OverlayPickerDialog(
         }
     }
 
-    val profile = GbcaPrefs.overlayStateFor(activeTab).value
+    val profile = GcwPrefs.overlayStateFor(activeTab).value
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -127,42 +127,20 @@ fun OverlayPickerDialog(
         subtitle = stringResource(R.string.overlay_subtitle),
         icon = Icons.Filled.Gamepad,
         iconTint = colors.green,
-        maxWidth = 760.dp,
-        maxHeightFraction = 0.85f,
+        maxWidth = 960.dp,
+        maxHeightFraction = 0.96f,
         showBottomBackButton = true,
     ) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        StormPlatformDropdown(
+            selectedSystem = activeTab,
+            onSelectSystem = { activeTab = it },
+            compact = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
-        ) {
-            ConsoleSystem.entries.forEach { sys ->
-                val selected = sys == activeTab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) colors.green else colors.surface2)
-                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                        .clickable { activeTab = sys }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = sys.label,
-                        color = if (selected) Color(0xFF05060A) else colors.text,
-                        fontFamily = WatermelonMono,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        )
 
         Column(
             modifier = Modifier
@@ -239,7 +217,7 @@ fun OverlayPickerDialog(
                                             .background(if (selected) colors.green else colors.surface2)
                                             .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                             .clickable {
-                                                GbcaPrefs.updateOverlayProfile(activeTab) { p ->
+                                                GcwPrefs.updateOverlayProfile(activeTab) { p ->
                                                     p.copy(
                                                         portraitScreen = p.portraitScreen.copy(
                                                             useCustom = false,
@@ -274,7 +252,7 @@ fun OverlayPickerDialog(
                         WatermelonSwitch(
                             checked = curScr.hideSkinInFullscreen,
                             onCheckedChange = { c ->
-                                GbcaPrefs.updateOverlayProfile(activeTab) { p ->
+                                GcwPrefs.updateOverlayProfile(activeTab) { p ->
                                     p.copy(
                                         portraitScreen = p.portraitScreen.copy(hideSkinInFullscreen = c),
                                         landscapeScreen = p.landscapeScreen.copy(hideSkinInFullscreen = c),
@@ -285,8 +263,8 @@ fun OverlayPickerDialog(
                     }
 
                     // RetroArch .slangp & Built-in Shader Gallery with Categories + Search + Live Preview
-                    val isMaxPerfGallery = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
-                        GbcaPrefs.coreConfigState.value.optimizationProfile == NativeCore.OPT_PERFORMANCE
+                    val isMaxPerfGallery = GcwPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
+                        GcwPrefs.coreConfigState.value.optimizationProfile == NativeCore.OPT_PERFORMANCE
                     var stagedFilter by remember(activeTab, profile.shaderOverlay) { mutableIntStateOf(profile.shaderOverlay) }
                     var stagedSlangp by remember(activeTab, profile.retroArchShaderPath) { mutableStateOf(profile.retroArchShaderPath) }
                     val hasPendingShader = stagedFilter != profile.shaderOverlay || stagedSlangp != profile.retroArchShaderPath
@@ -346,11 +324,11 @@ fun OverlayPickerDialog(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(colors.green)
                                     .clickable {
-                                        GbcaPrefs.updateOverlayProfile(activeTab) {
+                                        GcwPrefs.updateOverlayProfile(activeTab) {
                                             it.copy(shaderOverlay = stagedFilter, retroArchShaderPath = stagedSlangp)
                                         }
                                         if (stagedSlangp.isBlank()) {
-                                            GbcaPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
+                                            GcwPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
                                         }
                                         val playable = ShaderRepository.resolvePlayableSlangpPath(context, stagedSlangp)
                                         runCatching { NativeCore.nativeSetRetroArchShader(playable) }
@@ -377,7 +355,7 @@ fun OverlayPickerDialog(
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                     .clickable {
-                                        GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(layoutPreset = preset.key) }
+                                        GcwPrefs.updateOverlayProfile(activeTab) { it.copy(layoutPreset = preset.key) }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 9.dp),
                             ) {
@@ -400,7 +378,7 @@ fun OverlayPickerDialog(
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                     .clickable {
-                                        GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(buttonStyle = st.key) }
+                                        GcwPrefs.updateOverlayProfile(activeTab) { it.copy(buttonStyle = st.key) }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
@@ -435,7 +413,7 @@ fun OverlayPickerDialog(
                             actionLabel = stringResource(R.string.video_interlock_clear_slangp),
                             isWarning = true,
                             onAction = {
-                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = "") }
+                                GcwPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = "") }
                                 runCatching { NativeCore.nativeSetRetroArchShader("") }
                                 onShaderChanged?.invoke(activeTab, "")
                             },
@@ -448,11 +426,11 @@ fun OverlayPickerDialog(
                         stickStyle = profile.stickStyle,
                         hotkeyStyle = profile.hotkeyStyle,
                         buttonIconOverrides = profile.buttonIconOverrides,
-                        onAccentChanged = { hex -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(customAccentColorHex = hex) } },
-                        onStickStyleChanged = { sk -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(stickStyle = sk) } },
-                        onHotkeyStyleChanged = { hk -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(hotkeyStyle = hk) } },
+                        onAccentChanged = { hex -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(customAccentColorHex = hex) } },
+                        onStickStyleChanged = { sk -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(stickStyle = sk) } },
+                        onHotkeyStyleChanged = { hk -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(hotkeyStyle = hk) } },
                         onButtonIconChanged = { btnId, iconKey ->
-                            GbcaPrefs.updateOverlayProfile(activeTab) { p ->
+                            GcwPrefs.updateOverlayProfile(activeTab) { p ->
                                 val next = p.buttonIconOverrides.toMutableMap()
                                 if (iconKey.isBlank()) next.remove(btnId) else next[btnId] = iconKey
                                 p.copy(buttonIconOverrides = next)
@@ -468,7 +446,7 @@ fun OverlayPickerDialog(
                     }
                     Slider(
                         value = profile.opacityPercent.toFloat(),
-                        onValueChange = { v -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(opacityPercent = v.toInt().coerceIn(20, 100)) } },
+                        onValueChange = { v -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(opacityPercent = v.toInt().coerceIn(20, 100)) } },
                         valueRange = 20f..100f,
                         colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green, inactiveTrackColor = colors.surface3),
                     )
@@ -479,19 +457,60 @@ fun OverlayPickerDialog(
                     }
                     Slider(
                         value = profile.scalePercent.toFloat(),
-                        onValueChange = { v -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(scalePercent = v.toInt().coerceIn(70, 140)) } },
+                        onValueChange = { v -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(scalePercent = v.toInt().coerceIn(70, 140)) } },
                         valueRange = 70f..140f,
                         colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green, inactiveTrackColor = colors.surface3),
                     )
 
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 13.sp)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.5.sp)
+                    // Left control mode (Rule 22: arcade platforms switch ONLY between 8-Way Lever <-> Floating Stick)
+                    val effLeftMode = profile.effectiveLeftControlMode(activeTab)
+                    val leftChoices = if (activeTab.isArcadePlatform) {
+                        listOf(
+                            1 to R.string.left_ctrl_arcade_lever,
+                            2 to R.string.left_ctrl_floating_stick,
+                        )
+                    } else {
+                        listOf(
+                            0 to R.string.left_ctrl_dpad,
+                            1 to R.string.left_ctrl_virtual_stick,
+                            2 to R.string.left_ctrl_floating_stick,
+                        )
+                    }
+                    Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        leftChoices.forEach { (modeId, lblRes) ->
+                            val selected = effLeftMode == modeId
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) colors.green else colors.surface2)
+                                    .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        GcwPrefs.updateOverlayProfile(activeTab) {
+                                            it.copy(leftControlMode = modeId, useAnalogStick = modeId != 0)
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(lblRes),
+                                    color = if (selected) Color(0xFF05060A) else colors.text,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    lineHeight = 14.sp,
+                                )
+                            }
                         }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.overlay_left_handed_mode), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
-                            checked = profile.useAnalogStick,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(useAnalogStick = c) } },
+                            checked = profile.useLeftHandedMode,
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(useLeftHandedMode = c) } },
                         )
                     }
 
@@ -502,13 +521,14 @@ fun OverlayPickerDialog(
                         }
                         WatermelonSwitch(
                             checked = profile.showRightStick,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showRightStick = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showRightStick = c) } },
                         )
                     }
 
                     if (profile.showRightStick) {
                         Text(stringResource(R.string.overlay_right_stick_mapping), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         val rMapChoices = listOf(
+                            RightStickMapping.C_STICK to R.string.rstick_map_c_stick,
                             RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
                             RightStickMapping.DPAD to R.string.rstick_map_dpad,
                             RightStickMapping.TURBO_AB to R.string.rstick_map_turbo,
@@ -526,7 +546,7 @@ fun OverlayPickerDialog(
                                                 .background(if (selected) colors.green else colors.surface2)
                                                 .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                                 .clickable {
-                                                    GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(rightStickMapping = mapMode.key) }
+                                                    GcwPrefs.updateOverlayProfile(activeTab) { it.copy(rightStickMapping = mapMode.key) }
                                                 }
                                                 .padding(vertical = 8.dp, horizontal = 6.dp),
                                             contentAlignment = Alignment.Center,
@@ -545,7 +565,7 @@ fun OverlayPickerDialog(
                         }
                     }
 
-                    val coreCfg = GbcaPrefs.coreConfigState.value
+                    val coreCfg = GcwPrefs.coreConfigState.value
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(stringResource(R.string.ctrl_hide_touch_gamepad_title), color = colors.text, fontSize = 13.sp)
@@ -553,7 +573,7 @@ fun OverlayPickerDialog(
                         }
                         WatermelonSwitch(
                             checked = coreCfg.hideTouchOnGamepad,
-                            onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
                         )
                     }
                     if (coreCfg.hideTouchOnGamepad) {
@@ -564,7 +584,7 @@ fun OverlayPickerDialog(
                             }
                             WatermelonSwitch(
                                 checked = coreCfg.keepHotkeysOnGamepad,
-                                onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
+                                onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
                             )
                         }
                     }
@@ -573,7 +593,7 @@ fun OverlayPickerDialog(
                         Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.separateABButtons,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(separateABButtons = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(separateABButtons = c) } },
                         )
                     }
 
@@ -584,7 +604,7 @@ fun OverlayPickerDialog(
                         }
                         WatermelonSwitch(
                             checked = profile.showTurboButtons,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showTurboButtons = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showTurboButtons = c) } },
                         )
                     }
 
@@ -595,7 +615,7 @@ fun OverlayPickerDialog(
                         }
                         Slider(
                             value = profile.abSpacingPercent.toFloat(),
-                            onValueChange = { v -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(abSpacingPercent = v.toInt().coerceIn(100, 180)) } },
+                            onValueChange = { v -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(abSpacingPercent = v.toInt().coerceIn(100, 180)) } },
                             valueRange = 100f..180f,
                             colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green, inactiveTrackColor = colors.surface3),
                         )
@@ -605,7 +625,7 @@ fun OverlayPickerDialog(
                         Text(stringResource(R.string.overlay_haptics), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.hapticsEnabled,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(hapticsEnabled = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(hapticsEnabled = c) } },
                         )
                     }
 
@@ -613,7 +633,7 @@ fun OverlayPickerDialog(
                         Text(stringResource(R.string.overlay_shoulders), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.showShoulders,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showShoulders = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showShoulders = c) } },
                         )
                     }
 
@@ -621,7 +641,7 @@ fun OverlayPickerDialog(
                         Text(stringResource(R.string.overlay_quick_strip), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.showQuickStrip,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickStrip = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickStrip = c) } },
                         )
                     }
 
@@ -630,23 +650,23 @@ fun OverlayPickerDialog(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_menu), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showMenuBtn, onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showMenuBtn = c) } })
+                                WatermelonSwitch(checked = profile.showMenuBtn, onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showMenuBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_rewind), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showRewindBtn, onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showRewindBtn = c) } })
+                                WatermelonSwitch(checked = profile.showRewindBtn, onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showRewindBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_ff), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showFastForwardBtn, onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showFastForwardBtn = c) } })
+                                WatermelonSwitch(checked = profile.showFastForwardBtn, onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showFastForwardBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_qsave), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showQuickSaveBtn, onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickSaveBtn = c) } })
+                                WatermelonSwitch(checked = profile.showQuickSaveBtn, onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickSaveBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_qload), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showQuickLoadBtn, onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickLoadBtn = c) } })
+                                WatermelonSwitch(checked = profile.showQuickLoadBtn, onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickLoadBtn = c) } })
                             }
                         }
                     }
@@ -665,7 +685,7 @@ fun OverlayPickerDialog(
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(if (selected) colors.green else colors.surface2)
                                             .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                            .clickable { GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(uiThemeKey = key) } }
+                                            .clickable { GcwPrefs.updateOverlayProfile(activeTab) { it.copy(uiThemeKey = key) } }
                                             .padding(vertical = 8.dp, horizontal = 6.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {

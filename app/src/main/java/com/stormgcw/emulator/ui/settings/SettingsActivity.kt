@@ -1,5 +1,8 @@
 package com.stormgcw.emulator.ui.settings
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.focusGroup
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -106,7 +109,8 @@ import androidx.lifecycle.lifecycleScope
 import com.stormgcw.emulator.BuildConfig
 import com.stormgcw.emulator.R
 import com.stormgcw.emulator.data.BoxArtRepository
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
+import com.stormgcw.emulator.data.GcwGamepadPortPrefs
 import com.stormgcw.emulator.data.RetroAchievementsClient
 import com.stormgcw.emulator.data.RetroArchShaderPreset
 import com.stormgcw.emulator.data.RomRepository
@@ -115,7 +119,6 @@ import com.stormgcw.emulator.model.AppOrientation
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.GamepadAxisBinding
 import com.stormgcw.emulator.model.PhysicalAction
-import com.stormgcw.emulator.ui.common.GCW_CPU_CORE_RES_IDS
 import com.stormgcw.emulator.ui.common.ShaderGalleryCategory
 import com.stormgcw.emulator.ui.common.StormBottomBackBar
 import com.stormgcw.emulator.ui.common.StormChoiceOption
@@ -125,6 +128,7 @@ import com.stormgcw.emulator.ui.common.StormDsPreferenceCard
 import com.stormgcw.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgcw.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgcw.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgcw.emulator.ui.common.StormPlatformDropdown
 import com.stormgcw.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgcw.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgcw.emulator.ui.common.stormHorizontalSafePadding
@@ -136,7 +140,7 @@ import com.stormgcw.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgcw.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgcw.emulator.ui.emulator.skin.BezelRepository
 import com.stormgcw.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
-import com.stormgcw.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormgcw.emulator.ui.emulator.skin.GcwSkinId
 import com.stormgcw.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormgcw.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgcw.emulator.ui.theme.ACCENT_PRESETS
@@ -192,6 +196,8 @@ private data class SettingsSearchEntry(
 
 class SettingsActivity : AppCompatActivity() {
     private val awaitingActionState = mutableStateOf<PhysicalAction?>(null)
+    private val selectedGamepadPlayerState = mutableIntStateOf(0)
+    private val axisCaptureBaseline = HashMap<Int, Float>()
     private var pendingBiosTarget: String? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.GAMECUBE
     private var pendingBezelSystem: ConsoleSystem = ConsoleSystem.GAMECUBE
@@ -204,7 +210,7 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val f = RomRepository.materializeUriToCache(this@SettingsActivity, uri, "bios")
                 if (f != null) {
-                    GbcaPrefs.updateCoreConfig { cfg ->
+                    GcwPrefs.updateCoreConfig { cfg ->
                         when (target) {
                             "gcw" -> cfg.copy(biosDir = f.parentFile?.absolutePath ?: "")
                             else -> cfg
@@ -222,7 +228,7 @@ class SettingsActivity : AppCompatActivity() {
                 val docName = runCatching { DocumentFile.fromSingleUri(this@SettingsActivity, uri)?.name }.getOrNull()
                 val imported = ShaderRepository.importCustomShader(this@SettingsActivity, uri, docName)
                 if (imported != null) {
-                    GbcaPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
+                    GcwPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
                     val playable = ShaderRepository.resolvePlayableSlangpPath(this@SettingsActivity, imported.path)
                     runCatching { NativeCore.nativeSetRetroArchShader(playable) }
                     shaderRefreshTick.intValue++
@@ -238,7 +244,7 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val savedPath = BezelRepository.importCustomBezel(this@SettingsActivity, uri, targetSys)
                 if (savedPath != null) {
-                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                    GcwPrefs.updateOverlayProfile(targetSys) {
                         it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = savedPath)
                     }
                     Toast.makeText(this@SettingsActivity, "${targetSys.label}: ${getString(R.string.bezel_style_custom)}", Toast.LENGTH_SHORT).show()
@@ -250,7 +256,7 @@ class SettingsActivity : AppCompatActivity() {
     private val backupExportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             runCatching {
-                contentResolver.openOutputStream(uri)?.use { it.write(GbcaPrefs.exportAllPrefsJson().toByteArray()) }
+                contentResolver.openOutputStream(uri)?.use { it.write(GcwPrefs.exportAllPrefsJson().toByteArray()) }
                 Toast.makeText(this, getString(R.string.export_backup), Toast.LENGTH_SHORT).show()
             }
         }
@@ -264,7 +270,7 @@ class SettingsActivity : AppCompatActivity() {
                 contentResolver,
                 uri,
             )
-            GbcaPrefs.addRomFolder(uri.toString())
+            GcwPrefs.addRomFolder(uri.toString())
             lifecycleScope.launch {
                 RomRepository.scanFolders(this@SettingsActivity)
             }
@@ -283,6 +289,8 @@ class SettingsActivity : AppCompatActivity() {
             StormWatermelonTheme {
                 SettingsScreen(
                     awaitingAction = awaitingActionState.value,
+                    selectedGamepadPlayer = selectedGamepadPlayerState.intValue,
+                    onSelectGamepadPlayer = { p -> selectedGamepadPlayerState.intValue = p.coerceIn(0, 1) },
                     shaderTick = shaderRefreshTick.intValue,
                     launchedInGame = launchedInGame,
                     onReturnToGame = {
@@ -308,9 +316,15 @@ class SettingsActivity : AppCompatActivity() {
                         }
                         startActivity(intent)
                     },
-                    onStartBindKey = { action -> awaitingActionState.value = action },
-                    onCancelBindKey = { awaitingActionState.value = null },
-                    onExportBackup = { backupExportPicker.launch("storm_gbca_backup.json") },
+                    onStartBindKey = { action ->
+                        axisCaptureBaseline.clear()
+                        awaitingActionState.value = action
+                    },
+                    onCancelBindKey = {
+                        axisCaptureBaseline.clear()
+                        awaitingActionState.value = null
+                    },
+                    onExportBackup = { backupExportPicker.launch("storm_gcw_backup.json") },
                     onAddRomFolder = { initialUri ->
                         val resolvedInitial = initialUri ?: DocumentsContract.buildDocumentUri(
                             "com.android.externalstorage.documents",
@@ -341,13 +355,16 @@ class SettingsActivity : AppCompatActivity() {
         val action = awaitingActionState.value
         if (action != null) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
+                axisCaptureBaseline.clear()
                 awaitingActionState.value = null
                 return true
             }
-            GbcaPrefs.setKeyCodeForAction(action, keyCode)
+            val playerIdx = selectedGamepadPlayerState.intValue.coerceIn(0, 1)
+            GcwGamepadPortPrefs.setPlayerKeyCodeForAction(this, playerIdx, action, keyCode)
+            axisCaptureBaseline.clear()
             awaitingActionState.value = null
             val cleanKey = KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("BUTTON_", "").replace("_", " ")
-            Toast.makeText(this, "${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "P${playerIdx + 1} ${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -380,16 +397,26 @@ class SettingsActivity : AppCompatActivity() {
                 MotionEvent.AXIS_GAS,
             )
             for (axis in candidateAxes) {
-                val value = ev.getAxisValue(axis)
+                val raw = ev.getAxisValue(axis)
                 val isTrigger = axis in triggerAxes
-                val triggered = if (isTrigger) value >= 0.55f else kotlin.math.abs(value) >= 0.55f
+                val base = axisCaptureBaseline.getOrPut(axis) {
+                    when {
+                        kotlin.math.abs(raw) < 0.25f -> raw
+                        isTrigger && raw < -0.75f -> raw
+                        else -> 0f
+                    }
+                }
+                val delta = raw - base
+                val triggered = if (isTrigger && base < -0.75f) delta >= 1.10f else if (isTrigger) delta >= 0.55f else kotlin.math.abs(delta) >= 0.55f
                 if (triggered) {
-                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || value >= 0f)
-                    GbcaPrefs.setKeyCodeForAction(action, encoded)
+                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || delta >= 0f)
+                    val playerIdx = selectedGamepadPlayerState.intValue.coerceIn(0, 1)
+                    GcwGamepadPortPrefs.setPlayerKeyCodeForAction(this, playerIdx, action, encoded)
+                    axisCaptureBaseline.clear()
                     awaitingActionState.value = null
                     Toast.makeText(
                         this,
-                        "${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
+                        "P${playerIdx + 1} ${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
                         Toast.LENGTH_SHORT,
                     ).show()
                     return true
@@ -407,7 +434,7 @@ private enum class SettingsChoiceKind {
     SHADER_PRESET,
     CONTROLS_SYSTEM,
     COLOR_CORRECTION,
-    GCW_CPU_CORE,
+    REWIND_SPEED,
     GCW_REGION,
     FRAME_SKIP,
     RUN_AHEAD,
@@ -431,13 +458,14 @@ private enum class SettingsChoiceKind {
     LANGUAGE,
     ORIENTATION,
     FPS_POSITION,
-    UPDATE_CHANNEL,
     UPDATE_SOURCE,
 }
 
 @Composable
 private fun SettingsScreen(
     awaitingAction: PhysicalAction?,
+    selectedGamepadPlayer: Int = 0,
+    onSelectGamepadPlayer: (Int) -> Unit = {},
     shaderTick: Int,
     launchedInGame: Boolean = false,
     onReturnToGame: () -> Unit = {},
@@ -456,12 +484,28 @@ private fun SettingsScreen(
     val configuration = LocalConfiguration.current
     val isTabletTwoCol = configuration.screenWidthDp >= 600
     val scope = rememberCoroutineScope()
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
 
     var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
+    }
+    val pageContentFocus = remember { FocusRequester() }
+    val pageScrollState = rememberScrollState()
+    val settingsView = LocalView.current
+    val settingsCtx = LocalContext.current
+    val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
+    LaunchedEffect(currentPageName, settingsIsTv) {
+        runCatching { pageScrollState.scrollTo(0) }
+        val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
+        if (!wantFocus) return@LaunchedEffect
+        for (attempt in 0 until 6) {
+            withFrameNanos { }
+            val ok = runCatching { pageContentFocus.requestFocus(); true }.getOrDefault(false)
+            if (ok) break
+            kotlinx.coroutines.delay(30L)
+        }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -488,8 +532,8 @@ private fun SettingsScreen(
         scope.launch {
             when (
                 val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
-                    preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
-                    updateChannel = GbcaPrefs.coreConfigState.value.updateChannel,
+                    preferredSource = GcwPrefs.coreConfigState.value.updateSourcePref,
+                    updateChannel = GcwPrefs.coreConfigState.value.updateChannel,
                 )
             ) {
                 is UpdateCheckResult.Available -> {
@@ -632,7 +676,7 @@ private fun SettingsScreen(
         stringResource(R.string.save_periodic_min_fmt, cfg.periodicAutoSaveMin)
     }
     val saveFilesLiveSub = "${if (cfg.autoSaveOnExit) stringResource(R.string.save_auto_exit_title) else stringResource(R.string.off_label)} \u2022 $periodicSub"
-    val folderCount = GbcaPrefs.romFoldersState.value.size
+    val folderCount = GcwPrefs.romFoldersState.value.size
     val cardStyleLabel = when (AppThemeManager.cardStyleState.value) {
         "3d_boxart" -> stringResource(R.string.card_style_3d)
         "flat_minimal" -> stringResource(R.string.card_style_minimal)
@@ -642,14 +686,26 @@ private fun SettingsScreen(
     val activeThemeName = themeOptionLabel(AppThemeManager.themeState.value)
     val langTagLabel = when (cfg.appLanguage) {
         "system", "" -> stringResource(R.string.language_system)
-        else -> cfg.appLanguage
+        "en" -> "English"
+        "ru" -> "Русский"
+        "de" -> "Deutsch"
+        "fr" -> "Français"
+        "es" -> "Español"
+        "it" -> "Italiano"
+        "pt-BR" -> "Português (BR)"
+        "id" -> "Bahasa Indonesia"
+        "ja" -> "日本語"
+        "zh-Hans" -> "简体中文"
+        "ko" -> "한국어"
+        "hi" -> "हिन्दी"
+        else -> stringResource(R.string.language_system)
     }
     val generalLiveSub = "$activeThemeName \u2022 $langTagLabel"
-    val channelLabel = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable)
+    val channelLabel = stringResource(R.string.update_channel_stable)
     val aboutLiveSub = "STORM GCW $cleanAppVer \u2022 $channelLabel"
-    val raUser = GbcaPrefs.getRaUsername()
-    val raLiveSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
-        stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GbcaPrefs.getRaPoints())})")
+    val raUser = GcwPrefs.getRaUsername()
+    val raLiveSub = if (raUser.isNotBlank() && GcwPrefs.getRaToken().isNotBlank()) {
+        stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GcwPrefs.getRaPoints())})")
     } else {
         stringResource(R.string.ra_not_connected)
     }
@@ -662,9 +718,9 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.sys_frame_skip), if (cfg.frameSkip == 0) stringResource(R.string.off_label) else "${cfg.frameSkip}", stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.sys_run_ahead), if (cfg.runAheadFrames == 0) stringResource(R.string.off_label) else stringResource(R.string.unit_frames_short, cfg.runAheadFrames), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.sys_rewind), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.rewind_speed_title), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
         SettingsSearchEntry(stringResource(R.string.bios_gcw_dir_label), stringResource(R.string.sys_cat_bios), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.gcw_region_title), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.gcw_cpu_core_title), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.gcw_dual_core), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
         SettingsSearchEntry(stringResource(R.string.vid_renderer_title), rendererShort, stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
         SettingsSearchEntry(stringResource(R.string.vk_mgr_title), stringResource(R.string.vid_vulkan_driver_cat), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
@@ -691,6 +747,7 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary), stringResource(R.string.cat_features_tools), SettingsPage.MULTIPLAYER, Icons.Filled.Cable),
         SettingsSearchEntry(stringResource(R.string.set_ra_title), raLiveSub, stringResource(R.string.cat_features_tools), SettingsPage.RETROACHIEVEMENTS, Icons.Filled.EmojiEvents),
         SettingsSearchEntry(stringResource(R.string.rom_folders_section), libraryLiveSub, stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.sgw_direct_play_title), stringResource(R.string.sgw_direct_play_sub), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
         SettingsSearchEntry(stringResource(R.string.card_style_title), cardStyleLabel, stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
         SettingsSearchEntry(stringResource(R.string.display_name_mode), stringResource(R.string.set_library_title), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
         SettingsSearchEntry(stringResource(R.string.themes_title), activeThemeName, stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
@@ -796,7 +853,7 @@ private fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
-                .verticalScroll(rememberScrollState())
+                .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
                 .padding(bottom = 16.dp),
         ) {
             when (currentPage) {
@@ -881,21 +938,21 @@ private fun SettingsScreen(
                         Triple(
                             NativeCore.CORE_BRAND_NAME,
                             NativeCore.COMPILER_BRAND_NAME,
-                            GbcaPrefs.detectedPrimaryAbi,
+                            GcwPrefs.detectedPrimaryAbi,
                         )
                     }
 
                     StormDsPreferenceCategory(stringResource(R.string.pref_cat_core_compiler))
                     StormDsPreferenceCard(
                         title = "${compilerCaps.first} \u2022 ${compilerCaps.second}",
-                        summary = stringResource(R.string.storm_core_status_fmt, compilerCaps.third, GbcaPrefs.detectedTotalRamMb),
+                        summary = stringResource(R.string.storm_core_status_fmt, compilerCaps.third, GcwPrefs.detectedTotalRamMb),
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.enable_storm_compiler),
                         summary = stringResource(R.string.enable_storm_compiler_summary),
                         checked = cfg.enableStormCompiler,
                         onCheckedChange = { enabled ->
-                            GbcaPrefs.updateCoreConfig { cur ->
+                            GcwPrefs.updateCoreConfig { cur ->
                                 val nextMode = if (enabled) {
                                     cur.stormCompilerMode.coerceIn(NativeCore.COMPILER_LOW_LATENCY, NativeCore.COMPILER_AUTO)
                                 } else {
@@ -912,7 +969,7 @@ private fun SettingsScreen(
                         onClick = { activeChoiceDialog = SettingsChoiceKind.STORM_COMPILER_MODE },
                     )
 
-                    val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+                    val activeOpt = GcwPrefs.getEffectiveOptimizationProfile()
                     val activeOptLabel = stringResource(
                         when (activeOpt) {
                             NativeCore.OPT_LITE -> R.string.opt_lite
@@ -921,8 +978,8 @@ private fun SettingsScreen(
                             else -> R.string.opt_balanced
                         },
                     )
-                    val recLabel = if (GbcaPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
-                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb, recLabel)
+                    val recLabel = if (GcwPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
+                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, GcwPrefs.detectedPrimaryAbi, GcwPrefs.detectedTotalRamMb, recLabel)
                     StormDsPreferenceCategory(stringResource(R.string.opt_profile_title))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.opt_profile_title),
@@ -949,7 +1006,7 @@ private fun SettingsScreen(
                             formatValue = { v -> "${((v / 25f).roundToInt() * 25).coerceIn(50, 400)}%" },
                             onValueChangeFinished = { v ->
                                 val snapped = ((v / 25f).roundToInt() * 25).coerceIn(50, 400)
-                                GbcaPrefs.updateCoreConfig { it.copy(cpuOverclockPct = snapped) }
+                                GcwPrefs.updateCoreConfig { it.copy(cpuOverclockPct = snapped) }
                             },
                         )
                     }
@@ -967,19 +1024,24 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_rewind),
                         checked = cfg.rewindEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
                     )
-                    val cpuCoreIdx = cfg.cpuCore.coerceIn(0, GCW_CPU_CORE_RES_IDS.lastIndex)
+                    val rewindSpeedFmt = if (cfg.rewindSpeedMultiplier == cfg.rewindSpeedMultiplier.toInt().toFloat()) {
+                        "${cfg.rewindSpeedMultiplier.toInt()}x"
+                    } else {
+                        "${cfg.rewindSpeedMultiplier}x"
+                    }
                     StormDsPreferenceCard(
-                        title = stringResource(R.string.gcw_cpu_core_title),
-                        summary = stringResource(GCW_CPU_CORE_RES_IDS[cpuCoreIdx]),
-                        onClick = { activeChoiceDialog = SettingsChoiceKind.GCW_CPU_CORE },
+                        title = stringResource(R.string.rewind_speed_title),
+                        summary = rewindSpeedFmt,
+                        enabled = cfg.rewindEnabled,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.REWIND_SPEED },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.gcw_dual_core),
                         summary = stringResource(R.string.gcw_dual_core_sub),
                         checked = cfg.dualCore,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(dualCore = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(dualCore = c) } },
                     )
                     val regionRes = when (cfg.regionMode) {
                         NativeCore.REGION_NTSC_U -> R.string.gcw_region_ntsc_u
@@ -998,13 +1060,13 @@ private fun SettingsScreen(
                         title = stringResource(R.string.gcw_skip_gc_bios),
                         summary = stringResource(R.string.gcw_skip_gc_bios_sub),
                         checked = cfg.skipGcBios,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(skipGcBios = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(skipGcBios = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.gcw_fast_disc_speed),
                         summary = stringResource(R.string.gcw_fast_disc_speed_sub),
                         checked = cfg.fastDiscSpeed,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(fastDiscSpeed = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(fastDiscSpeed = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.bios_gcw_dir_label),
@@ -1016,7 +1078,7 @@ private fun SettingsScreen(
                         onClick = { onPickBios("gcw") },
                         trailing = if (cfg.biosDir.isNotBlank()) {
                             {
-                                IconButton(onClick = { GbcaPrefs.updateCoreConfig { it.copy(biosDir = "") } }) {
+                                IconButton(onClick = { GcwPrefs.updateCoreConfig { it.copy(biosDir = "") } }) {
                                     Icon(
                                         imageVector = Icons.Filled.Close,
                                         contentDescription = stringResource(R.string.reset),
@@ -1064,14 +1126,14 @@ private fun SettingsScreen(
 
                     if (vkSupported || cfg.graphicsBackend == 1) {
                         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
-                        val installedDrivers = GbcaPrefs.installedVulkanDriversState.value
+                        val installedDrivers = GcwPrefs.installedVulkanDriversState.value
                         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-                            installedDrivers.firstOrNull { it.soPath == path }
+                            com.stormgcw.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
                         }
                         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
                             stringResource(R.string.vid_driver_active_system)
                         } else {
-                            val name = activeDriverObj?.displayName ?: java.io.File(cfg.customVulkanDriverPath).name
+                            val name = activeDriverObj?.formattedDetailedLabel() ?: java.io.File(cfg.customVulkanDriverPath).name
                             stringResource(R.string.vid_driver_active_custom_fmt, name)
                         }
                         StormDsPreferenceCard(
@@ -1126,16 +1188,16 @@ private fun SettingsScreen(
                     )
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation
-                    val activeTabSlangp = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val activeTabSlangp = GcwPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                     val anySlangpPath = activeTabSlangp.ifBlank {
                         ConsoleSystem.entries
-                            .map { GbcaPrefs.getOverlayProfile(it).retroArchShaderPath }
+                            .map { GcwPrefs.getOverlayProfile(it).retroArchShaderPath }
                             .firstOrNull { it.isNotBlank() }
                             .orEmpty()
                     }
                     val clearAllSlangp: () -> Unit = {
                         ConsoleSystem.entries.forEach { sys ->
-                            GbcaPrefs.updateOverlayProfile(sys) { it.copy(retroArchShaderPath = "") }
+                            GcwPrefs.updateOverlayProfile(sys) { it.copy(retroArchShaderPath = "") }
                         }
                         runCatching { NativeCore.nativeSetRetroArchShader("") }
                     }
@@ -1223,7 +1285,7 @@ private fun SettingsScreen(
                         formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
                         enabled = !interlock.fsrParamsLocked,
                         onValueChangeFinished = { v ->
-                            GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = v.roundToInt().coerceIn(0, 100)) }
+                            GcwPrefs.updateCoreConfig { it.copy(fsrSharpness = v.roundToInt().coerceIn(0, 100)) }
                         },
                     )
 
@@ -1236,7 +1298,7 @@ private fun SettingsScreen(
                         ),
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
                     )
                     if (interlock.showVulkanLowHzWarning) {
                         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -1292,28 +1354,28 @@ private fun SettingsScreen(
                         title = stringResource(R.string.gcw_widescreen_169),
                         summary = stringResource(R.string.gcw_widescreen_169_sub),
                         checked = cfg.widescreen169,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(widescreen169 = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(widescreen169 = c) } },
                     )
 
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.gcw_progressive_scan),
                         summary = stringResource(R.string.gcw_progressive_scan_sub),
                         checked = cfg.progressiveScan,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(progressiveScan = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(progressiveScan = c) } },
                     )
 
-                    // RetroArch Shaders (clean STORM DS list cards)
                     StormDsPreferenceCategory(stringResource(R.string.vid_shaders))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_shaders),
                         summary = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
                     )
-                    StormDsPreferenceCard(
-                        title = stringResource(R.string.vid_shader_system),
-                        summary = shaderTabSystem.label,
-                        onClick = { activeChoiceDialog = SettingsChoiceKind.SHADER_SYSTEM },
+                    StormPlatformDropdown(
+                        selectedSystem = shaderTabSystem,
+                        onSelectSystem = { shaderTabSystem = it },
+                        prefixLabel = stringResource(R.string.vid_shader_system),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
-                    val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val activeShaderPath = GcwPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                     val matchedPreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
                     val activeShaderPresetLabel = when {
                         matchedPreset != null && matchedPreset.displayNameRes != 0 -> stringResource(matchedPreset.displayNameRes)
@@ -1338,12 +1400,12 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_enable),
                         checked = !cfg.audioMuted,
-                        onCheckedChange = { enabled -> GbcaPrefs.updateCoreConfig { it.copy(audioMuted = !enabled) } },
+                        onCheckedChange = { enabled -> GcwPrefs.updateCoreConfig { it.copy(audioMuted = !enabled) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_mute_ff),
                         checked = cfg.muteAudioOnFastForward,
-                        onCheckedChange = { m -> GbcaPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) } },
+                        onCheckedChange = { m -> GcwPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) } },
                     )
                     StormDsSeekBarPreferenceCard(
                         title = stringResource(R.string.aud_master),
@@ -1352,7 +1414,7 @@ private fun SettingsScreen(
                         valueRange = 0f..150f,
                         formatValue = { "${it.roundToInt()}%" },
                         onValueChangeFinished = { v ->
-                            GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+                            GcwPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
                         },
                     )
                     StormDsPreferenceCard(
@@ -1387,13 +1449,13 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_drc),
                         checked = cfg.dynamicRateControl,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
                     )
                 }
 
                 SettingsPage.CONTROLS -> {
                     val selectedSys = controlsTabSystem
-                    val ov = GbcaPrefs.getOverlayProfile(selectedSys)
+                    val ov = GcwPrefs.getOverlayProfile(selectedSys)
                     val sectionTitleRes = when (selectedSys) {
                         ConsoleSystem.GAMECUBE -> R.string.ctrl_section_gc
                         ConsoleSystem.PANASONIC_Q -> R.string.ctrl_section_panasonic_q
@@ -1402,10 +1464,10 @@ private fun SettingsScreen(
                         ConsoleSystem.WII_BASED -> R.string.ctrl_section_wii_based
                     }
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_select_console))
-                    StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_select_console),
-                        summary = selectedSys.label,
-                        onClick = { activeChoiceDialog = SettingsChoiceKind.CONTROLS_SYSTEM },
+                    StormPlatformDropdown(
+                        selectedSystem = selectedSys,
+                        onSelectSystem = { controlsTabSystemName = it.name },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
@@ -1417,14 +1479,14 @@ private fun SettingsScreen(
                             message = stringResource(R.string.video_interlock_locked_by_bezel),
                             actionLabel = stringResource(R.string.video_interlock_disable_bezel),
                             isWarning = true,
-                            onAction = { GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
+                            onAction = { GcwPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
                         )
                     } else if (cfg.consoleSkinEnabled) {
                         InterlockInlineHint(
                             message = stringResource(R.string.video_interlock_locked_by_skin),
                             actionLabel = stringResource(R.string.video_interlock_disable_skin),
                             isWarning = false,
-                            onAction = { GbcaPrefs.setConsoleSkinEnabled(false) },
+                            onAction = { GcwPrefs.setConsoleSkinEnabled(false) },
                         )
                     }
                     StormDsSwitchPreferenceCard(
@@ -1433,11 +1495,11 @@ private fun SettingsScreen(
                         checked = cfg.consoleSkinEnabled && !bezelIsActive,
                         enabled = !skinLocked,
                         onCheckedChange = { c ->
-                            GbcaPrefs.setConsoleSkinEnabled(c)
+                            GcwPrefs.setConsoleSkinEnabled(c)
                             if (c) {
-                                GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
+                                GcwPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
                                 if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
+                                    GcwPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
                                 }
                             }
                         },
@@ -1454,7 +1516,7 @@ private fun SettingsScreen(
                         } else if (!cfg.consoleSkinEnabled) {
                             stringResource(R.string.disabled)
                         } else {
-                            "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
+                            "${GcwSkinId.fromKey(GcwPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GcwPrefs.getSkinDimming(selectedSys)}%)"
                         },
                         enabled = !skinLocked,
                         onClick = { skinDialogSystem = selectedSys },
@@ -1474,17 +1536,32 @@ private fun SettingsScreen(
                         summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
                         onClick = { overlayDialogSystem = selectedSys },
                     )
-                    StormDsSwitchPreferenceCard(
+                    val effLeftMode = ov.effectiveLeftControlMode(selectedSys)
+                    val effLeftModeRes = when (effLeftMode) {
+                        1 -> if (selectedSys.isArcadePlatform) R.string.left_ctrl_arcade_lever else R.string.left_ctrl_virtual_stick
+                        2 -> R.string.left_ctrl_floating_stick
+                        else -> R.string.left_ctrl_dpad
+                    }
+                    StormDsPreferenceCard(
                         title = stringResource(R.string.overlay_use_analog_stick),
-                        summary = stringResource(R.string.overlay_use_analog_stick_sub),
-                        checked = ov.useAnalogStick,
-                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
+                        summary = stringResource(effLeftModeRes),
+                        onClick = {
+                            GcwPrefs.updateOverlayProfile(selectedSys) { prof ->
+                                val next = prof.nextLeftControlMode(selectedSys)
+                                prof.copy(leftControlMode = next, useAnalogStick = next != 0)
+                            }
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.overlay_left_handed_mode),
+                        checked = ov.useLeftHandedMode,
+                        onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(selectedSys) { it.copy(useLeftHandedMode = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.overlay_show_right_stick),
                         summary = stringResource(R.string.overlay_show_right_stick_sub),
                         checked = ov.showRightStick,
-                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(showRightStick = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateOverlayProfile(selectedSys) { it.copy(showRightStick = c) } },
                     )
                     if (ov.showRightStick) {
                         val rMapLabel = when (com.stormgcw.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)) {
@@ -1505,40 +1582,40 @@ private fun SettingsScreen(
                         title = stringResource(R.string.ctrl_show_touch_title),
                         summary = stringResource(R.string.ctrl_show_touch_sub),
                         checked = cfg.showTouchControls,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_show_translate_title),
                         summary = stringResource(R.string.ctrl_show_translate_sub),
                         checked = cfg.showTranslateButton,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showTranslateButton = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showTranslateButton = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_hide_touch_gamepad_title),
                         summary = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
                         checked = cfg.hideTouchOnGamepad,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
                     )
                     if (cfg.hideTouchOnGamepad) {
                         StormDsSwitchPreferenceCard(
                             title = stringResource(R.string.keep_hotkeys_on_gamepad_title),
                             summary = stringResource(R.string.keep_hotkeys_on_gamepad_sub),
                             checked = cfg.keepHotkeysOnGamepad,
-                            onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
+                            onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
                         )
                     }
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.screen_view_lock_title),
                         summary = stringResource(R.string.screen_view_lock_summary),
                         checked = cfg.screenViewLocked,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ff_mode_hold_title),
                         summary = stringResource(R.string.ff_mode_hold_sub),
                         checked = cfg.fastForwardMode == com.stormgcw.emulator.model.FastForwardMode.HOLD.prefValue,
                         onCheckedChange = { hold ->
-                            GbcaPrefs.updateCoreConfig {
+                            GcwPrefs.updateCoreConfig {
                                 it.copy(fastForwardMode = if (hold) com.stormgcw.emulator.model.FastForwardMode.HOLD.prefValue else com.stormgcw.emulator.model.FastForwardMode.TOGGLE.prefValue)
                             }
                         },
@@ -1546,7 +1623,12 @@ private fun SettingsScreen(
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
                     StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_gamepad),
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P1",
+                        summary = stringResource(R.string.ctrl_gamepad_sub),
+                        onClick = { currentPageName = SettingsPage.GAMEPAD.name },
+                    )
+                    StormDsPreferenceCard(
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P2",
                         summary = stringResource(R.string.ctrl_gamepad_sub),
                         onClick = { currentPageName = SettingsPage.GAMEPAD.name },
                     )
@@ -1556,6 +1638,8 @@ private fun SettingsScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         PhysicalInputSetupContent(
                             awaitingAction = awaitingAction,
+                            selectedPlayer = selectedGamepadPlayer,
+                            onSelectPlayer = onSelectGamepadPlayer,
                             onStartBind = onStartBindKey,
                             onCancelBind = onCancelBindKey,
                         )
@@ -1568,13 +1652,13 @@ private fun SettingsScreen(
                         title = stringResource(R.string.save_auto_exit_title),
                         summary = stringResource(R.string.save_auto_exit_sub),
                         checked = cfg.autoSaveOnExit,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.save_auto_load_title),
                         summary = stringResource(R.string.save_auto_load_sub),
                         checked = cfg.autoLoadOnStart,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.save_periodic_title),
@@ -1600,7 +1684,7 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.LIBRARY -> {
-                    val romFolders = GbcaPrefs.romFoldersState.value
+                    val romFolders = GcwPrefs.romFoldersState.value
                     StormDsPreferenceCategory(stringResource(R.string.rom_folders_section))
                     if (romFolders.isNotEmpty()) {
                         val internalStorageLabel = stringResource(R.string.set_storage_internal)
@@ -1621,7 +1705,7 @@ private fun SettingsScreen(
                                                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                                                 )
                                             }
-                                            GbcaPrefs.removeRomFolder(uriStr)
+                                            GcwPrefs.removeRomFolder(uriStr)
                                         },
                                     ) {
                                         Icon(
@@ -1677,20 +1761,20 @@ private fun SettingsScreen(
                         title = stringResource(R.string.toggle_libretro_covers),
                         summary = stringResource(R.string.toggle_libretro_covers_sub),
                         checked = cfg.showLibretroCovers,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showLibretroCovers = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showLibretroCovers = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_ra_covers),
                         summary = stringResource(R.string.toggle_ra_covers_sub),
                         checked = cfg.showRaCovers,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRaCovers = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showRaCovers = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.clear_cover_cache),
                         summary = "Libretro + RetroAchievements",
                         onClick = {
                             val removed = BoxArtRepository.clearAllCachedCovers(context)
-                            GbcaPrefs.coverCacheGenState.value++
+                            GcwPrefs.coverCacheGenState.value++
                             Toast.makeText(context, context.getString(R.string.toast_covers_cleared, removed), Toast.LENGTH_SHORT).show()
                         },
                     )
@@ -1699,22 +1783,22 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_platform_badge),
                         checked = cfg.showPlatformBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showPlatformBadge = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showPlatformBadge = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_region_badge),
                         checked = cfg.showRegionBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRegionBadge = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showRegionBadge = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_hw_badges),
                         checked = cfg.showHardwareBadges,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showHardwareBadges = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showHardwareBadges = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_ra_badge),
                         checked = cfg.showRaBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRaBadge = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showRaBadge = c) } },
                     )
 
                     StormDsPreferenceCategory(stringResource(R.string.card_style_title))
@@ -1727,6 +1811,12 @@ private fun SettingsScreen(
                         title = stringResource(R.string.display_name_mode),
                         summary = stringResource(if (cfg.romDisplayNameMode == 1) R.string.display_name_header else R.string.display_name_file),
                         onClick = { activeChoiceDialog = SettingsChoiceKind.DISPLAY_NAME },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sgw_direct_play_title),
+                        summary = stringResource(R.string.sgw_direct_play_sub),
+                        checked = cfg.sgwDirectPlayEnabled,
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(sgwDirectPlayEnabled = c) } },
                     )
                 }
 
@@ -1792,13 +1882,13 @@ private fun SettingsScreen(
                         title = stringResource(R.string.pause_extended_menu),
                         summary = stringResource(R.string.general_extended_pause_sub),
                         checked = cfg.extendedPauseMenu,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.fps_counter_title),
                         summary = stringResource(R.string.fps_counter_sub),
                         checked = cfg.showFpsCounter,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showFpsCounter = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(showFpsCounter = c) } },
                     )
                     if (cfg.showFpsCounter) {
                         StormDsPreferenceCard(
@@ -1847,7 +1937,7 @@ private fun SettingsScreen(
                     val glesApiDiag = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
-                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB | $glesApiDiag | $vkApiDiag",
+                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GcwPrefs.detectedPrimaryAbi} | ${GcwPrefs.detectedTotalRamMb} MB | $glesApiDiag | $vkApiDiag",
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_copy_diagnostics),
@@ -1857,7 +1947,7 @@ private fun SettingsScreen(
                                 appendLine("App: STORM GCW $cleanAppVer (${BuildConfig.VERSION_CODE})")
                                 appendLine("Core: $cleanCoreVer")
                                 appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
-                                appendLine("ABI: ${GbcaPrefs.detectedPrimaryAbi}, RAM: ${GbcaPrefs.detectedTotalRamMb} MB")
+                                appendLine("ABI: ${GcwPrefs.detectedPrimaryAbi}, RAM: ${GcwPrefs.detectedTotalRamMb} MB")
                                 appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
                                 appendLine("OpenGL: ${gfxTelemetry.glesVersion} (min 3.0), Vulkan: $vkApiDiag")
                                 appendLine("Renderer: ${if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"}, Librashader: $librashaderReady")
@@ -1917,13 +2007,12 @@ private fun SettingsScreen(
                         title = stringResource(R.string.auto_check_updates),
                         summary = stringResource(R.string.auto_check_updates_summary),
                         checked = cfg.autoCheckUpdates,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
                     )
                     if (cfg.autoCheckUpdates) {
                         StormDsPreferenceCard(
                             title = stringResource(R.string.update_channel_title),
-                            summary = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable),
-                            onClick = { activeChoiceDialog = SettingsChoiceKind.UPDATE_CHANNEL },
+                            summary = stringResource(R.string.update_channel_stable),
                         )
                     }
                     StormDsPreferenceCard(
@@ -1935,16 +2024,15 @@ private fun SettingsScreen(
                         title = stringResource(R.string.auto_check_game_updates),
                         summary = stringResource(R.string.auto_check_game_updates_sub),
                         checked = cfg.autoCheckGameUpdates,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
+                        onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
                     )
 
                     // 3. CREDITS section (matching pref_about.xml credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
                     val creditsList = listOf(
-                        "STORM CORE" to "MPL-2.0 / MIT / GPL-2.0+ - Unified GameCube, Panasonic Q, Wii, Triforce & Wii Based core",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
-                        "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
+                        "librashader" to "MPL-2.0/GPL-3.0 - Multi-pass .slangp shader runtime",
                         "Coil" to "Apache-2.0 - Asynchronous box art image loading",
                         "Jetpack Compose" to "Apache-2.0 - Declarative Material UI toolkit",
                     )
@@ -2036,7 +2124,7 @@ private fun SettingsScreen(
         StormDsCompactConfirmDialog(
             onDismiss = { showResetAllConfirm = false },
             onConfirm = {
-                GbcaPrefs.resetAllSettings()
+                GcwPrefs.resetAllSettings()
                 showResetAllConfirm = false
                 Toast.makeText(context, context.getString(R.string.reset_all_done), Toast.LENGTH_SHORT).show()
             },
@@ -2095,7 +2183,7 @@ private fun SettingsScreen(
                     }
                 },
                 onSkipVersion = {
-                    GbcaPrefs.setSkippedUpdateVersion(res.primary.version)
+                    GcwPrefs.setSkippedUpdateVersion(res.primary.version)
                     foundUpdate = null
                 },
                 onDismiss = { foundUpdate = null },
@@ -2116,7 +2204,7 @@ private fun SettingsScreen(
 @Composable
 private fun SettingsChoiceDialogHost(
     kind: SettingsChoiceKind,
-    cfg: com.stormgcw.emulator.model.GbcaCoreConfig,
+    cfg: com.stormgcw.emulator.model.GcwCoreConfig,
     vkSupported: Boolean,
     shaderTabSystem: ConsoleSystem,
     shaderPresets: List<RetroArchShaderPreset>,
@@ -2127,7 +2215,7 @@ private fun SettingsChoiceDialogHost(
 ) {
     val context = LocalContext.current
     if (kind == SettingsChoiceKind.OPTIMIZATION_PROFILE) {
-        val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+        val activeOpt = GcwPrefs.getEffectiveOptimizationProfile()
         val optChoices = listOf(
             Triple(NativeCore.OPT_LITE, R.string.opt_lite, R.string.opt_lite_desc),
             Triple(NativeCore.OPT_BALANCED, R.string.opt_balanced, R.string.opt_balanced_desc),
@@ -2152,7 +2240,7 @@ private fun SettingsChoiceDialogHost(
                 if (chosen == NativeCore.OPT_PERFORMANCE) {
                     applyMaxPerformanceProfile()
                 } else {
-                    GbcaPrefs.updateCoreConfig { c ->
+                    GcwPrefs.updateCoreConfig { c ->
                         when (chosen) {
                             NativeCore.OPT_LITE -> c.copy(
                                 optimizationProfile = chosen,
@@ -2225,11 +2313,10 @@ private fun SettingsChoiceDialogHost(
     if (kind == SettingsChoiceKind.STORM_COMPILER_MODE) {
         val modes = listOf(
             Triple(NativeCore.COMPILER_AUTO, R.string.storm_compiler_mode_auto, R.string.storm_compiler_mode_auto_desc),
-            Triple(NativeCore.COMPILER_LOW_LATENCY, R.string.storm_compiler_mode_low_latency, R.string.storm_compiler_mode_low_latency_desc),
+            Triple(NativeCore.COMPILER_ACCURACY, R.string.storm_compiler_mode_compatibility, R.string.storm_compiler_mode_compatibility_desc),
             Triple(NativeCore.COMPILER_BALANCED, R.string.storm_compiler_mode_balanced, R.string.storm_compiler_mode_balanced_desc),
             Triple(NativeCore.COMPILER_PERFORMANCE, R.string.storm_compiler_mode_performance, R.string.storm_compiler_mode_performance_desc),
             Triple(NativeCore.COMPILER_MAXIMUM, R.string.storm_compiler_mode_maximum, R.string.storm_compiler_mode_maximum_desc),
-            Triple(NativeCore.COMPILER_ACCURACY, R.string.storm_compiler_mode_accuracy, R.string.storm_compiler_mode_accuracy_desc),
         )
         val selIdx = modes.indexOfFirst { it.first == cfg.stormCompilerMode }.let { if (it >= 0) it else 0 }
         val opts = modes.map { (_, resId, descRes) ->
@@ -2246,7 +2333,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = modes.getOrElse(idx) { modes[0] }.first
-                GbcaPrefs.updateCoreConfig {
+                GcwPrefs.updateCoreConfig {
                     it.copy(
                         enableStormCompiler = true,
                         stormCompilerMode = chosen,
@@ -2282,25 +2369,28 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = ccModes.getOrElse(idx) { ccModes[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(colorCorrectionMode = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(colorCorrectionMode = chosen) }
             },
             onDismiss = onDismiss,
         )
     }
 
-    if (kind == SettingsChoiceKind.GCW_CPU_CORE) {
-        val selIdx = cfg.cpuCore.coerceIn(0, GCW_CPU_CORE_RES_IDS.lastIndex)
-        val opts = GCW_CPU_CORE_RES_IDS.map { resId ->
-            StormChoiceOption(title = stringResource(resId))
+    if (kind == SettingsChoiceKind.REWIND_SPEED) {
+        val speeds = listOf(0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f)
+        val selIdx = speeds.indexOfFirst { kotlin.math.abs(it - cfg.rewindSpeedMultiplier) < 0.1f }.let { if (it >= 0) it else 1 }
+        val opts = speeds.map { sp ->
+            val lbl = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "${sp}x"
+            StormChoiceOption(title = lbl)
         }
         StormSettingsChoiceDialog(
-            title = stringResource(R.string.gcw_cpu_core_title),
+            title = stringResource(R.string.rewind_speed_title),
             subtitle = opts[selIdx].title,
-            icon = Icons.Filled.Memory,
+            icon = Icons.Filled.Speed,
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(cpuCore = idx.coerceIn(0, GCW_CPU_CORE_RES_IDS.lastIndex)) }
+                val chosen = speeds.getOrElse(idx) { 1.0f }
+                GcwPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2323,7 +2413,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = regions.getOrElse(idx) { regions[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(regionMode = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(regionMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2342,7 +2432,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(frameSkip = values.getOrElse(idx) { 0 }) }
+                GcwPrefs.updateCoreConfig { it.copy(frameSkip = values.getOrElse(idx) { 0 }) }
             },
             onDismiss = onDismiss,
         )
@@ -2363,7 +2453,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(runAheadFrames = values.getOrElse(idx) { 0 }) }
+                GcwPrefs.updateCoreConfig { it.copy(runAheadFrames = values.getOrElse(idx) { 0 }) }
             },
             onDismiss = onDismiss,
         )
@@ -2371,10 +2461,10 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.RESOLUTION_SCALE) {
         val scales = listOf(
-            1 to "240x160",
-            2 to "480x320",
-            3 to "720x480",
-            4 to "960x640",
+            1 to "640x480",
+            2 to "1280x960",
+            3 to "1920x1440",
+            4 to "2560x1920",
         )
         val selIdx = (cfg.resolutionScale - 1).coerceIn(0, 3)
         val opts = scales.map { (s, dims) ->
@@ -2387,7 +2477,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "240x160" }.first) }
+                GcwPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "640x480" }.first) }
             },
             onDismiss = onDismiss,
         )
@@ -2416,7 +2506,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(aspectMode = idx.coerceIn(0, 2)) }
+                GcwPrefs.updateCoreConfig { it.copy(aspectMode = idx.coerceIn(0, 2)) }
             },
             onDismiss = onDismiss,
         )
@@ -2443,7 +2533,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = hpModes.getOrElse(idx) { hpModes.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(audioHighpassMode = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(audioHighpassMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2469,7 +2559,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tv,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(graphicsBackend = idx) } },
+            onSelect = { idx -> GcwPrefs.updateCoreConfig { it.copy(graphicsBackend = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2508,7 +2598,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
+            onSelect = { idx -> GcwPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2539,7 +2629,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
+            onSelect = { idx -> GcwPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2556,7 +2646,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = strengths.getOrElse(idx) { 50 }
-                GbcaPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2569,9 +2659,9 @@ private fun SettingsChoiceDialogHost(
             initialCategory = ShaderGalleryCategory.BUILTIN,
             onApplied = { _, filterId, slangpPath ->
                 if (slangpPath.isBlank()) {
-                    GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
+                    GcwPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
                     ConsoleSystem.entries.forEach { sys ->
-                        GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
+                        GcwPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
                     }
                     runCatching { NativeCore.nativeSetRetroArchShader("") }
                 }
@@ -2605,7 +2695,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val id = upscalers.getOrElse(idx) { upscalers.first() }.first
-                GbcaPrefs.updateCoreConfig {
+                GcwPrefs.updateCoreConfig {
                     val sc = if (id != NativeCore.UPSCALE_NONE && it.resolutionScale < 2) 2 else it.resolutionScale
                     it.copy(upscaleMode = id, resolutionScale = sc)
                 }
@@ -2626,7 +2716,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = latencies.getOrElse(idx) { 48 }
-                GbcaPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2653,14 +2743,14 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = interps.getOrElse(idx) { interps[1] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
             },
             onDismiss = onDismiss,
         )
     }
 
     if (kind == SettingsChoiceKind.RIGHT_STICK_MAPPING) {
-        val ov = GbcaPrefs.getOverlayProfile(controlsTabSystem)
+        val ov = GcwPrefs.getOverlayProfile(controlsTabSystem)
         val curMap = com.stormgcw.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)
         val mapChoices = listOf(
             com.stormgcw.emulator.model.RightStickMapping.C_STICK to R.string.rstick_map_c_stick,
@@ -2679,7 +2769,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = mapChoices.getOrElse(idx) { mapChoices.first() }.first
-                GbcaPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMapping = chosen.key) }
+                GcwPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMapping = chosen.key) }
             },
             onDismiss = onDismiss,
         )
@@ -2700,7 +2790,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = intervals.getOrElse(idx) { 0 }
-                GbcaPrefs.updateCoreConfig { it.copy(periodicAutoSaveMin = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(periodicAutoSaveMin = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2740,7 +2830,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Folder,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(romDisplayNameMode = idx) } },
+            onSelect = { idx -> GcwPrefs.updateCoreConfig { it.copy(romDisplayNameMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2808,8 +2898,8 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val tag = langs.getOrElse(idx) { langs.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
-                GbcaPrefs.applyAppLanguage(tag)
+                GcwPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
+                GcwPrefs.applyAppLanguage(tag)
             },
             onDismiss = onDismiss,
         )
@@ -2851,27 +2941,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Speed,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
-            onDismiss = onDismiss,
-        )
-    }
-
-    if (kind == SettingsChoiceKind.UPDATE_CHANNEL) {
-        val selIdx = if (cfg.updateChannel == "beta") 1 else 0
-        val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.update_channel_stable)),
-            StormChoiceOption(title = stringResource(R.string.update_channel_beta)),
-        )
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.update_channel_title),
-            subtitle = opts[selIdx].title,
-            icon = Icons.Filled.SystemUpdate,
-            options = opts,
-            selectedIndex = selIdx,
-            onSelect = { idx ->
-                val ch = if (idx == 1) "beta" else "stable"
-                GbcaPrefs.updateCoreConfig { it.copy(updateChannel = ch) }
-            },
+            onSelect = { idx -> GcwPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2892,7 +2962,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = sources.getOrElse(idx) { sources.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = chosen) }
+                GcwPrefs.updateCoreConfig { it.copy(updateSourcePref = chosen) }
             },
             onDismiss = onDismiss,
         )

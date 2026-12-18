@@ -29,7 +29,7 @@ public class StormGcwMainWindow : Window
     public StormGcwMainWindow()
     {
         var cfg = StormGcwUiState.Instance.Settings;
-        Title = $"STORM GCW {GbcaLoc.AppVersion}";
+        Title = $"STORM GCW {GcwLoc.AppVersion}";
         MinWidth = 760;
         MinHeight = 520;
         Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1360, MinWidth, 3840);

@@ -39,8 +39,9 @@ public class BentoWorkspaceView : Grid
         HasSaves = 11,
     }
 
-    private readonly WrapPanel _chipsPanel;
-    private readonly WrapPanel _modChipsPanel;
+    private readonly StackPanel _filterBar;
+    private readonly ComboBox _filterDropdown;
+    private readonly ComboBox _modDropdown;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _cardsScrollViewer;
     private readonly CollectorTableView _collectorTable;
@@ -58,8 +59,23 @@ public class BentoWorkspaceView : Grid
     private readonly Border _quickJumpBubble;
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
-    private readonly List<(WorkspaceFilterKind Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
-    private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
+    private readonly WorkspaceFilterKind[] _filterKinds =
+    [
+        WorkspaceFilterKind.All,
+        WorkspaceFilterKind.GameCube,
+        WorkspaceFilterKind.PanasonicQ,
+        WorkspaceFilterKind.Wii,
+        WorkspaceFilterKind.Triforce,
+        WorkspaceFilterKind.WiiBased,
+        WorkspaceFilterKind.Favorites,
+        WorkspaceFilterKind.RecentlyPlayed,
+        WorkspaceFilterKind.Unplayed,
+        WorkspaceFilterKind.HasSaves,
+        WorkspaceFilterKind.RusTranslations,
+        WorkspaceFilterKind.WithAchievements,
+    ];
+    private readonly List<string> _modOptionKeys = [];
+    private bool _suppressDropdownEvents;
     private WorkspaceFilterKind _activeWorkspaceFilter = WorkspaceFilterKind.All;
     private string _lastModChipsKey = string.Empty;
     private string _lastRenderKey = string.Empty;
@@ -81,30 +97,69 @@ public class BentoWorkspaceView : Grid
             ColumnDefinitions = new ColumnDefinitions("*,Auto")
         };
 
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(WorkspaceFilterKind.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.GameCube, AuroraIconKind.RomCartridge, "GameCube", Color.Parse("#6366F1"));
-        AddChip(WorkspaceFilterKind.PanasonicQ, AuroraIconKind.RomCartridge, "Panasonic Q", Color.Parse("#64748B"));
-        AddChip(WorkspaceFilterKind.Wii, AuroraIconKind.GamepadController, "Wii", Color.Parse("#06B6D4"));
-        AddChip(WorkspaceFilterKind.Triforce, AuroraIconKind.SpeedGauge, "Triforce", Color.Parse("#EA580C"));
-        AddChip(WorkspaceFilterKind.WiiBased, AuroraIconKind.SpeedGauge, "Wii Based", Color.Parse("#8B5CF6"));
-        AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
-        AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
-        AddChip(WorkspaceFilterKind.HasSaves, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("FilterHasSaves"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.RusTranslations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterRusTranslations"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.WithAchievements, AuroraIconKind.SpeedGauge, GbcaLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
-        controlsBar.Children.Add(_chipsPanel);
+        _filterDropdown = new ComboBox
+        {
+            MinWidth = 220,
+            Height = 34,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _filterDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents) return;
+            int idx = _filterDropdown.SelectedIndex;
+            if (idx < 0 || idx >= _filterKinds.Length) return;
+            var filter = _filterKinds[idx];
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _activeWorkspaceFilter = filter;
+            var coreFilter = filter switch
+            {
+                WorkspaceFilterKind.GameCube => GcwPlatformFilter.GameCube,
+                WorkspaceFilterKind.PanasonicQ => GcwPlatformFilter.PanasonicQ,
+                WorkspaceFilterKind.Wii => GcwPlatformFilter.Wii,
+                WorkspaceFilterKind.Triforce => GcwPlatformFilter.Triforce,
+                WorkspaceFilterKind.WiiBased => GcwPlatformFilter.WiiBased,
+                WorkspaceFilterKind.Favorites => GcwPlatformFilter.Favorites,
+                _ => GcwPlatformFilter.All,
+            };
+            StormGcwUiState.Instance.SetFilter(coreFilter);
+        };
+
+        _modDropdown = new ComboBox
+        {
+            MinWidth = 180,
+            Height = 34,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = false
+        };
+        _modDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents) return;
+            int idx = _modDropdown.SelectedIndex;
+            if (idx < 0 || idx >= _modOptionKeys.Count) return;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormGcwUiState.Instance.SetModFilter(_modOptionKeys[idx]);
+        };
+
+        _filterBar = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _filterBar.Children.Add(_filterDropdown);
+        _filterBar.Children.Add(_modDropdown);
+        RebuildFilterDropdownItems();
+        controlsBar.Children.Add(_filterBar);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GbcaLoc.T("ViewToggleLabel"), () =>
+        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GcwLoc.T("ViewToggleLabel"), () =>
         {
-            var next = StormGcwUiState.Instance.ActiveViewMode == GbcaViewMode.BentoCards
-                ? GbcaViewMode.CollectorTable
-                : GbcaViewMode.BentoCards;
+            var next = StormGcwUiState.Instance.ActiveViewMode == GcwViewMode.BentoCards
+                ? GcwViewMode.CollectorTable
+                : GcwViewMode.BentoCards;
             StormGcwUiState.Instance.SetViewMode(next);
         });
-        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GbcaLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
+        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GcwLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
         rightStack.Children.Add(_viewToggleBtn);
         rightStack.Children.Add(_scanBtn);
         controlsBar.Children.Add(rightStack);
@@ -112,16 +167,6 @@ public class BentoWorkspaceView : Grid
 
         Children.Add(controlsBar);
         Grid.SetRow(controlsBar, 0);
-
-        _modChipsPanel = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 4),
-            IsVisible = false
-        };
-        Children.Add(_modChipsPanel);
-        Grid.SetRow(_modChipsPanel, 1);
 
         var topBentoGrid = new Grid
         {
@@ -144,7 +189,7 @@ public class BentoWorkspaceView : Grid
         };
         _sgwUpdatesOpenLabel = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogBannerOpenUpdates"),
+            Text = GcwLoc.T("CatalogBannerOpenUpdates"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White,
@@ -308,7 +353,7 @@ public class BentoWorkspaceView : Grid
         StormGcwUiState.Instance.StateChanged += RefreshGrid;
         StormGcwUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormGcwUiState.Instance.RomSelected += UpdateSelectionVisual;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        GcwLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
@@ -323,7 +368,7 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private IReadOnlyList<GbcaRomRecord> GetWorkspaceFilteredRoms()
+    private IReadOnlyList<GcwRomRecord> GetWorkspaceFilteredRoms()
     {
         var list = StormGcwUiState.Instance.GetFilteredRoms();
         return _activeWorkspaceFilter switch
@@ -339,19 +384,11 @@ public class BentoWorkspaceView : Grid
 
     private void ApplyLocalization()
     {
-        foreach (var item in _chips)
-        {
-            item.Label.Text = item.Filter switch
-            {
-                WorkspaceFilterKind.All => GbcaLoc.T("FilterAll"),
-                WorkspaceFilterKind.Favorites => GbcaLoc.T("FilterFavorites"),
-                WorkspaceFilterKind.RusTranslations => GbcaLoc.T("FilterRusTranslations"),
-                WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),
-                _ => item.Label.Text,
-            };
-        }
-        _scanLabel.Text = GbcaLoc.T("BtnAddFolder");
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        RebuildFilterDropdownItems();
+        _lastModChipsKey = string.Empty;
+        RebuildModChipsIfNeeded();
+        _scanLabel.Text = GcwLoc.T("BtnAddFolder");
+        _viewToggleLabel.Text = GcwLoc.T("ViewToggleLabel");
         RefreshUpdateBanner();
         _heroCard.ApplyLocalization();
         _hwCard.ApplyLocalization();
@@ -359,138 +396,103 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private void AddChip(WorkspaceFilterKind filter, AuroraIconKind icon, string label, Color accent)
+    private void RebuildFilterDropdownItems()
     {
-        var chip = new Border
+        _suppressDropdownEvents = true;
+        try
         {
-            Height = 32,
-            Padding = new Thickness(10, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(tb);
-        chip.Child = stack;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeWorkspaceFilter = filter;
-            var coreFilter = filter switch
+            var items = new List<ComboBoxItem>(_filterKinds.Length);
+            foreach (var f in _filterKinds)
             {
-                WorkspaceFilterKind.GameCube => GbcaPlatformFilter.GameCube,
-                WorkspaceFilterKind.PanasonicQ => GbcaPlatformFilter.PanasonicQ,
-                WorkspaceFilterKind.Wii => GbcaPlatformFilter.Wii,
-                WorkspaceFilterKind.Triforce => GbcaPlatformFilter.Triforce,
-                WorkspaceFilterKind.WiiBased => GbcaPlatformFilter.WiiBased,
-                WorkspaceFilterKind.Favorites => GbcaPlatformFilter.Favorites,
-                _ => GbcaPlatformFilter.All,
-            };
-            StormGcwUiState.Instance.SetFilter(coreFilter);
-            UpdateChipStyles();
-        };
-
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((filter, accent, chip, tb));
+                (string label, string? png, AuroraIconKind icon, Color color) = f switch
+                {
+                    WorkspaceFilterKind.All => (GcwLoc.T("FilterAll"), StormDropdownIcons.IconFileNameFor(StormPlatform.None), AuroraIconKind.FilterFunnel, Color.Parse("#38BDF8")),
+                    WorkspaceFilterKind.GameCube => ("Nintendo GameCube", StormDropdownIcons.IconFileNameFor(StormPlatform.GameCube), AuroraIconKind.RomCartridge, Color.Parse("#6366F1")),
+                    WorkspaceFilterKind.PanasonicQ => ("Panasonic Q", StormDropdownIcons.IconFileNameFor(StormPlatform.PanasonicQ), AuroraIconKind.RomCartridge, Color.Parse("#64748B")),
+                    WorkspaceFilterKind.Wii => ("Nintendo Wii", StormDropdownIcons.IconFileNameFor(StormPlatform.Wii), AuroraIconKind.GamepadController, Color.Parse("#06B6D4")),
+                    WorkspaceFilterKind.Triforce => ("Sega Triforce", StormDropdownIcons.IconFileNameFor(StormPlatform.Triforce), AuroraIconKind.SpeedGauge, Color.Parse("#EA580C")),
+                    WorkspaceFilterKind.WiiBased => ("Nintendo Wii Based", StormDropdownIcons.IconFileNameFor(StormPlatform.WiiBased), AuroraIconKind.SpeedGauge, Color.Parse("#8B5CF6")),
+                    WorkspaceFilterKind.Favorites => (GcwLoc.T("FilterFavorites"), null, AuroraIconKind.StarFavorite, Color.Parse("#EF4444")),
+                    WorkspaceFilterKind.RecentlyPlayed => (GcwLoc.T("FilterRecentPlayed"), null, AuroraIconKind.RecentClock, Color.Parse("#38BDF8")),
+                    WorkspaceFilterKind.Unplayed => (GcwLoc.T("FilterUnplayed"), null, AuroraIconKind.FilterFunnel, Color.Parse("#A855F7")),
+                    WorkspaceFilterKind.HasSaves => (GcwLoc.T("FilterHasSaves"), null, AuroraIconKind.SaveSlotRibbon, Color.Parse("#10B981")),
+                    WorkspaceFilterKind.RusTranslations => (GcwLoc.T("FilterRusTranslations"), null, AuroraIconKind.AiTranslatorSpark, Color.Parse("#10B981")),
+                    _ => (GcwLoc.T("FilterWithAchievements"), null, AuroraIconKind.TrophyCrown, Color.Parse("#F59E0B")),
+                };
+                items.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent(label, png, icon, color) });
+            }
+            _filterDropdown.ItemsSource = items;
+            int selIdx = Array.IndexOf(_filterKinds, _activeWorkspaceFilter);
+            _filterDropdown.SelectedIndex = Math.Clamp(selIdx, 0, Math.Max(0, items.Count - 1));
+        }
+        finally
+        {
+            _suppressDropdownEvents = false;
+        }
     }
 
     private void UpdateChipStyles()
     {
-        string? activeMod = StormGcwUiState.Instance.ActiveModFilter;
-        if (StormGcwUiState.Instance.ActiveFilter == GbcaPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
+        if (StormGcwUiState.Instance.ActiveFilter == GcwPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
         {
             _activeWorkspaceFilter = WorkspaceFilterKind.Favorites;
         }
-        var theme = AuroraThemeManager.Instance.CurrentTheme;
-        var (primary, _) = AuroraThemeManager.ResolveAccentColors(theme, AuroraThemeManager.Instance.CurrentAccentOverride);
-        bool isDark = theme.IsDark;
-        foreach (var item in _chips)
+        _suppressDropdownEvents = true;
+        try
         {
-            bool sel = item.Filter == _activeWorkspaceFilter && (item.Filter != WorkspaceFilterKind.All || string.IsNullOrEmpty(activeMod));
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, primary.R, primary.G, primary.B))
-                : StormThemeBrushes.CardSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(primary)
-                : StormThemeBrushes.SubtleBorder;
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+            int selIdx = Array.IndexOf(_filterKinds, _activeWorkspaceFilter);
+            if (selIdx >= 0 && _filterDropdown.SelectedIndex != selIdx)
+            {
+                _filterDropdown.SelectedIndex = selIdx;
+            }
+            if (_modDropdown.IsVisible && _modOptionKeys.Count > 0)
+            {
+                string? activeMod = StormGcwUiState.Instance.ActiveModFilter;
+                int mIdx = string.IsNullOrEmpty(activeMod) ? -1 : _modOptionKeys.FindIndex(k => string.Equals(k, activeMod, StringComparison.OrdinalIgnoreCase));
+                _modDropdown.SelectedIndex = mIdx >= 0 ? mIdx : 0;
+            }
         }
-
-        foreach (var item in _modChips)
+        finally
         {
-            bool sel = string.Equals(item.ModFilter, activeMod, StringComparison.OrdinalIgnoreCase);
-            bool isRus = item.ModFilter == RomModTagExtractor.AnyModSentinel || RomModTagExtractor.IsRussianModTag(item.ModFilter);
-            Color modAccent = isRus ? Color.Parse("#10B981") : Color.Parse("#F59E0B");
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, modAccent.R, modAccent.G, modAccent.B))
-                : StormThemeBrushes.CardSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(modAccent)
-                : new SolidColorBrush(Color.FromArgb(100, modAccent.R, modAccent.G, modAccent.B));
+            _suppressDropdownEvents = false;
         }
     }
 
     private void RebuildModChipsIfNeeded()
     {
         var (totalModCount, options) = StormGcwUiState.Instance.GetAvailableModOptions();
-        string key = $"{GbcaLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
+        string key = $"{GcwLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
         if (key == _lastModChipsKey) return;
         _lastModChipsKey = key;
 
-        _modChipsPanel.Children.Clear();
-        _modChips.Clear();
-
+        _modOptionKeys.Clear();
         if (options.Count == 0)
         {
-            _modChipsPanel.IsVisible = false;
+            _modDropdown.IsVisible = false;
+            _modDropdown.ItemsSource = Array.Empty<ComboBoxItem>();
             return;
         }
 
-        _modChipsPanel.IsVisible = true;
-        AddModChip(RomModTagExtractor.AnyModSentinel, $"{GbcaLoc.T("ModFilterAll")} ({totalModCount})");
-        foreach (var (tag, count) in options)
+        _suppressDropdownEvents = true;
+        try
         {
-            AddModChip(tag, $"{tag} ({count})");
+            var items = new List<ComboBoxItem>();
+            _modOptionKeys.Add(string.Empty);
+            items.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent($"{GcwLoc.T("ModFilterAll")} ({totalModCount})", null, AuroraIconKind.AiTranslatorSpark, Color.Parse("#10B981")) });
+            foreach (var (tag, count) in options)
+            {
+                _modOptionKeys.Add(tag);
+                bool isRus = RomModTagExtractor.IsRussianModTag(tag);
+                items.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent($"{tag} ({count})", null, AuroraIconKind.AiTranslatorSpark, isRus ? Color.Parse("#10B981") : Color.Parse("#F59E0B")) });
+            }
+            _modDropdown.ItemsSource = items;
+            _modDropdown.IsVisible = true;
+            _modDropdown.SelectedIndex = 0;
         }
-    }
-
-    private void AddModChip(string modFilter, string label)
-    {
-        var chip = new Border
+        finally
         {
-            Height = 28,
-            Padding = new Thickness(10, 3),
-            Margin = new Thickness(0, 0, 8, 4),
-            CornerRadius = new CornerRadius(14),
-            Background = StormThemeBrushes.RowSurface,
-            BorderBrush = StormThemeBrushes.SubtleBorder,
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var tb = new TextBlock
-        {
-            Text = label,
-            FontSize = 11,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = StormThemeBrushes.BodyText,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        chip.Child = tb;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            StormGcwUiState.Instance.SetModFilter(modFilter);
-            UpdateChipStyles();
-        };
-
-        _modChipsPanel.Children.Add(chip);
-        _modChips.Add((modFilter, chip, tb));
+            _suppressDropdownEvents = false;
+        }
     }
 
     private static (Border Button, TextBlock Label) CreateActionButton(AuroraIconKind icon, string label, Action onClick)
@@ -527,9 +529,9 @@ public class BentoWorkspaceView : Grid
             _sgwUpdatesBannerText.Foreground = StormThemeBrushes.PrimaryText;
             _sgwUpdatesBannerText.Text = string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                GbcaLoc.T("CatalogBannerUpdatesFmt"),
+                GcwLoc.T("CatalogBannerUpdatesFmt"),
                 count);
-            _sgwUpdatesOpenLabel.Text = GbcaLoc.T("CatalogBannerOpenUpdates");
+            _sgwUpdatesOpenLabel.Text = GcwLoc.T("CatalogBannerOpenUpdates");
         }
     }
 
@@ -547,7 +549,7 @@ public class BentoWorkspaceView : Grid
         UpdateQuickJumpHighlight();
     }
 
-    private void UpdateSelectionVisual(GbcaRomRecord? selected)
+    private void UpdateSelectionVisual(GcwRomRecord? selected)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -575,7 +577,7 @@ public class BentoWorkspaceView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GbcaLoc.T("PickRomFolderTitle"),
+            Title = GcwLoc.T("PickRomFolderTitle"),
             AllowMultiple = false
         });
         string? folderPath = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -587,7 +589,7 @@ public class BentoWorkspaceView : Grid
                 StormGcwUiState.Instance.SaveSettings();
             }
             await StormGcwUiState.Instance.Library.ScanDirectoriesAsync(StormGcwUiState.Instance.Settings.RomDirectories);
-            StormGcwUiState.Instance.NotifyStatus(GbcaLoc.Format("FolderAddedFmt", folderPath));
+            StormGcwUiState.Instance.NotifyStatus(GcwLoc.Format("FolderAddedFmt", folderPath));
         }
     }
 
@@ -600,8 +602,8 @@ public class BentoWorkspaceView : Grid
         }
         RebuildModChipsIfNeeded();
         UpdateChipStyles();
-        bool isTable = StormGcwUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        bool isTable = StormGcwUiState.Instance.ActiveViewMode == GcwViewMode.CollectorTable;
+        _viewToggleLabel.Text = GcwLoc.T("ViewToggleLabel");
         _cardsScrollViewer.IsVisible = !isTable;
         _romsWrapPanel.IsVisible = !isTable;
         _collectorTable.IsVisible = isTable;
@@ -620,9 +622,9 @@ public class BentoWorkspaceView : Grid
         {
             var emptyCard = new AuroraGlassCard { Margin = new Thickness(16), Padding = new Thickness(20), MinWidth = 420 };
             var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-            es.Children.Add(new TextBlock { Text = GbcaLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
+            es.Children.Add(new TextBlock { Text = GcwLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
             var addBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, Padding = new Thickness(18, 0) };
-            addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
+            addBtn.Content = new TextBlock { Text = GcwLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
             addBtn.Click += async (_, _) => await PickAndScanFolderAsync();
             es.Children.Add(addBtn);
             var drvRow = new WrapPanel { Orientation = Orientation.Horizontal };

@@ -131,6 +131,69 @@ object ShaderRepository {
         }
     }
 
+    private val BUILTIN_WRAPPER_CANONICAL_KEYS = setOf(
+        "nearest",
+        "bilinear",
+        "sharp-bilinear",
+        "crt-scanlines",
+        "fsr1-easu-rcas",
+        "fsr3-temporal-rcas",
+    )
+
+    internal fun normalizeShaderPath(path: String?): String {
+        val raw = path?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        val unified = raw.replace('\\', '/')
+        return runCatching { File(unified).canonicalPath.replace('\\', '/') }
+            .getOrElse { unified }
+    }
+
+    internal fun canonicalShaderEffectKey(id: String, pathOrRel: String): String {
+        val fileStem = File(pathOrRel.replace('\\', '/')).nameWithoutExtension.lowercase(java.util.Locale.ROOT)
+        val normId = id.trim().lowercase(java.util.Locale.ROOT)
+        return when {
+            fileStem in setOf("dot", "dot_glsl") || normId.startsWith("dot_") -> "dot"
+            fileStem in setOf("lcd-grid-v2", "lcd_grid_v2") || normId == "ds_builtin_lcd" -> "lcd-grid-v2"
+            fileStem in setOf("lcd3x", "lcd3x-sharp") -> "lcd3x"
+            fileStem == "crt-geom" -> "crt-geom"
+            fileStem == "crt-lottes" -> "crt-lottes"
+            fileStem == "crt-lottes-fast" -> "crt-lottes-fast"
+            fileStem == "crt-easymode" -> "crt-easymode"
+            fileStem == "zfast-crt" -> "zfast-crt"
+            fileStem in setOf("sabr", "sabr-v3") -> "sabr"
+            fileStem in setOf("vhs", "vhs-retro") -> "vhs"
+            fileStem in setOf("xbrz-freescale", "xbrz-smooth") -> "xbrz"
+            fileStem == "hq2x" || normId == "ds_builtin_hq4x" -> "hq2x"
+            fileStem == "adaptive-sharpen" || normId == "ds_builtin_ai_upscale" -> "adaptive-sharpen"
+            fileStem.isNotBlank() -> fileStem
+            else -> normId
+        }
+    }
+
+    internal fun deduplicateShaderPresets(presets: List<RetroArchShaderPreset>): List<RetroArchShaderPreset> {
+        val seenIds = HashSet<String>()
+        val seenPaths = HashSet<String>()
+        val seenCanonicalKeys = HashSet<String>()
+        val out = ArrayList<RetroArchShaderPreset>(presets.size)
+        for (preset in presets) {
+            if (preset.path.isBlank()) {
+                if (seenIds.add(preset.id)) out.add(preset)
+                continue
+            }
+            val normPath = normalizeShaderPath(preset.path).lowercase(java.util.Locale.ROOT)
+            val normId = preset.id.trim().lowercase(java.util.Locale.ROOT)
+            if (preset.isBuiltIn) {
+                val cKey = canonicalShaderEffectKey(preset.id, preset.path)
+                if (cKey in BUILTIN_WRAPPER_CANONICAL_KEYS) continue
+                if (!seenCanonicalKeys.add(cKey)) continue
+            }
+            if (!seenIds.add(normId)) continue
+            if (normPath.isNotBlank() && !seenPaths.add(normPath)) continue
+            out.add(preset)
+        }
+        return out
+    }
+
     fun listPresets(context: Context): List<RetroArchShaderPreset> {
         ensureExtracted(context)
         val dir = shadersDir(context)
@@ -148,6 +211,7 @@ object ShaderRepository {
         )
         val builtInByFile = BUILT_INS.associateBy { it.file }
         val addedPaths = HashSet<String>()
+        val addedCanonical = HashSet<String>()
         runCatching {
             val catJson = context.assets.open("shaders/shaders_catalog.json").bufferedReader().use { it.readText() }
             val arr = org.json.JSONArray(catJson)
@@ -157,16 +221,21 @@ object ShaderRepository {
                 if (rel.isBlank()) continue
                 val f = File(dir, rel)
                 if (!f.isFile) continue
+                val id = obj.optString("id").ifBlank { rel }
+                val cKey = canonicalShaderEffectKey(id, rel)
+                if (cKey in BUILTIN_WRAPPER_CANONICAL_KEYS) continue
+                if (!addedCanonical.add(cKey)) continue
+                val normPath = normalizeShaderPath(f.absolutePath)
+                addedPaths.add(normPath)
                 val match = builtInByFile[rel] ?: builtInByFile[f.name]
                 val grp = obj.optString("group", obj.optString("category", "pixel")).ifBlank { "pixel" }
                 val featured = obj.optBoolean("featured", false)
-                addedPaths.add(f.absolutePath)
                 result.add(
                     RetroArchShaderPreset(
-                        id = obj.optString("id").ifBlank { rel },
+                        id = id,
                         name = if (match != null) StormGcwApplication.appString(match.displayNameRes) else obj.optString("name", f.nameWithoutExtension),
                         description = if (match != null) StormGcwApplication.appString(match.descRes) else "",
-                        path = f.absolutePath,
+                        path = normPath,
                         isBuiltIn = true,
                         displayNameRes = match?.displayNameRes ?: 0,
                         descriptionRes = match?.descRes ?: 0,
@@ -178,13 +247,16 @@ object ShaderRepository {
         }
         for (def in BUILT_INS) {
             val f = File(dir, def.file)
-            if (f.exists() && addedPaths.add(f.absolutePath)) {
+            val cKey = canonicalShaderEffectKey(def.file, def.file)
+            if (cKey in BUILTIN_WRAPPER_CANONICAL_KEYS) continue
+            val normPath = normalizeShaderPath(f.absolutePath)
+            if (f.exists() && addedCanonical.add(cKey) && addedPaths.add(normPath)) {
                 result.add(
                     RetroArchShaderPreset(
                         id = def.file,
                         name = StormGcwApplication.appString(def.displayNameRes),
                         description = StormGcwApplication.appString(def.descRes),
-                        path = f.absolutePath,
+                        path = normPath,
                         isBuiltIn = true,
                         displayNameRes = def.displayNameRes,
                         descriptionRes = def.descRes,
@@ -198,20 +270,23 @@ object ShaderRepository {
             .filter { it.isFile && it.name.endsWith(".slangp", ignoreCase = true) }
             .sortedBy { it.name.lowercase() }
             .forEach { f ->
-                result.add(
-                    RetroArchShaderPreset(
-                        id = "custom/${f.relativeTo(customRoot).path.replace('\\', '/')}",
-                        name = f.nameWithoutExtension,
-                        description = StormGcwApplication.appString(R.string.shader_custom_desc),
-                        path = f.absolutePath,
-                        isBuiltIn = false,
-                        displayNameRes = 0,
-                        descriptionRes = R.string.shader_custom_desc,
-                        category = "custom",
-                    ),
-                )
+                val normPath = normalizeShaderPath(f.absolutePath)
+                if (addedPaths.add(normPath)) {
+                    result.add(
+                        RetroArchShaderPreset(
+                            id = "custom/${f.relativeTo(customRoot).path.replace('\\', '/')}",
+                            name = f.nameWithoutExtension,
+                            description = StormGcwApplication.appString(R.string.shader_custom_desc),
+                            path = normPath,
+                            isBuiltIn = false,
+                            displayNameRes = 0,
+                            descriptionRes = R.string.shader_custom_desc,
+                            category = "custom",
+                        ),
+                    )
+                }
             }
-        return result
+        return deduplicateShaderPresets(result)
     }
 
     suspend fun importCustomShader(context: Context, uri: Uri, displayName: String?): RetroArchShaderPreset? =

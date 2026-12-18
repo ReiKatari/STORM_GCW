@@ -80,8 +80,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.model.ConsoleSystem
 import com.stormgcw.emulator.model.CustomControlPos
 import com.stormgcw.emulator.model.OrientationControlsLayout
@@ -89,15 +91,15 @@ import com.stormgcw.emulator.model.OverlayLayoutPreset
 import com.stormgcw.emulator.model.RightStickMapping
 import com.stormgcw.emulator.model.ScreenRectConfig
 import com.stormgcw.emulator.ui.common.StormBackButtonBottomPadding
-import com.stormgcw.emulator.ui.common.StormBottomBackBar
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
+import com.stormgcw.emulator.ui.common.StormPlatformDropdown
 import com.stormgcw.emulator.ui.common.UnifiedBackButton
 import com.stormgcw.emulator.ui.common.WatermelonSwitch
 import com.stormgcw.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgcw.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgcw.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgcw.emulator.ui.emulator.skin.ConsoleSkinOverlayView
-import com.stormgcw.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormgcw.emulator.ui.emulator.skin.GcwSkinId
 import com.stormgcw.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormgcw.emulator.ui.theme.AppOrientationManager
 import com.stormgcw.emulator.ui.theme.AppThemeManager
@@ -177,7 +179,7 @@ private fun LayoutEditorScreen(
     val colors = watermelon
     var activeSystem by remember { mutableStateOf(initialSystem) }
     val initialSnapshots = remember {
-        ConsoleSystem.entries.associateWith { GbcaPrefs.getOverlayProfile(it) }
+        ConsoleSystem.entries.associateWith { GcwPrefs.getOverlayProfile(it) }
     }
     var draftProfiles by remember { mutableStateOf(initialSnapshots) }
     val undoStack = remember { mutableStateListOf<Pair<ConsoleSystem, com.stormgcw.emulator.model.SystemOverlayProfile>>() }
@@ -189,7 +191,7 @@ private fun LayoutEditorScreen(
     var livePressedLabel by remember { mutableStateOf<String?>(null) }
     var showExitConfirm by remember { mutableStateOf(false) }
 
-    val profile = draftProfiles[activeSystem] ?: GbcaPrefs.getOverlayProfile(activeSystem)
+    val profile = draftProfiles[activeSystem] ?: GcwPrefs.getOverlayProfile(activeSystem)
     val hasUnsavedChanges = remember(draftProfiles, initialSnapshots) {
         ConsoleSystem.entries.any { draftProfiles[it] != initialSnapshots[it] }
     }
@@ -209,7 +211,7 @@ private fun LayoutEditorScreen(
         ConsoleSystem.entries.forEach { sys ->
             val draft = draftProfiles[sys]
             if (draft != null && draft != initialSnapshots[sys]) {
-                GbcaPrefs.saveOverlayProfile(sys, draft)
+                GcwPrefs.saveOverlayProfile(sys, draft)
             }
         }
         onDone()
@@ -228,7 +230,7 @@ private fun LayoutEditorScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
         configuration.screenWidthDp > configuration.screenHeightDp
-    val coreCfg = GbcaPrefs.coreConfigState.value
+    val coreCfg = GcwPrefs.coreConfigState.value
     val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
     val currentControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
 
@@ -252,10 +254,13 @@ private fun LayoutEditorScreen(
         setDraftProfile(next, recordUndo = recordUndo)
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF05070E)),
+    ) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
     ) {
         // Docked Top Toolbar (strictly outside canvas: zero overlap with controls or screen preview)
         Surface(
@@ -268,36 +273,28 @@ private fun LayoutEditorScreen(
                     .fillMaxWidth()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                if (isLandscape) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        UnifiedBackButton(onClick = ::requestExit)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StormPlatformDropdown(
+                        selectedSystem = activeSystem,
+                        onSelectSystem = { activeSystem = it },
+                        compact = true,
+                        modifier = Modifier.weight(if (isLandscape) 0.42f else 1f),
+                    )
+                    if (isLandscape) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.58f)
                                 .horizontalScroll(rememberScrollState()),
                         ) {
-                            ConsoleSystem.entries.forEach { sys ->
-                                val sel = sys == activeSystem
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (sel) colors.green else colors.surface2)
-                                        .clickable { activeSystem = sys }
-                                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                                ) {
-                                    Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
-                            Spacer(Modifier.width(4.dp))
                             LayoutEditorActionChips(
                                 panelExpanded = panelExpanded,
                                 onTogglePanel = { panelExpanded = !panelExpanded },
@@ -317,34 +314,15 @@ private fun LayoutEditorScreen(
                                     livePressedLabel = null
                                 },
                                 onReset = {
-                                    val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                    val def = GcwPrefs.defaultOverlayFor(activeSystem)
                                     setDraftProfile(def, recordUndo = true)
                                 },
                                 onDone = { saveAllAndExit() },
                             )
                         }
                     }
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        ConsoleSystem.entries.forEach { sys ->
-                            val sel = sys == activeSystem
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (sel) colors.green else colors.surface2)
-                                    .clickable { activeSystem = sys }
-                                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                            ) {
-                                Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    }
+                }
+                if (!isLandscape) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -371,7 +349,7 @@ private fun LayoutEditorScreen(
                                 livePressedLabel = null
                             },
                             onReset = {
-                                val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                val def = GcwPrefs.defaultOverlayFor(activeSystem)
                                 setDraftProfile(def, recordUndo = true)
                             },
                             onDone = { saveAllAndExit() },
@@ -551,9 +529,9 @@ private fun LayoutEditorScreen(
             val nativeW = 256
             val nativeH = 240
             val activeSkin = if (coreCfg.consoleSkinEnabled) {
-                GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(activeSystem), activeSystem)
+                GcwSkinId.fromKey(GcwPrefs.getSkinKey(activeSystem), activeSystem)
             } else {
-                GbcaSkinId.NONE
+                GcwSkinId.NONE
             }
             val viewportRect = computeGameViewportRect(
                 containerW = w.roundToInt(),
@@ -570,11 +548,11 @@ private fun LayoutEditorScreen(
                     currentScreenCfg.screenPreset == 2 ||
                     (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
                 )
-            if (!hideSkinNow && activeSkin != GbcaSkinId.NONE) {
+            if (!hideSkinNow && activeSkin != GcwSkinId.NONE) {
                 ConsoleSkinOverlayView(
                     skinId = activeSkin,
                     screenRect = viewportRect,
-                    dimmingPercent = GbcaPrefs.getSkinDimming(activeSystem),
+                    dimmingPercent = GcwPrefs.getSkinDimming(activeSystem),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else if (!hideSkinNow &&
@@ -589,14 +567,22 @@ private fun LayoutEditorScreen(
                 )
             }
 
-        // Alignment center snap guides + optional snap grid overlay
+        // Alignment center snap guides + rulers + optional snap grid overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val rulerCol = colors.text3.copy(alpha = 0.65f)
+            for (step in 1 until 20) {
+                val frac = step * 0.05f
+                val isQuarter = step % 5 == 0
+                val tickLen = if (isQuarter) 14f else 7f
+                drawLine(rulerCol, Offset(size.width * frac, 0f), Offset(size.width * frac, tickLen), strokeWidth = if (isQuarter) 1.6f else 1f)
+                drawLine(rulerCol, Offset(0f, size.height * frac), Offset(tickLen, size.height * frac), strokeWidth = if (isQuarter) 1.6f else 1f)
+            }
             if (snapToGrid) {
                 val gridStep = 0.05f
                 var gx = gridStep
                 while (gx < 1f) {
                     drawLine(
-                        color = colors.green.copy(alpha = 0.14f),
+                        color = colors.green.copy(alpha = 0.16f),
                         start = Offset(size.width * gx, 0f),
                         end = Offset(size.width * gx, size.height),
                         strokeWidth = 1f,
@@ -606,7 +592,7 @@ private fun LayoutEditorScreen(
                 var gy = gridStep
                 while (gy < 1f) {
                     drawLine(
-                        color = colors.green.copy(alpha = 0.14f),
+                        color = colors.green.copy(alpha = 0.16f),
                         start = Offset(0f, size.height * gy),
                         end = Offset(size.width, size.height * gy),
                         strokeWidth = 1f,
@@ -1082,9 +1068,28 @@ private fun LayoutEditorScreen(
         } // End canvas BoxWithConstraints
 
         if (!isLandscape) {
-            StormBottomBackBar(onBack = ::requestExit)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .stormHorizontalSafePadding()
+                    .padding(top = 4.dp, bottom = StormBackButtonBottomPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = ::requestExit)
+            }
         }
     } // End outer Column
+    if (isLandscape) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .stormHorizontalSafePadding()
+                .padding(bottom = StormBackButtonBottomPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            UnifiedBackButton(onClick = ::requestExit)
+        }
+    }
 
     if (panelExpanded) {
         var editLandscapeScreen by remember(panelExpanded, isLandscape) { mutableStateOf(isLandscape) }
@@ -1203,7 +1208,7 @@ private fun LayoutEditorScreen(
                     }
                     WatermelonSwitch(
                         checked = coreCfg.consoleSkinEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                        onCheckedChange = { c -> GcwPrefs.setConsoleSkinEnabled(c) },
                     )
                 }
 
@@ -1367,16 +1372,37 @@ private fun LayoutEditorScreen(
                     WatermelonSwitch(checked = profile.showDpad, onCheckedChange = { c -> setDraftProfile(profile.copy(showDpad = c)) })
                 }
                 if (profile.showDpad) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.sp)
+                    val effLeft = profile.effectiveLeftControlMode(activeSystem)
+                    val leftChoices = if (activeSystem.isArcadePlatform) {
+                        listOf(1 to R.string.left_ctrl_arcade_lever, 2 to R.string.left_ctrl_floating_stick)
+                    } else {
+                        listOf(0 to R.string.left_ctrl_dpad, 1 to R.string.left_ctrl_virtual_stick, 2 to R.string.left_ctrl_floating_stick)
+                    }
+                    Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        leftChoices.forEach { (modeId, lblRes) ->
+                            val sel = effLeft == modeId
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                    .clickable { setDraftProfile(profile.copy(leftControlMode = modeId, useAnalogStick = modeId != 0)) }
+                                    .padding(vertical = 7.dp, horizontal = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(lblRes), color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        WatermelonSwitch(checked = profile.useAnalogStick, onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) })
                     }
                     ScreenSliderRow(stringResource(R.string.layout_stick) + " / " + stringResource(R.string.layout_dpad), "${(currentControls.dpadPos.scale * 100f).roundToInt()}%", currentControls.dpadPos.scale, 0.60f..1.60f) { s ->
                         updateControls(recordUndo = false) { it.copy(dpadPos = it.dpadPos.copy(scale = s)) }
                     }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_left_handed_mode), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(checked = profile.useLeftHandedMode, onCheckedChange = { c -> setDraftProfile(profile.copy(useLeftHandedMode = c)) })
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1588,6 +1614,7 @@ private fun LayoutEditorScreen(
                 }
             }
         } // End exit confirm if
+    }
 }
 
 @Composable

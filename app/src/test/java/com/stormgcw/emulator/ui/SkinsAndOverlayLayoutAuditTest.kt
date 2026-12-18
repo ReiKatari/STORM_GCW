@@ -1,17 +1,17 @@
 package com.stormgcw.emulator.ui
 
 import androidx.compose.ui.geometry.Rect
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.data.RomRepository
 import com.stormgcw.emulator.model.ConsoleSystem
-import com.stormgcw.emulator.model.GbcaCoreConfig
+import com.stormgcw.emulator.model.GcwCoreConfig
 import com.stormgcw.emulator.model.OverlayLayoutPreset
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.model.ScreenRectConfig
 import com.stormgcw.emulator.model.SystemOverlayProfile
 import com.stormgcw.emulator.ui.emulator.overlay.ResolvedControlRects
 import com.stormgcw.emulator.ui.emulator.overlay.computeOverlayControlRects
-import com.stormgcw.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormgcw.emulator.ui.emulator.skin.GcwSkinId
 import com.stormgcw.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormgcw.emulator.ui.library.resolveRomRegionBadge
 import org.junit.Assert.assertEquals
@@ -74,9 +74,15 @@ class SkinsAndOverlayLayoutAuditTest {
             Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
 
         if (profile.showDpad) {
-            out += "DPAD" to circleBox(r.dpadCenter.x, r.dpadCenter.y, r.dpadRadius)
-            if (r.secDpadCenter != null && r.secDpadRadius > 0f) {
-                out += "SEC_DPAD" to circleBox(r.secDpadCenter!!.x, r.secDpadCenter!!.y, r.secDpadRadius)
+            r.dpadCenter?.let { dc ->
+                if (r.dpadRadius > 0f) {
+                    out += "DPAD" to circleBox(dc.x, dc.y, r.dpadRadius)
+                }
+            }
+            r.leftStickCenter?.let { sc ->
+                if (r.leftStickRadius > 0f) {
+                    out += "LEFT_STICK" to circleBox(sc.x, sc.y, r.leftStickRadius)
+                }
             }
         }
         if (profile.showRightStick) {
@@ -122,7 +128,7 @@ class SkinsAndOverlayLayoutAuditTest {
     @Test
     fun everyPlatformHasAtLeastTenUniqueConsoleSkinsOnAndroidAndWindows() {
         val androidCounts = ConsoleSystem.entries.associateWith { sys ->
-            GbcaSkinId.forSystem(sys).filter { it != GbcaSkinId.NONE }
+            GcwSkinId.forSystem(sys).filter { it != GcwSkinId.NONE }
         }
         androidCounts.forEach { (sys, skins) ->
             assertTrue("Android $sys skins must be >= 10 (found ${skins.size})", skins.size >= 10)
@@ -132,7 +138,7 @@ class SkinsAndOverlayLayoutAuditTest {
         assertEquals(allAndroidNonNone.size, allAndroidNonNone.map { it.key }.distinct().size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GbcaSettingsStore.cs")
+        val storeCs = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GcwSettingsStore.cs")
             .readText(Charsets.UTF_8)
 
         fun countEnumMembers(enumName: String): Int {
@@ -179,7 +185,7 @@ class SkinsAndOverlayLayoutAuditTest {
         )
 
         for (plat in allPlatforms) {
-            val baseProfile = GbcaPrefs.defaultOverlayFor(plat.system)
+            val baseProfile = GcwPrefs.defaultOverlayFor(plat.system)
             for (preset in presets) {
                 for (turboEnabled in listOf(false, true)) {
                     val profile = baseProfile.copy(
@@ -237,7 +243,7 @@ class SkinsAndOverlayLayoutAuditTest {
                                 val vp = computeGameViewportRect(
                                     containerW = w.toInt(),
                                     containerH = h.toInt(),
-                                    skinId = GbcaSkinId.NONE,
+                                    skinId = GcwSkinId.NONE,
                                     aspectMode = 0,
                                     nativeW = plat.nativeW,
                                     nativeH = plat.nativeH,
@@ -266,9 +272,9 @@ class SkinsAndOverlayLayoutAuditTest {
         val repoRoot = resolveRepoRoot()
 
         // 1. Translate button hidden by default (false) on Android & Windows
-        val cfg = GbcaCoreConfig()
+        val cfg = GcwCoreConfig()
         assertFalse("Android showTranslateButton must default to false", cfg.showTranslateButton)
-        val winStore = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GbcaSettingsStore.cs").readText(Charsets.UTF_8)
+        val winStore = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GcwSettingsStore.cs").readText(Charsets.UTF_8)
         assertTrue(
             "Windows ShowTranslateButton must default to false",
             winStore.contains("public bool ShowTranslateButton { get; set; } = false;"),
@@ -280,7 +286,7 @@ class SkinsAndOverlayLayoutAuditTest {
         listOf("\"FCEUmm\"", "\"Nestopia\"", "\"mGBA\"", "\"SameBoy\"", "\"PokeMini\"").forEach { forbidden ->
             assertFalse("SettingsActivity must not mention $forbidden", settingsKt.contains(forbidden))
         }
-        assertTrue("SettingsActivity credits must list STORM CORE", settingsKt.contains("\"STORM CORE\""))
+        assertFalse("SettingsActivity credits must NOT list STORM CORE", settingsKt.contains("\"STORM CORE\""))
 
         // 3. Windows SettingsView wires STORM COMPILER profiles
         val winSettings = File(repoRoot, "windows/src/StormGcw.UI/Views/Settings/SettingsView.cs")

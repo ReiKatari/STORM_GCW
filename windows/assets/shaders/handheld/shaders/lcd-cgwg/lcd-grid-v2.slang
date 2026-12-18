@@ -80,9 +80,10 @@ float intsmear_func(float z, float coeffs[7])
 
 float intsmear(float x, float dx, float d, float coeffs[7])
 {
-    float zl = clamp((x-dx*0.5)/d,-1.0,1.0);
-    float zh = clamp((x+dx*0.5)/d,-1.0,1.0);
-    return d * ( intsmear_func(zh,coeffs) - intsmear_func(zl,coeffs) )/dx;
+    float safe_dx = max(dx, 1e-4);
+    float zl = clamp((x-safe_dx*0.5)/d,-1.0,1.0);
+    float zh = clamp((x+safe_dx*0.5)/d,-1.0,1.0);
+    return d * ( intsmear_func(zh,coeffs) - intsmear_func(zl,coeffs) )/safe_dx;
 }
 
 void main()
@@ -128,5 +129,5 @@ void main()
 
     averageColor = mat3(cred, cgreen, cblue) * averageColor;
 
-    FragColor = vec4(pow(averageColor, vec3(1.0/outgamma)),0.0);
+    FragColor = vec4(pow(max(averageColor, vec3(0.0)), vec3(1.0/outgamma)),1.0);
 }

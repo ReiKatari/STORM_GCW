@@ -42,12 +42,12 @@ public class NetplayView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.GamepadController, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = GcwLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         stack.Children.Add(titleRow);
 
         _linkStatusText = new TextBlock { FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        _modeSummaryText = new TextBlock { Text = GbcaLoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+        _modeSummaryText = new TextBlock { Text = GcwLoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         _actionNoteText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         stack.Children.Add(_linkStatusText);
         stack.Children.Add(_modeSummaryText);
@@ -62,17 +62,17 @@ public class NetplayView : ScrollViewer
             Width = 300,
             ItemsSource = new[]
             {
-                GbcaLoc.T("MpWiiAuto"),
-                GbcaLoc.T("MpWiiGameCube"),
-                GbcaLoc.T("MpWiiUpright"),
-                GbcaLoc.T("MpWiiSideways"),
-                GbcaLoc.T("MpWiiNunchuk"),
-                GbcaLoc.T("MpWiiClassic"),
-                GbcaLoc.T("MpWiiClassicPro"),
-                GbcaLoc.T("MpWiiMotionPlus"),
-                GbcaLoc.T("MpWiiMotionPlusNunchuk"),
-                GbcaLoc.T("MpWiiTriforce"),
-                GbcaLoc.T("MpWiiArcade")
+                GcwLoc.T("MpWiiAuto"),
+                GcwLoc.T("MpWiiGameCube"),
+                GcwLoc.T("MpWiiUpright"),
+                GcwLoc.T("MpWiiSideways"),
+                GcwLoc.T("MpWiiNunchuk"),
+                GcwLoc.T("MpWiiClassic"),
+                GcwLoc.T("MpWiiClassicPro"),
+                GcwLoc.T("MpWiiMotionPlus"),
+                GcwLoc.T("MpWiiMotionPlusNunchuk"),
+                GcwLoc.T("MpWiiTriforce"),
+                GcwLoc.T("MpWiiArcade")
             },
             SelectedIndex = Math.Clamp((int)s.WiimoteControllerMode, 0, 10)
         };
@@ -84,9 +84,9 @@ public class NetplayView : ScrollViewer
             StormGcwUiState.Instance.SaveSettings();
             RefreshData();
         };
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("MpWiimoteModeLabel"), _wiimoteModeCombo));
+        stack.Children.Add(CreateInputRow(GcwLoc.T("MpWiimoteModeLabel"), _wiimoteModeCombo));
 
-        _gyroCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("MpWiimoteGyroLabel"), IsChecked = s.WiimoteGyroEnabled };
+        _gyroCheck = new AuroraNeonCheckBox { Label = GcwLoc.T("MpWiimoteGyroLabel"), IsChecked = s.WiimoteGyroEnabled };
         _gyroCheck.IsCheckedChanged += (_, v) =>
         {
             StormGcwUiState.Instance.Settings.WiimoteGyroEnabled = v;
@@ -97,31 +97,31 @@ public class NetplayView : ScrollViewer
         stack.Children.Add(_gyroCheck);
 
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudDiscSwapBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SaveSlotRibbon, GcwLoc.T("HudDiscSwapBtn"), () =>
         {
             StormGcwUiState.Instance.Emulator.DiscSwapNext();
-            _actionNoteText.Text = GbcaLoc.T("HudDiscSwapDone");
+            _actionNoteText.Text = GcwLoc.T("HudDiscSwapDone");
         }, isHero: true));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, GbcaLoc.T("HudInsertCoinBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, GcwLoc.T("HudInsertCoinBtn"), () =>
         {
             StormGcwUiState.Instance.Emulator.InsertCoin(0);
-            _actionNoteText.Text = GbcaLoc.T("HudInsertCoinDone");
+            _actionNoteText.Text = GcwLoc.T("HudInsertCoinDone");
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.LoadSlotArrow, GbcaLoc.T("HudServiceBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.LoadSlotArrow, GcwLoc.T("HudServiceBtn"), () =>
         {
             StormGcwUiState.Instance.Emulator.PressService();
-            _actionNoteText.Text = GbcaLoc.T("HudServiceDone");
+            _actionNoteText.Text = GcwLoc.T("HudServiceDone");
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("HudTestBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GcwLoc.T("HudTestBtn"), () =>
         {
             StormGcwUiState.Instance.Emulator.PressTest();
-            _actionNoteText.Text = GbcaLoc.T("HudTestDone");
+            _actionNoteText.Text = GcwLoc.T("HudTestDone");
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GcwLoc.T("NavSettings"), () =>
             StormGcwUiState.Instance.SetNavSection(NavSectionKind.Settings)));
         stack.Children.Add(btnRow);
         stack.Children.Add(_actionNoteText);
@@ -131,7 +131,7 @@ public class NetplayView : ScrollViewer
         Content = rootStack;
 
         StormThemeBrushes.BindTheme(this, RefreshData);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
+        GcwLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
         RefreshData();
     }
 
@@ -143,11 +143,11 @@ public class NetplayView : ScrollViewer
             return;
         }
         var s = StormGcwUiState.Instance.Settings;
-        _titleBlock.Text = GbcaLoc.T("MpSectionTitle");
-        _modeSummaryText.Text = GbcaLoc.T("MpUiBannerDesc");
+        _titleBlock.Text = GcwLoc.T("MpSectionTitle");
+        _modeSummaryText.Text = GcwLoc.T("MpUiBannerDesc");
         _linkStatusText.Text = s.WiimoteGyroEnabled
-            ? GbcaLoc.T("MpStatusGyroActive")
-            : GbcaLoc.T("MpStatusStandard");
+            ? GcwLoc.T("MpStatusGyroActive")
+            : GcwLoc.T("MpStatusStandard");
         _linkStatusText.Foreground = StormThemeBrushes.Accent;
     }
 

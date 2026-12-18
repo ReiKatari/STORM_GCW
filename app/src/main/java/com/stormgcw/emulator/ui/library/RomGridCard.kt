@@ -30,6 +30,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
@@ -58,7 +59,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgcw.emulator.R
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.model.RomModTagExtractor
 import com.stormgcw.emulator.sgw.SgwInstalledMeta
@@ -270,7 +271,7 @@ fun RomGridCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val cardStyle = AppThemeManager.cardStyleState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
@@ -564,6 +565,22 @@ fun RomGridCard(
                 if (cfg.showRaBadge && hasRaAchievements) {
                     RaTrophyBadge()
                 }
+                if (rom.isCloudSgw) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xD90F172A))
+                            .border(0.7.dp, Color(0x9938BDF8), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.5.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Cloud,
+                            contentDescription = "SGW",
+                            tint = Color(0xFF38BDF8),
+                            modifier = Modifier.size(10.dp),
+                        )
+                    }
+                }
             }
         }
 
@@ -648,7 +665,7 @@ fun RomListRow(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = GcwPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val (regFlag, regCode) = remember(rom.gameCode, rom.fileName, rom.region) { resolveRomRegionBadge(rom) }
     val isTranslated = remember(rom.fileName, installedMeta) {
@@ -881,6 +898,22 @@ fun RomListRow(
                     ) {
                         if (cfg.showRaBadge && hasRaAchievements) {
                             RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                        }
+                        if (rom.isCloudSgw) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xD90F172A))
+                                    .border(0.7.dp, Color(0x9938BDF8), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Cloud,
+                                    contentDescription = "SGW",
+                                    tint = Color(0xFF38BDF8),
+                                    modifier = Modifier.size(9.dp),
+                                )
+                            }
                         }
                         if (versionLabel.isNotBlank()) {
                             StormColorPill(

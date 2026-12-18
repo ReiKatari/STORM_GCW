@@ -1,0 +1,593 @@
+// Copyright (c) 2026 STORM TEAM. All rights reserved.
+// Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
+
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using SkiaSharp;
+using StormGcw.Core.Configuration;
+using StormGcw.Core.Localization;
+using StormGcw.Core.Native;
+using StormGcw.UI.Common;
+
+namespace StormGcw.UI.Views.Emulation;
+
+public enum HardwareShellForm
+{
+    GameCube = 0,
+    PanasonicQ = 1,
+    Wii = 2,
+    TriforceArcade = 3,
+    WiiArcade = 4,
+    Aurora = 5,
+}
+
+public sealed record ConsoleSkinPalette(
+    string DisplayName,
+    SKColor BodyTop,
+    SKColor BodyBottom,
+    SKColor BezelOuter,
+    SKColor BezelInner,
+    SKColor AccentColor,
+    SKColor SecondaryTrim,
+    SKColor TextColor,
+    SKColor PowerLedColor,
+    HardwareShellForm Form,
+    bool IsTranslucent,
+    bool IsMetallic,
+    string BrandTitle
+)
+{
+    public bool IsArcade => Form is HardwareShellForm.TriforceArcade or HardwareShellForm.WiiArcade;
+    public bool IsNeon => Form == HardwareShellForm.Aurora;
+}
+
+/// <summary>
+/// SkiaSharp photorealistic 3D console chassis renderer for all 5 GCW platforms
+/// (10 unique skins + None per platform = 50 total skins).
+/// </summary>
+public static class GcwConsoleSkinRenderer
+{
+    public static ConsoleSkinPalette GetGameCubePalette(GameCubeConsoleSkin skin) => skin switch
+    {
+        GameCubeConsoleSkin.Indigo => new("GameCube Indigo", SKColor.Parse("#5B4FC4"), SKColor.Parse("#372E8C"), SKColor.Parse("#312E81"), SKColor.Parse("#141229"), SKColor.Parse("#818CF8"), SKColor.Parse("#4338CA"), SKColor.Parse("#EEF2FF"), SKColor.Parse("#F97316"), HardwareShellForm.GameCube, false, false, "NINTENDO GAMECUBE"),
+        GameCubeConsoleSkin.JetBlack => new("GameCube Jet Black", SKColor.Parse("#27272A"), SKColor.Parse("#111114"), SKColor.Parse("#52525B"), SKColor.Parse("#0B0B0E"), SKColor.Parse("#818CF8"), SKColor.Parse("#1F2937"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#F97316"), HardwareShellForm.GameCube, false, false, "GC JET BLACK"),
+        GameCubeConsoleSkin.Platinum => new("GameCube Platinum", SKColor.Parse("#D4D7DD"), SKColor.Parse("#949BA7"), SKColor.Parse("#475569"), SKColor.Parse("#181C24"), SKColor.Parse("#6366F1"), SKColor.Parse("#64748B"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#38BDF8"), HardwareShellForm.GameCube, false, true, "GC PLATINUM"),
+        GameCubeConsoleSkin.SpiceOrange => new("Spice Orange Cube", SKColor.Parse("#EA580C"), SKColor.Parse("#9A3412"), SKColor.Parse("#431407"), SKColor.Parse("#1A0D07"), SKColor.Parse("#FDBA74"), SKColor.Parse("#C2410C"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FACC15"), HardwareShellForm.GameCube, false, false, "SPICE ORANGE"),
+        GameCubeConsoleSkin.SymphonicGreen => new("Symphonic Mint Green", SKColor.Parse("#34D399"), SKColor.Parse("#065F46"), SKColor.Parse("#064E3B"), SKColor.Parse("#081C16"), SKColor.Parse("#A7F3D0"), SKColor.Parse("#047857"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#34D399"), HardwareShellForm.GameCube, false, false, "SYMPHONIC GREEN"),
+        GameCubeConsoleSkin.EmeraldBlue => new("Emerald Blue Cube", SKColor.Parse("#0EA5E9"), SKColor.Parse("#0369A1"), SKColor.Parse("#0C4A6E"), SKColor.Parse("#081624"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0284C7"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.GameCube, false, false, "EMERALD BLUE"),
+        GameCubeConsoleSkin.HanshinTigers => new("Championship Pinstripe", SKColor.Parse("#FACC15"), SKColor.Parse("#A16207"), SKColor.Parse("#18181B"), SKColor.Parse("#12110A"), SKColor.Parse("#FEF08A"), SKColor.Parse("#27272A"), SKColor.Parse("#FEFCE8"), SKColor.Parse("#FACC15"), HardwareShellForm.GameCube, false, false, "CHAMPION CUBE"),
+        GameCubeConsoleSkin.TransparentCrystal => new("GameCube Crystal (PCB)", SKColor.Parse("#A5B4FC"), SKColor.Parse("#4338CA"), SKColor.Parse("#6366F1"), SKColor.Parse("#13152A"), SKColor.Parse("#C7D2FE"), SKColor.Parse("#312E81"), SKColor.Parse("#EEF2FF"), SKColor.Parse("#818CF8"), HardwareShellForm.GameCube, true, false, "GC CRYSTAL"),
+        GameCubeConsoleSkin.StormAurora => new("STORM AURORA GC", SKColor.Parse("#12102C"), SKColor.Parse("#050510"), SKColor.Parse("#6366F1"), SKColor.Parse("#090818"), SKColor.Parse("#00E5FF"), SKColor.Parse("#818CF8"), SKColor.Parse("#E0E7FF"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM GC AURORA"),
+        GameCubeConsoleSkin.StormStyle => new("STORM STYLE GC", SKColor.Parse("#1A1330"), SKColor.Parse("#080614"), SKColor.Parse("#818CF8"), SKColor.Parse("#0E0B1A"), SKColor.Parse("#F43F5E"), SKColor.Parse("#6366F1"), SKColor.Parse("#EEF2FF"), SKColor.Parse("#818CF8"), HardwareShellForm.Aurora, false, true, "STORM STYLE GC"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#6366F1"), SKColor.Parse("#6366F1"), SKColors.White, SKColor.Parse("#818CF8"), HardwareShellForm.GameCube, false, false, "NINTENDO GAMECUBE"),
+    };
+
+    public static ConsoleSkinPalette GetPanasonicQPalette(PanasonicQConsoleSkin skin) => skin switch
+    {
+        PanasonicQConsoleSkin.SlGc10Silver => new("Panasonic Q SL-GC10", SKColor.Parse("#CBD5E1"), SKColor.Parse("#64748B"), SKColor.Parse("#334155"), SKColor.Parse("#0F172A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#38BDF8"), HardwareShellForm.PanasonicQ, false, true, "PANASONIC Q"),
+        PanasonicQConsoleSkin.BrushedChrome => new("Q Brushed Chrome", SKColor.Parse("#E2E8F0"), SKColor.Parse("#94A3B8"), SKColor.Parse("#475569"), SKColor.Parse("#111827"), SKColor.Parse("#60A5FA"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22D3EE"), HardwareShellForm.PanasonicQ, false, true, "Q CHROME"),
+        PanasonicQConsoleSkin.DvdObsidian => new("Q DVD Obsidian", SKColor.Parse("#1E293B"), SKColor.Parse("#0F172A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#080D16"), SKColor.Parse("#38BDF8"), SKColor.Parse("#334155"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.PanasonicQ, false, true, "Q DVD OBSIDIAN"),
+        PanasonicQConsoleSkin.OledBlue => new("Q OLED Cyan Deck", SKColor.Parse("#475569"), SKColor.Parse("#1E293B"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#0B1420"), SKColor.Parse("#22D3EE"), SKColor.Parse("#0284C7"), SKColor.Parse("#ECFEFF"), SKColor.Parse("#22D3EE"), HardwareShellForm.PanasonicQ, false, true, "PANASONIC OLED"),
+        PanasonicQConsoleSkin.PlatinumAudio => new("Q Platinum Hi-Fi", SKColor.Parse("#D6D3D1"), SKColor.Parse("#78716C"), SKColor.Parse("#57534E"), SKColor.Parse("#1C1917"), SKColor.Parse("#A8A29E"), SKColor.Parse("#44403C"), SKColor.Parse("#FAFAF9"), SKColor.Parse("#38BDF8"), HardwareShellForm.PanasonicQ, false, true, "Q HI-FI AUDIO"),
+        PanasonicQConsoleSkin.TitaniumMirror => new("Q Titanium Mirror", SKColor.Parse("#94A3B8"), SKColor.Parse("#334155"), SKColor.Parse("#1E293B"), SKColor.Parse("#0B111A"), SKColor.Parse("#93C5FD"), SKColor.Parse("#475569"), SKColor.Parse("#F1F5F9"), SKColor.Parse("#60A5FA"), HardwareShellForm.PanasonicQ, false, true, "Q TITANIUM"),
+        PanasonicQConsoleSkin.GoldEdition => new("Panasonic Q Gold", SKColor.Parse("#F6D365"), SKColor.Parse("#9A6B12"), SKColor.Parse("#475569"), SKColor.Parse("#16140D"), SKColor.Parse("#FEF08A"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#38BDF8"), HardwareShellForm.PanasonicQ, false, true, "Q GOLD EDITION"),
+        PanasonicQConsoleSkin.TransparentCrystal => new("Q Crystal Chassis", SKColor.Parse("#BAE6FD"), SKColor.Parse("#475569"), SKColor.Parse("#94A3B8"), SKColor.Parse("#0F1826"), SKColor.Parse("#38BDF8"), SKColor.Parse("#334155"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#22D3EE"), HardwareShellForm.PanasonicQ, true, true, "Q CRYSTAL"),
+        PanasonicQConsoleSkin.StormAurora => new("STORM AURORA Q", SKColor.Parse("#0E1A29"), SKColor.Parse("#040912"), SKColor.Parse("#38BDF8"), SKColor.Parse("#07101A"), SKColor.Parse("#00E5FF"), SKColor.Parse("#64748B"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, true, "STORM Q AURORA"),
+        PanasonicQConsoleSkin.StormStyle => new("STORM STYLE Q", SKColor.Parse("#161D29"), SKColor.Parse("#060A10"), SKColor.Parse("#94A3B8"), SKColor.Parse("#0A0F18"), SKColor.Parse("#38BDF8"), SKColor.Parse("#64748B"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#38BDF8"), HardwareShellForm.Aurora, false, true, "STORM STYLE Q"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#64748B"), SKColor.Parse("#64748B"), SKColors.White, SKColor.Parse("#38BDF8"), HardwareShellForm.PanasonicQ, false, true, "PANASONIC Q"),
+    };
+
+    public static ConsoleSkinPalette GetWiiPalette(WiiConsoleSkin skin) => skin switch
+    {
+        WiiConsoleSkin.ArcticWhite => new("Wii Arctic White", SKColor.Parse("#F8FAFC"), SKColor.Parse("#CBD5E1"), SKColor.Parse("#94A3B8"), SKColor.Parse("#181C24"), SKColor.Parse("#06B6D4"), SKColor.Parse("#E2E8F0"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, false, false, "NINTENDO WII"),
+        WiiConsoleSkin.JetBlack => new("Wii Jet Black", SKColor.Parse("#27272A"), SKColor.Parse("#09090B"), SKColor.Parse("#3F3F46"), SKColor.Parse("#0B0C10"), SKColor.Parse("#06B6D4"), SKColor.Parse("#18181B"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, false, false, "WII BLACK"),
+        WiiConsoleSkin.CrimsonRed => new("Wii 25th Crimson", SKColor.Parse("#DC2626"), SKColor.Parse("#7F1D1D"), SKColor.Parse("#991B1B"), SKColor.Parse("#1B0A0C"), SKColor.Parse("#FCA5A5"), SKColor.Parse("#B91C1C"), SKColor.Parse("#FEF2F2"), SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, false, false, "WII RED EDITION"),
+        WiiConsoleSkin.CobaltBlue => new("Wii Family Cobalt", SKColor.Parse("#0284C7"), SKColor.Parse("#0C4A6E"), SKColor.Parse("#38BDF8"), SKColor.Parse("#091624"), SKColor.Parse("#7DD3FC"), SKColor.Parse("#0369A1"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.Wii, false, false, "WII FAMILY BLUE"),
+        WiiConsoleSkin.FamilyEdition => new("Wii Family Slate", SKColor.Parse("#E2E8F0"), SKColor.Parse("#94A3B8"), SKColor.Parse("#0284C7"), SKColor.Parse("#141B26"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#06B6D4"), HardwareShellForm.Wii, false, false, "WII FAMILY"),
+        WiiConsoleSkin.MiniRedBlack => new("Wii Mini Red/Black", SKColor.Parse("#B91C1C"), SKColor.Parse("#18181B"), SKColor.Parse("#27272A"), SKColor.Parse("#101012"), SKColor.Parse("#EF4444"), SKColor.Parse("#450A0A"), SKColor.Parse("#FEF2F2"), SKColor.Parse("#EF4444"), HardwareShellForm.Wii, false, false, "WII MINI"),
+        WiiConsoleSkin.GoldEdition => new("Wii Gold Edition", SKColor.Parse("#ECC94B"), SKColor.Parse("#9A6B12"), SKColor.Parse("#78350F"), SKColor.Parse("#181409"), SKColor.Parse("#FEF08A"), SKColor.Parse("#92400E"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, false, true, "WII GOLD"),
+        WiiConsoleSkin.TransparentCrystal => new("Wii Crystal (PCB)", SKColor.Parse("#67E8F9"), SKColor.Parse("#0E7490"), SKColor.Parse("#94A3B8"), SKColor.Parse("#0D1C24"), SKColor.Parse("#A5F3FC"), SKColor.Parse("#0891B2"), SKColor.Parse("#ECFEFF"), SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, true, false, "WII CRYSTAL"),
+        WiiConsoleSkin.StormAurora => new("STORM AURORA WII", SKColor.Parse("#081B24"), SKColor.Parse("#030B10"), SKColor.Parse("#06B6D4"), SKColor.Parse("#061016"), SKColor.Parse("#00E5FF"), SKColor.Parse("#38BDF8"), SKColor.Parse("#ECFEFF"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM WII AURORA"),
+        WiiConsoleSkin.StormStyle => new("STORM STYLE WII", SKColor.Parse("#0E1726"), SKColor.Parse("#040810"), SKColor.Parse("#22D3EE"), SKColor.Parse("#09101C"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0284C7"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#22D3EE"), HardwareShellForm.Aurora, false, true, "STORM STYLE WII"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#06B6D4"), SKColor.Parse("#06B6D4"), SKColors.White, SKColor.Parse("#22D3EE"), HardwareShellForm.Wii, false, false, "NINTENDO WII"),
+    };
+
+    public static ConsoleSkinPalette GetTriforcePalette(TriforceConsoleSkin skin) => skin switch
+    {
+        TriforceConsoleSkin.SegaVirtua => new("Triforce Virtua Orange", SKColor.Parse("#EA580C"), SKColor.Parse("#7C2D12"), SKColor.Parse("#431407"), SKColor.Parse("#160C07"), SKColor.Parse("#FACC15"), SKColor.Parse("#9A3412"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FB923C"), HardwareShellForm.TriforceArcade, false, false, "SEGA TRIFORCE"),
+        TriforceConsoleSkin.FZeroAxDeluxe => new("F-Zero AX Cockpit", SKColor.Parse("#1D4ED8"), SKColor.Parse("#0F172A"), SKColor.Parse("#FACC15"), SKColor.Parse("#0A1020"), SKColor.Parse("#FACC15"), SKColor.Parse("#EA580C"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#FACC15"), HardwareShellForm.TriforceArcade, false, false, "F-ZERO AX CAB"),
+        TriforceConsoleSkin.MarioKartGp => new("Mario Kart GP Cab", SKColor.Parse("#DC2626"), SKColor.Parse("#7F1D1D"), SKColor.Parse("#E2E8F0"), SKColor.Parse("#140D0E"), SKColor.Parse("#FACC15"), SKColor.Parse("#2563EB"), SKColor.Parse("#FEF2F2"), SKColor.Parse("#22C55E"), HardwareShellForm.TriforceArcade, false, false, "MARIO KART GP"),
+        TriforceConsoleSkin.NamcoCabinet => new("Namco Cycraft Cab", SKColor.Parse("#334155"), SKColor.Parse("#0F172A"), SKColor.Parse("#FB923C"), SKColor.Parse("#0C1018"), SKColor.Parse("#F97316"), SKColor.Parse("#1E293B"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FB923C"), HardwareShellForm.TriforceArcade, false, false, "TRIFORCE JVS"),
+        TriforceConsoleSkin.SteelJvs => new("Steel JVS Baseboard", SKColor.Parse("#94A3B8"), SKColor.Parse("#334155"), SKColor.Parse("#475569"), SKColor.Parse("#12161E"), SKColor.Parse("#FB923C"), SKColor.Parse("#1E293B"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#FB923C"), HardwareShellForm.TriforceArcade, false, true, "AM-BASEBOARD"),
+        TriforceConsoleSkin.CyberBlue => new("Triforce Cyber Blue", SKColor.Parse("#0369A1"), SKColor.Parse("#082F49"), SKColor.Parse("#38BDF8"), SKColor.Parse("#07131E"), SKColor.Parse("#FB923C"), SKColor.Parse("#0284C7"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.TriforceArcade, false, false, "CYBER TRIFORCE"),
+        TriforceConsoleSkin.GoldEdition => new("Triforce Grand Prix Gold", SKColor.Parse("#ECC94B"), SKColor.Parse("#9A6B12"), SKColor.Parse("#7C2D12"), SKColor.Parse("#191208"), SKColor.Parse("#FEF08A"), SKColor.Parse("#EA580C"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#FACC15"), HardwareShellForm.TriforceArcade, false, true, "TRIFORCE GOLD"),
+        TriforceConsoleSkin.TransparentCrystal => new("Triforce Crystal DIMM", SKColor.Parse("#FB923C"), SKColor.Parse("#9A3412"), SKColor.Parse("#FDBA74"), SKColor.Parse("#1C1009"), SKColor.Parse("#FACC15"), SKColor.Parse("#C2410C"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FB923C"), HardwareShellForm.TriforceArcade, true, false, "TRIFORCE PCB"),
+        TriforceConsoleSkin.StormAurora => new("STORM AURORA TRI", SKColor.Parse("#241008"), SKColor.Parse("#0B0503"), SKColor.Parse("#EA580C"), SKColor.Parse("#120805"), SKColor.Parse("#00E5FF"), SKColor.Parse("#FB923C"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM TRIFORCE"),
+        TriforceConsoleSkin.StormStyle => new("STORM STYLE TRI", SKColor.Parse("#1E1216"), SKColor.Parse("#0A0608"), SKColor.Parse("#FB923C"), SKColor.Parse("#10090C"), SKColor.Parse("#F43F5E"), SKColor.Parse("#EA580C"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FB923C"), HardwareShellForm.Aurora, false, true, "STORM STYLE TRI"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#EA580C"), SKColor.Parse("#EA580C"), SKColors.White, SKColor.Parse("#FB923C"), HardwareShellForm.TriforceArcade, false, false, "SEGA TRIFORCE"),
+    };
+
+    public static ConsoleSkinPalette GetWiiBasedPalette(WiiBasedConsoleSkin skin) => skin switch
+    {
+        WiiBasedConsoleSkin.TatsunokoCab => new("Tatsunoko Arcade Cab", SKColor.Parse("#7C3AED"), SKColor.Parse("#3B0764"), SKColor.Parse("#A78BFA"), SKColor.Parse("#120922"), SKColor.Parse("#F43F5E"), SKColor.Parse("#6D28D9"), SKColor.Parse("#F5F3FF"), SKColor.Parse("#A78BFA"), HardwareShellForm.WiiArcade, false, false, "WII ARCADE"),
+        WiiBasedConsoleSkin.NamcoArcade => new("Namco Wii Board", SKColor.Parse("#6D28D9"), SKColor.Parse("#2E1065"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0E0B1E"), SKColor.Parse("#06B6D4"), SKColor.Parse("#4C1D95"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.WiiArcade, false, false, "WII BOARD"),
+        WiiBasedConsoleSkin.TaitoTypeX => new("Taito Arcade Frame", SKColor.Parse("#1E293B"), SKColor.Parse("#0F172A"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#090B14"), SKColor.Parse("#A78BFA"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#A78BFA"), HardwareShellForm.WiiArcade, false, false, "ARCADE FRAME"),
+        WiiBasedConsoleSkin.SteelCabinet => new("Steel Wii Arcade", SKColor.Parse("#94A3B8"), SKColor.Parse("#475569"), SKColor.Parse("#6D28D9"), SKColor.Parse("#12151E"), SKColor.Parse("#A78BFA"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#8B5CF6"), HardwareShellForm.WiiArcade, false, true, "STEEL WII CAB"),
+        WiiBasedConsoleSkin.NeonCrimson => new("Neon Crimson Cab", SKColor.Parse("#9F1239"), SKColor.Parse("#4C0519"), SKColor.Parse("#F43F5E"), SKColor.Parse("#16070D"), SKColor.Parse("#F472B6"), SKColor.Parse("#881337"), SKColor.Parse("#FFF1F2"), SKColor.Parse("#F43F5E"), HardwareShellForm.WiiArcade, false, false, "CRIMSON WII CAB"),
+        WiiBasedConsoleSkin.CobaltCab => new("Cobalt Upright Cab", SKColor.Parse("#1D4ED8"), SKColor.Parse("#172554"), SKColor.Parse("#60A5FA"), SKColor.Parse("#0A1020"), SKColor.Parse("#38BDF8"), SKColor.Parse("#1E40AF"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.WiiArcade, false, false, "COBALT WII CAB"),
+        WiiBasedConsoleSkin.GoldEdition => new("Wii Arcade Gold", SKColor.Parse("#ECC94B"), SKColor.Parse("#9A6B12"), SKColor.Parse("#4C1D95"), SKColor.Parse("#16110A"), SKColor.Parse("#FEF08A"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#FACC15"), HardwareShellForm.WiiArcade, false, true, "WII ARCADE GOLD"),
+        WiiBasedConsoleSkin.TransparentCrystal => new("Wii Arcade Crystal", SKColor.Parse("#A78BFA"), SKColor.Parse("#5B21B6"), SKColor.Parse("#DDD6FE"), SKColor.Parse("#130B24"), SKColor.Parse("#C4B5FD"), SKColor.Parse("#6D28D9"), SKColor.Parse("#F5F3FF"), SKColor.Parse("#A78BFA"), HardwareShellForm.WiiArcade, true, false, "WII ARCADE PCB"),
+        WiiBasedConsoleSkin.StormAurora => new("STORM AURORA WB", SKColor.Parse("#140D29"), SKColor.Parse("#060312"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#0A0618"), SKColor.Parse("#00E5FF"), SKColor.Parse("#A78BFA"), SKColor.Parse("#F5F3FF"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM WII ARCADE"),
+        WiiBasedConsoleSkin.StormStyle => new("STORM STYLE WB", SKColor.Parse("#1C0E26"), SKColor.Parse("#09040E"), SKColor.Parse("#A78BFA"), SKColor.Parse("#0F0716"), SKColor.Parse("#F43F5E"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#F5F3FF"), SKColor.Parse("#A78BFA"), HardwareShellForm.Aurora, false, true, "STORM STYLE WB"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#8B5CF6"), SKColors.White, SKColor.Parse("#A78BFA"), HardwareShellForm.WiiArcade, false, false, "NINTENDO WII BASED"),
+    };
+
+    public static bool IsSkinNone(StormPlatform platform, GcwAppSettings settings)
+    {
+        if (!settings.ConsoleSkinEnabled) return true;
+        return platform switch
+        {
+            StormPlatform.PanasonicQ => settings.PanasonicQConsoleSkin == PanasonicQConsoleSkin.None,
+            StormPlatform.Wii => settings.WiiConsoleSkin == WiiConsoleSkin.None,
+            StormPlatform.Triforce => settings.TriforceConsoleSkin == TriforceConsoleSkin.None,
+            StormPlatform.WiiBased => settings.WiiBasedConsoleSkin == WiiBasedConsoleSkin.None,
+            _ => settings.GameCubeConsoleSkin == GameCubeConsoleSkin.None,
+        };
+    }
+
+    public static bool ShouldHideSkinForScreen(StormPlatform platform, GcwAppSettings settings)
+    {
+        if (IsSkinNone(platform, settings)) return true;
+        var sr = settings.GetOverlayProfileForPlatform(platform).ScreenRect;
+        if (sr == null) return false;
+        if (sr.ScreenPreset == 2) return true;
+        if (!sr.HideSkinInFullscreen) return false;
+        if (StormGcwUiState.Instance.IsFullscreen) return true;
+        if (sr.UseCustom && (sr.WidthFraction >= 0.94f || sr.HeightFraction >= 0.92f)) return true;
+        return false;
+    }
+
+    public static ConsoleSkinPalette ResolvePalette(StormPlatform platform, GcwAppSettings settings)
+    {
+        if (!settings.ConsoleSkinEnabled) return GetGameCubePalette(GameCubeConsoleSkin.None);
+        return platform switch
+        {
+            StormPlatform.PanasonicQ => GetPanasonicQPalette(settings.PanasonicQConsoleSkin),
+            StormPlatform.Wii => GetWiiPalette(settings.WiiConsoleSkin),
+            StormPlatform.Triforce => GetTriforcePalette(settings.TriforceConsoleSkin),
+            StormPlatform.WiiBased => GetWiiBasedPalette(settings.WiiBasedConsoleSkin),
+            _ => GetGameCubePalette(settings.GameCubeConsoleSkin),
+        };
+    }
+
+    /// <summary>
+    /// Computes exact viewport rectangle inside container (width x height), honoring all 5 ScreenPresets:
+    /// 0 = Inside 3D Skin, 1 = Max Aspect Fit, 2 = Fullscreen 100% Stretch, 3 = Integer Pixel-Perfect, 4 = Free Custom.
+    /// </summary>
+    public static Rect ComputeScreenViewport(
+        double width,
+        double height,
+        int nativeW,
+        int nativeH,
+        StormPlatform platform,
+        GcwAppSettings settings)
+    {
+        var overlay = settings.GetOverlayProfileForPlatform(platform);
+        var custom = overlay.ScreenRect;
+        bool rotated = custom != null && (custom.RotationDeg == 90 || custom.RotationDeg == 270);
+        double srcW = Math.Max(1, rotated ? nativeH : nativeW);
+        double srcH = Math.Max(1, rotated ? nativeW : nativeH);
+        double aspect = settings.ScaleMode == GcwScaleMode.AspectFit ? (4.0 / 3.0) : (srcW / srcH);
+        if (rotated) aspect = 1.0 / aspect;
+
+        int preset = custom?.ScreenPreset ?? 0;
+
+        // 1. Free Custom screen geometry
+        if (custom != null && (custom.UseCustom || preset == 4))
+        {
+            double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
+            double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
+            double cDrawW, cDrawH;
+            if (settings.ScaleMode == GcwScaleMode.StretchFill)
+            {
+                cDrawW = boxW;
+                cDrawH = boxH;
+            }
+            else if (settings.ScaleMode == GcwScaleMode.IntegerPixelPerfect)
+            {
+                int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
+                cDrawW = Math.Min(boxW, srcW * k);
+                cDrawH = Math.Min(boxH, srcH * k);
+            }
+            else
+            {
+                if (boxW / boxH > aspect)
+                {
+                    cDrawH = boxH;
+                    cDrawW = cDrawH * aspect;
+                }
+                else
+                {
+                    cDrawW = boxW;
+                    cDrawH = cDrawW / aspect;
+                }
+            }
+            double cx = width * Math.Clamp(custom.CenterX, 0.10f, 0.90f);
+            double cy = height * Math.Clamp(custom.CenterY, 0.10f, 0.90f);
+            double left = Math.Clamp(cx - cDrawW * 0.5, 0, Math.Max(0, width - cDrawW));
+            double top = Math.Clamp(cy - cDrawH * 0.5, 0, Math.Max(0, height - cDrawH));
+            return new Rect(Math.Round(left), Math.Round(top), Math.Round(cDrawW), Math.Round(cDrawH));
+        }
+
+        // 2. Fullscreen 100% edge-to-edge fill
+        if (preset == 2)
+        {
+            return new Rect(0, 0, Math.Round(width), Math.Round(height));
+        }
+
+        // 3. Max Aspect Fit (edge-to-edge preserving aspect ratio)
+        if (preset == 1)
+        {
+            double mW, mH;
+            if (width / height > aspect)
+            {
+                mH = height;
+                mW = mH * aspect;
+            }
+            else
+            {
+                mW = width;
+                mH = mW / aspect;
+            }
+            return new Rect(Math.Round((width - mW) * 0.5), Math.Round((height - mH) * 0.5), Math.Round(mW), Math.Round(mH));
+        }
+
+        // 4. Integer Pixel-Perfect centered
+        if (preset == 3)
+        {
+            int k = Math.Max(1, (int)Math.Floor(Math.Min(width / srcW, height / srcH)));
+            double pW = Math.Min(width, srcW * k);
+            double pH = Math.Min(height, srcH * k);
+            return new Rect(Math.Round((width - pW) * 0.5), Math.Round((height - pH) * 0.5), Math.Round(pW), Math.Round(pH));
+        }
+
+        // 5. Default Inside 3D Skin (or Bezel / No Skin)
+        bool none = IsSkinNone(platform, settings);
+        bool hasBezel = overlay.BezelTheme != SystemBezelTheme.None;
+        double deckReserve = overlay.ShowControlsDeck ? Math.Clamp(height * 0.25 * Math.Clamp(overlay.Scale, 0.7f, 1.4f), 104, 195) : 14;
+
+        double padX = !none
+            ? Math.Clamp(width * 0.08, 28, 120)
+            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : 0);
+        double padTop = !none
+            ? Math.Clamp(height * 0.055, 22, 54)
+            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 0);
+        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 0)) : Math.Max(deckReserve, 46);
+
+        double availW = Math.Max(80, width - padX * 2);
+        double availH = Math.Max(64, height - padTop - padBottom);
+
+        double drawW, drawH;
+        if (settings.ScaleMode == GcwScaleMode.StretchFill && none)
+        {
+            drawW = availW;
+            drawH = availH;
+        }
+        else if (settings.ScaleMode == GcwScaleMode.IntegerPixelPerfect)
+        {
+            int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
+            drawW = Math.Min(availW, srcW * k);
+            drawH = Math.Min(availH, srcH * k);
+        }
+        else
+        {
+            if (availW / availH > aspect)
+            {
+                drawH = availH;
+                drawW = drawH * aspect;
+            }
+            else
+            {
+                drawW = availW;
+                drawH = drawW / aspect;
+            }
+        }
+
+        double x = Math.Round((width - drawW) * 0.5);
+        double y = Math.Round(padTop + (availH - drawH) * 0.5);
+        return new Rect(x, y, Math.Round(drawW), Math.Round(drawH));
+    }
+
+    public static WriteableBitmap RenderChassisBitmap(
+        int width,
+        int height,
+        Rect screenRect,
+        StormPlatform platform,
+        ConsoleSkinPalette palette,
+        bool nightDimming)
+    {
+        int w = Math.Max(64, width);
+        int h = Math.Max(64, height);
+        var wb = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+
+        using var locked = wb.Lock();
+        var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info, locked.Address, locked.RowBytes);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+
+        DrawChassis(canvas, w, h, screenRect, platform, palette, nightDimming, isPreview: false);
+        canvas.Flush();
+        return wb;
+    }
+
+    public static WriteableBitmap RenderPreviewBitmap(
+        int width,
+        int height,
+        StormPlatform platform,
+        ConsoleSkinPalette palette)
+    {
+        var wb = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using var locked = wb.Lock();
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info, locked.Address, locked.RowBytes);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColor.Parse("#0B0D16"));
+
+        double padX = width * 0.16;
+        double padY = height * 0.16;
+        var screenRect = new Rect(padX, padY, width - padX * 2, height - padY * 2.25);
+        DrawChassis(canvas, width, height, screenRect, platform, palette, nightDimming: false, isPreview: true);
+        canvas.Flush();
+        return wb;
+    }
+
+    private static void DrawChassis(
+        SKCanvas canvas,
+        int w,
+        int h,
+        Rect screenRect,
+        StormPlatform platform,
+        ConsoleSkinPalette p,
+        bool nightDimming,
+        bool isPreview)
+    {
+        if (p.DisplayName == "None")
+        {
+            if (isPreview)
+            {
+                using var nonePaint = new SKPaint { Color = SKColor.Parse("#334155"), Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(12, 12, w - 12, h - 12), 10), nonePaint);
+                using var txtFont = new SKFont(SKTypeface.Default, 11.5f);
+                using var txtPaint = new SKPaint { Color = SKColor.Parse("#E2E8F0"), IsAntialias = true };
+                canvas.DrawText(GcwLoc.T("SkinNoneUpper"), w * 0.5f, h * 0.54f, SKTextAlign.Center, txtFont, txtPaint);
+            }
+            return;
+        }
+
+        float sx = (float)screenRect.X;
+        float sy = (float)screenRect.Y;
+        float sw = (float)screenRect.Width;
+        float sh = (float)screenRect.Height;
+
+        float margin = isPreview ? 6f : 12f;
+        float bezelPadX = isPreview ? 11f : Math.Clamp(sw * 0.08f, 18f, 52f);
+        float bezelPadTop = isPreview ? 9f : Math.Clamp(sh * 0.075f, 15f, 36f);
+        float bezelPadBottom = isPreview ? 13f : Math.Clamp(sh * 0.11f, 22f, 44f);
+
+        float extraSide = p.IsArcade ? (isPreview ? 14f : 40f) : (isPreview ? 10f : 32f);
+        float shellLeft = Math.Max(margin, sx - bezelPadX - extraSide);
+        float shellTop = Math.Max(margin, sy - bezelPadTop - (isPreview ? 6f : 18f));
+        float shellRight = Math.Min(w - margin, sx + sw + bezelPadX + extraSide);
+        float shellBottom = Math.Min(h - margin, sy + sh + bezelPadBottom + (isPreview ? 16f : 28f));
+
+        float rCorner = p.Form switch
+        {
+            HardwareShellForm.GameCube => isPreview ? 10f : 18f,
+            HardwareShellForm.PanasonicQ => isPreview ? 8f : 14f,
+            HardwareShellForm.TriforceArcade or HardwareShellForm.WiiArcade => isPreview ? 10f : 16f,
+            _ => isPreview ? 14f : 22f,
+        };
+
+        var shellRect = new SKRect(shellLeft, shellTop, shellRight, shellBottom);
+        var shellRr = new SKRoundRect(shellRect, rCorner, rCorner);
+
+        // 1. 3D Drop Shadow
+        using (var shadowPaint = new SKPaint
+        {
+            Color = new SKColor(0, 0, 0, 155),
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, isPreview ? 4f : 14f),
+            IsAntialias = true
+        })
+        {
+            var shRect = shellRect;
+            shRect.Offset(0, isPreview ? 2.5f : 8f);
+            canvas.DrawRoundRect(new SKRoundRect(shRect, rCorner, rCorner), shadowPaint);
+        }
+
+        // 2. Main 3D Metallic / Molded Console Shell Body
+        using (var bodyPaint = new SKPaint
+        {
+            IsAntialias = true,
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(shellLeft, shellTop),
+                new SKPoint(shellRight, shellBottom),
+                p.IsMetallic ? [p.BodyTop, MixColor(p.BodyTop, SKColors.White, 0.22f), p.BodyBottom] : [p.BodyTop, p.BodyBottom],
+                (float[]?)null,
+                SKShaderTileMode.Clamp)
+        })
+        {
+            canvas.DrawRoundRect(shellRr, bodyPaint);
+        }
+
+        // 3. Translucent shell internal PCB traces & custom mapper IC
+        if (p.IsTranslucent)
+        {
+            canvas.Save();
+            canvas.ClipRoundRect(shellRr, SKClipOperation.Intersect, true);
+            using var pcbFill = new SKPaint { Color = new SKColor(20, 88, 60, 68), IsAntialias = true };
+            canvas.DrawRect(new SKRect(shellLeft + 6, shellTop + 6, shellRight - 6, shellBottom - 6), pcbFill);
+
+            using var tracePaint = new SKPaint { Color = new SKColor(235, 198, 92, 85), Style = SKPaintStyle.Stroke, StrokeWidth = isPreview ? 0.9f : 1.5f, IsAntialias = true };
+            float step = isPreview ? 12f : 24f;
+            for (float tx = shellLeft + 10; tx < shellRight - 10; tx += step)
+            {
+                canvas.DrawLine(tx, shellTop + 5, tx + 6, shellTop + (isPreview ? 14 : 26), tracePaint);
+                canvas.DrawLine(tx, shellBottom - 5, tx - 5, shellBottom - (isPreview ? 12 : 22), tracePaint);
+            }
+            using var chipPaint = new SKPaint { Color = new SKColor(15, 18, 24, 95), IsAntialias = true };
+            float chipSz = isPreview ? 11f : 24f;
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellLeft + 10, shellBottom - chipSz - 6, shellLeft + 10 + chipSz, shellBottom - 6), 2f), chipPaint);
+            canvas.Restore();
+        }
+
+        // 4. Platform-Specific Hardware Trim
+        if (p.Form == HardwareShellForm.GameCube)
+        {
+            float lidR = isPreview ? 14f : 32f;
+            using var lidStroke = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = isPreview ? 1.2f : 2.2f, Color = p.AccentColor.WithAlpha(165), IsAntialias = true };
+            canvas.DrawCircle(shellRight - lidR - (isPreview ? 10f : 22f), shellBottom - lidR - (isPreview ? 8f : 16f), lidR, lidStroke);
+        }
+        else if (p.Form == HardwareShellForm.PanasonicQ)
+        {
+            float bandH = isPreview ? 10f : 22f;
+            using var trim = new SKPaint { Color = p.BezelOuter.WithAlpha(185), IsAntialias = true };
+            canvas.DrawRect(new SKRect(shellLeft + 3, shellBottom - bandH - 3, shellRight - 3, shellBottom - 3), trim);
+        }
+        else if (p.Form == HardwareShellForm.Wii)
+        {
+            float slotW = isPreview ? 32f : 84f;
+            float slotH = isPreview ? 3.5f : 6f;
+            using var slotPaint = new SKPaint { Color = p.AccentColor.WithAlpha(200), IsAntialias = true };
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellLeft + 16, shellBottom - slotH - 6, shellLeft + 16 + slotW, shellBottom - 6), 3f), slotPaint);
+        }
+        else if (p.IsArcade)
+        {
+            float marqH = isPreview ? 6f : 12f;
+            using var marqPaint = new SKPaint { Color = p.AccentColor.WithAlpha(180), IsAntialias = true };
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellLeft + 14, shellTop + 4, shellRight - 14, shellTop + 4 + marqH), 3f), marqPaint);
+        }
+
+        // 5. Outer 3D Bevel Rim
+        using (var rimPaint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = p.IsNeon ? 2.2f : 1.5f,
+            IsAntialias = true,
+            Color = p.IsNeon ? p.AccentColor : new SKColor(255, 255, 255, 115)
+        })
+        {
+            var inset = shellRect;
+            inset.Inflate(-1.5f, -1.5f);
+            canvas.DrawRoundRect(new SKRoundRect(inset, Math.Max(4f, rCorner - 1.5f), Math.Max(4f, rCorner - 1.5f)), rimPaint);
+        }
+
+        // 6. Recessed Screen CRT / Monitor Bezel
+        var bezelRect = new SKRect(sx - bezelPadX, sy - bezelPadTop, sx + sw + bezelPadX, sy + sh + bezelPadBottom);
+        var bezelRr = new SKRoundRect(bezelRect, 12f, 12f);
+
+        using (var bezelPaint = new SKPaint { Color = p.BezelInner, IsAntialias = true })
+        {
+            canvas.DrawRoundRect(bezelRr, bezelPaint);
+        }
+        using (var bezelRim = new SKPaint
+        {
+            Color = p.IsNeon ? p.AccentColor : p.BezelOuter,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = p.Form == HardwareShellForm.Aurora ? 2.2f : 1.5f,
+            IsAntialias = true
+        })
+        {
+            canvas.DrawRoundRect(bezelRr, bezelRim);
+        }
+
+        // 7. Power LED
+        float ledX = bezelRect.Left + (isPreview ? 5.5f : 13f);
+        float ledY = bezelRect.Top + bezelRect.Height * 0.34f;
+        SKColor ledCol = nightDimming ? p.PowerLedColor.WithAlpha(110) : p.PowerLedColor;
+
+        using (var glowPaint = new SKPaint
+        {
+            Color = ledCol.WithAlpha(nightDimming ? (byte)55 : (byte)165),
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, isPreview ? 2.5f : 6.5f),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(ledX, ledY, isPreview ? 3.2f : 6.5f, glowPaint);
+        }
+        using (var ledCore = new SKPaint { Color = ledCol, IsAntialias = true })
+        {
+            canvas.DrawCircle(ledX, ledY, isPreview ? 1.6f : 3.1f, ledCore);
+        }
+
+        // 8. Authentic Branding inside bottom bezel
+        float brandSize = isPreview ? 6.8f : Math.Clamp(bezelPadBottom * 0.44f, 11f, 16f);
+        float brandY = bezelRect.Bottom - (isPreview ? 3.5f : bezelPadBottom * 0.28f);
+        using (var brandTypeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic))
+        using (var brandFont = new SKFont(brandTypeface, brandSize))
+        using (var brandPaint = new SKPaint { Color = p.TextColor, IsAntialias = true })
+        {
+            canvas.DrawText(p.BrandTitle, bezelRect.MidX, brandY, SKTextAlign.Center, brandFont, brandPaint);
+        }
+
+        // 9. Recessed Viewport Cutout / Preview Screen Mockup
+        var lcdRect = new SKRect(sx, sy, sx + sw, sy + sh);
+        if (isPreview)
+        {
+            using var lcdFill = new SKPaint
+            {
+                Shader = SKShader.CreateLinearGradient(
+                    new SKPoint(lcdRect.Left, lcdRect.Top),
+                    new SKPoint(lcdRect.Right, lcdRect.Bottom),
+                    [SKColor.Parse("#1E3A5F"), SKColor.Parse("#0F172A")],
+                    null,
+                    SKShaderTileMode.Clamp),
+                IsAntialias = true
+            };
+            canvas.DrawRect(lcdRect, lcdFill);
+            using var dotFont = new SKFont(SKTypeface.Default, 8.5f);
+            using var dotPaint = new SKPaint { Color = p.AccentColor, IsAntialias = true };
+            string platCode = platform switch
+            {
+                StormPlatform.PanasonicQ => "Q",
+                StormPlatform.Wii => "WII",
+                StormPlatform.Triforce => "TRI",
+                StormPlatform.WiiBased => "WB",
+                _ => "GC",
+            };
+            canvas.DrawText(platCode, lcdRect.MidX, lcdRect.MidY + 3f, SKTextAlign.Center, dotFont, dotPaint);
+        }
+        else
+        {
+            using var lcdCutout = new SKPaint { Color = SKColor.Parse("#05060A"), IsAntialias = false };
+            canvas.DrawRect(lcdRect, lcdCutout);
+        }
+
+        // 10. Cooling Vent Grille
+        if (!isPreview)
+        {
+            using var spPaint = new SKPaint { Color = new SKColor(0, 0, 0, 145), StrokeWidth = 2.6f, StrokeCap = SKStrokeCap.Round, IsAntialias = true };
+            float spX = shellRight - 54f;
+            float spY = shellBottom - 22f;
+            for (int i = 0; i < 6; i++)
+            {
+                float ox = i * 7.2f;
+                canvas.DrawLine(spX + ox, spY, spX + ox + 5f, spY + 12f, spPaint);
+            }
+        }
+
+        // 11. Optional Night Dimming Veil
+        if (nightDimming && !isPreview)
+        {
+            using var dimPaint = new SKPaint { Color = new SKColor(4, 6, 12, 105), IsAntialias = true };
+            canvas.DrawRoundRect(shellRr, dimPaint);
+        }
+    }
+
+    private static SKColor MixColor(SKColor a, SKColor b, float t) => new(
+        (byte)(a.Red + (b.Red - a.Red) * t),
+        (byte)(a.Green + (b.Green - a.Green) * t),
+        (byte)(a.Blue + (b.Blue - a.Blue) * t),
+        a.Alpha);
+}

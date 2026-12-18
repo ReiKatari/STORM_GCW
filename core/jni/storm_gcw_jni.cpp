@@ -4,6 +4,7 @@
 #include <android/native_window_jni.h>
 #include "storm_gcw_core.h"
 #include "storm_postprocess.hpp"
+#include "storm_slang_previewer.hpp"
 #include "storm_adpf.hpp"
 #include "storm_cpu_policy.hpp"
 #include <algorithm>
@@ -17,6 +18,7 @@
 namespace storm {
 bool android_audio_start(StormGcwContext* ctx);
 void android_audio_stop();
+void android_audio_stop_for(StormGcwContext* ctx);
 void android_audio_pause(bool paused);
 
 bool gles_init(const std::string& shader_source);
@@ -49,6 +51,8 @@ bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w,
                float ghosting = 0.0f, float cc_strength = 0.0f,
                bool is_grayscale = false, bool integer_scaling = false);
 void vk_destroy();
+void vk_suspend_surface();
+bool vk_has_hw_frame();
 std::string vk_device_name();
 void vk_set_cache_dir(const std::string& cache_dir);
 }
@@ -173,8 +177,9 @@ Java_ru_stormgames_gcw_NativeCore_nativeCreate(JNIEnv*, jclass) {
 
 JNIEXPORT void JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeDestroy(JNIEnv*, jclass, jlong handle) {
-    storm::android_audio_stop();
-    storm_gcw_destroy(reinterpret_cast<StormGcwContext*>(handle));
+    auto* ctx = reinterpret_cast<StormGcwContext*>(handle);
+    storm::android_audio_stop_for(ctx);
+    storm_gcw_destroy(ctx);
 }
 
 JNIEXPORT void JNICALL
@@ -210,8 +215,9 @@ Java_ru_stormgames_gcw_NativeCore_nativeLoadRomBuffer(JNIEnv* env, jclass, jlong
 
 JNIEXPORT void JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeUnloadRom(JNIEnv*, jclass, jlong handle) {
-    storm::android_audio_stop();
-    storm_gcw_unload_rom(reinterpret_cast<StormGcwContext*>(handle));
+    auto* ctx = reinterpret_cast<StormGcwContext*>(handle);
+    storm::android_audio_stop_for(ctx);
+    storm_gcw_unload_rom(ctx);
 }
 
 JNIEXPORT jstring JNICALL
@@ -390,13 +396,39 @@ Java_ru_stormgames_gcw_NativeCore_nativeDiscSwapNext(JNIEnv*, jclass, jlong hand
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormGcwContext*>(handle);
     static thread_local uint32_t applied_gen = 0;
+    static thread_local storm::AdpfHintSession adpf;
+    static thread_local int64_t adpf_last_target_ns = 0;
+
     uint32_t cur_gen = g_thread_policy_gen.load(std::memory_order_relaxed);
     if (applied_gen != cur_gen) {
         storm::pin_current_thread_to_big_cores(g_pin_big_cores.load(std::memory_order_relaxed));
         applied_gen = cur_gen;
     }
-    int rc = storm_gcw_run_frame(reinterpret_cast<StormGcwContext*>(handle));
+
+    const bool adpf_on = g_adpf_enabled.load(std::memory_order_relaxed);
+    if (adpf_on) {
+        float fps = 59.94f;
+        if (ctx) storm_gcw_get_video_info(ctx, nullptr, nullptr, &fps);
+        const int64_t target_ns = (fps < 55.0f) ? 19997200LL : 16666667LL;
+        adpf.begin_session(0, target_ns);
+        if (adpf_last_target_ns != 0 && adpf_last_target_ns != target_ns) {
+            adpf.update_target_duration(target_ns);
+        }
+        adpf_last_target_ns = target_ns;
+    } else if (adpf_last_target_ns != 0) {
+        adpf.close_session();
+        adpf_last_target_ns = 0;
+    }
+
+    const auto t0 = std::chrono::steady_clock::now();
+    int rc = storm_gcw_run_frame(ctx);
+    const auto t1 = std::chrono::steady_clock::now();
+    if (adpf_on && rc == 0) {
+        const int64_t elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
+        adpf.report_actual_duration(elapsed_ns);
+    }
     if (rc == 0) {
         storm::pp_bump_frame_seq();
     }
@@ -436,6 +468,13 @@ Java_ru_stormgames_gcw_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong han
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
     int rc = storm_gcw_rewind_step(reinterpret_cast<StormGcwContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_gcw_NativeCore_nativeRewindStepSpeed(JNIEnv*, jclass, jlong handle, jfloat speedMult) {
+    int rc = storm_gcw_rewind_step_speed(reinterpret_cast<StormGcwContext*>(handle), speedMult);
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
 }
@@ -680,6 +719,47 @@ Java_ru_stormgames_gcw_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass, 
 }
 
 JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_gcw_NativeCore_nativeRenderSlangPresetPreview(
+    JNIEnv* env, jclass,
+    jintArray srcPixels, jint srcW, jint srcH,
+    jstring presetPath,
+    jintArray dstPixels, jint dstW, jint dstH,
+    jint colorCorrectionMode
+) {
+    if (!srcPixels || !dstPixels || !presetPath || srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) {
+        return JNI_FALSE;
+    }
+    const int64_t srcNeed = static_cast<int64_t>(srcW) * static_cast<int64_t>(srcH);
+    const int64_t dstNeed = static_cast<int64_t>(dstW) * static_cast<int64_t>(dstH);
+    if (srcNeed <= 0 || dstNeed <= 0 ||
+        static_cast<int64_t>(env->GetArrayLength(srcPixels)) < srcNeed ||
+        static_cast<int64_t>(env->GetArrayLength(dstPixels)) < dstNeed) {
+        return JNI_FALSE;
+    }
+    std::string path = jstring_to_std(env, presetPath);
+    if (path.empty()) return JNI_FALSE;
+
+    jint* srcPtr = env->GetIntArrayElements(srcPixels, nullptr);
+    jint* dstPtr = env->GetIntArrayElements(dstPixels, nullptr);
+    bool ok = false;
+    if (srcPtr && dstPtr) {
+        ok = storm::StormOffscreenSlangPreviewer::instance().render(
+            reinterpret_cast<const int32_t*>(srcPtr), static_cast<int>(srcW), static_cast<int>(srcH),
+            path,
+            reinterpret_cast<int32_t*>(dstPtr), static_cast<int>(dstW), static_cast<int>(dstH),
+            static_cast<int>(colorCorrectionMode));
+    }
+    if (srcPtr) env->ReleaseIntArrayElements(srcPixels, srcPtr, JNI_ABORT);
+    if (dstPtr) env->ReleaseIntArrayElements(dstPixels, dstPtr, ok ? 0 : JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gcw_NativeCore_nativeReleaseSlangPreviewer(JNIEnv*, jclass) {
+    storm::StormOffscreenSlangPreviewer::instance().release();
+}
+
+JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeIsVulkanSupported(JNIEnv*, jclass) {
     std::string dev;
     return storm::vk_probe_support(dev) ? JNI_TRUE : JNI_FALSE;
@@ -801,6 +881,11 @@ Java_ru_stormgames_gcw_NativeCore_nativeVkRender(
     if (!ctx) return JNI_FALSE;
     const bool g_gray = (isGrayscale == JNI_TRUE);
     const bool g_int = (integerScaling == JNI_TRUE);
+    if (storm::vk_has_hw_frame()) {
+        return storm::vk_render(nullptr, 0, 0, vpX, vpY, vpW, vpH,
+                                displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
+            ? JNI_TRUE : JNI_FALSE;
+    }
     const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
                                     (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
     if (!bypass_cpu_upscale) {
@@ -833,6 +918,11 @@ Java_ru_stormgames_gcw_NativeCore_nativeVkRender(
 JNIEXPORT void JNICALL
 Java_ru_stormgames_gcw_NativeCore_nativeVkDestroy(JNIEnv*, jclass) {
     storm::vk_destroy();
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gcw_NativeCore_nativeVkSuspendSurface(JNIEnv*, jclass) {
+    storm::vk_suspend_surface();
 }
 
 JNIEXPORT void JNICALL

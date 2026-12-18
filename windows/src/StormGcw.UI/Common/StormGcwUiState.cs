@@ -24,7 +24,7 @@ public enum NavSectionKind
     Stats = 8,
 }
 
-public enum GbcaViewMode
+public enum GcwViewMode
 {
     BentoCards = 0,
     CollectorTable = 1,
@@ -35,10 +35,10 @@ public sealed class StormGcwUiState
     private static readonly Lazy<StormGcwUiState> s_instance = new(() => new StormGcwUiState());
     public static StormGcwUiState Instance => s_instance.Value;
 
-    public GbcaAppSettings Settings { get; }
-    public GbcaRomLibrary Library { get; }
-    public GbcaEmulatorSession Emulator { get; }
-    public GbcaCheatService Cheats { get; }
+    public GcwAppSettings Settings { get; }
+    public GcwRomLibrary Library { get; }
+    public GcwEmulatorSession Emulator { get; }
+    public GcwCheatService Cheats { get; }
     public RetroAchievementsService RetroAchievements { get; }
     public SgwCatalogService CatalogService { get; }
 
@@ -47,29 +47,29 @@ public sealed class StormGcwUiState
         new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
-    public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public GcwPlatformFilter ActiveFilter { get; private set; } = GcwPlatformFilter.All;
     public string? ActiveModFilter { get; private set; }
-    public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
-    public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
+    public GcwSortMode ActiveSort { get; private set; } = GcwSortMode.Title;
+    public GcwViewMode ActiveViewMode { get; private set; } = GcwViewMode.BentoCards;
     public string SearchQuery { get; private set; } = string.Empty;
 
     private readonly object _metricsLock = new();
-    private GbcaFrameMetrics _lastMetrics;
+    private GcwFrameMetrics _lastMetrics;
 
-    public GbcaRomRecord? SelectedRom { get; private set; }
+    public GcwRomRecord? SelectedRom { get; private set; }
     public bool IsEmulationActive { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsHiddenToTray { get; private set; }
     public bool IsFullscreen { get; private set; }
-    public GbcaFrameMetrics LastMetrics
+    public GcwFrameMetrics LastMetrics
     {
         get { lock (_metricsLock) return _lastMetrics; }
         set { lock (_metricsLock) _lastMetrics = value; }
     }
 
     public event Action? StateChanged;
-    public event Action<GbcaRomRecord?>? RomSelected;
-    public event Action<GbcaRomRecord>? EmulationStarted;
+    public event Action<GcwRomRecord?>? RomSelected;
+    public event Action<GcwRomRecord>? EmulationStarted;
     public event Action? EmulationStopped;
     public event Action<NavSectionKind>? NavSectionChanged;
     public event Action? FilterChanged;
@@ -78,21 +78,22 @@ public sealed class StormGcwUiState
     public event Action? FullscreenToggled;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? UpdateCheckRequested;
-    public event Action<GbcaRomRecord, int>? RomModalRequested;
-    public event Action<GbcaRomRecord>? CoverViewerRequested;
+    public event Action<GcwRomRecord, int>? RomModalRequested;
+    public event Action<GcwRomRecord>? CoverViewerRequested;
     public event Action<bool>? HiddenToTrayChanged;
     public event Action? SettingsSaved;
     public event Action<string>? StatusNotification;
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
     public event Action? CatalogUpdatesRequested;
+    public event Action<GcwRomRecord>? DeleteRomConfirmRequested;
 
     private StormGcwUiState()
     {
-        Settings = GbcaSettingsStore.Load();
-        Library = new GbcaRomLibrary();
-        Emulator = new GbcaEmulatorSession();
-        Cheats = new GbcaCheatService();
+        Settings = GcwSettingsStore.Load();
+        Library = new GcwRomLibrary();
+        Emulator = new GcwEmulatorSession();
+        Cheats = new GcwCheatService();
         RetroAchievements = new RetroAchievementsService();
         CatalogService = new SgwCatalogService();
 
@@ -156,7 +157,7 @@ public sealed class StormGcwUiState
             Settings.RetroAchievementsUnofficial = false;
         }
         SyncServicesFromSettings();
-        GbcaSettingsStore.Save(Settings);
+        GcwSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.SetHardcoreMode(enabled, Settings, Cheats, RetroAchievements);
@@ -167,7 +168,7 @@ public sealed class StormGcwUiState
 
     public void SaveSettings(bool notify = false)
     {
-        GbcaSettingsStore.Save(Settings);
+        GcwSettingsStore.Save(Settings);
         SyncServicesFromSettings();
         if (IsEmulationActive)
         {
@@ -175,12 +176,12 @@ public sealed class StormGcwUiState
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
-        if (notify) NotifyStatus(GbcaLoc.T("UiConfigSaved"));
+        if (notify) NotifyStatus(GcwLoc.T("UiConfigSaved"));
     }
 
     public void NotifyStatus(string message) => StatusNotification?.Invoke(message ?? string.Empty);
 
-    public void SelectRom(GbcaRomRecord? rom)
+    public void SelectRom(GcwRomRecord? rom)
     {
         SelectedRom = rom;
         if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -214,22 +215,22 @@ public sealed class StormGcwUiState
         ActiveNavSection = section;
         if (section == NavSectionKind.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.Favorites;
+            ActiveFilter = GcwPlatformFilter.Favorites;
             FilterChanged?.Invoke();
         }
-        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GcwPlatformFilter.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.All;
+            ActiveFilter = GcwPlatformFilter.All;
             FilterChanged?.Invoke();
         }
         NavSectionChanged?.Invoke(section);
         StateChanged?.Invoke();
     }
 
-    public void SetFilter(GbcaPlatformFilter filter)
+    public void SetFilter(GcwPlatformFilter filter)
     {
         ActiveFilter = filter;
-        if (filter == GbcaPlatformFilter.All)
+        if (filter == GcwPlatformFilter.All)
         {
             ActiveModFilter = null;
         }
@@ -246,14 +247,14 @@ public sealed class StormGcwUiState
         StateChanged?.Invoke();
     }
 
-    public void SetSort(GbcaSortMode sort)
+    public void SetSort(GcwSortMode sort)
     {
         ActiveSort = sort;
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
 
-    public void SetViewMode(GbcaViewMode mode)
+    public void SetViewMode(GcwViewMode mode)
     {
         ActiveViewMode = mode;
         StateChanged?.Invoke();
@@ -266,27 +267,47 @@ public sealed class StormGcwUiState
         StateChanged?.Invoke();
     }
 
-    public void ToggleFavorite(GbcaRomRecord rom)
+    public void ToggleFavorite(GcwRomRecord rom)
     {
         Library.ToggleFavorite(rom, Settings);
-        GbcaSettingsStore.Save(Settings);
+        GcwSettingsStore.Save(Settings);
         StateChanged?.Invoke();
     }
 
-    public bool StartEmulation(GbcaRomRecord? rom = null)
+    public bool StartEmulation(GcwRomRecord? rom = null)
     {
         var target = rom ?? SelectedRom;
         if (target == null)
         {
-            NotifyStatus(GbcaLoc.T("UiSelectOrDropRom"));
+            NotifyStatus(GcwLoc.T("UiSelectOrDropRom"));
             return false;
+        }
+
+        if (target.IsCloudSgw && (string.IsNullOrWhiteSpace(target.FilePath) || !File.Exists(target.FilePath)))
+        {
+            if (!Settings.SgwDirectPlayEnabled)
+            {
+                NotifyStatus(GcwLoc.T("OptSgwDirectPlay"));
+                return false;
+            }
+            var sgwGame = CatalogGames.FirstOrDefault(g => g.GameId == target.SgwEntryId) ?? new SgwCatalogGame
+            {
+                GameId = target.SgwEntryId,
+                Platform = target.Platform,
+                Title = target.Title,
+                DownloadUrl = target.SgwDownloadUrl,
+                FallbackDownloadUrls = target.SgwFallbackUrls,
+                FileSizeBytes = (long)target.RomSize,
+            };
+            _ = DirectPlaySgwGameAsync(sgwGame);
+            return true;
         }
 
         SelectRom(target);
         bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
         if (!ok)
         {
-            NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
+            NotifyStatus(GcwLoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
 
@@ -310,12 +331,12 @@ public sealed class StormGcwUiState
                 if (session != null && IsEmulationActive)
                 {
                     await Emulator.ActivateRaSessionAsync(session, raHash).ConfigureAwait(false);
-                    NotifyStatus(GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
+                    NotifyStatus(GcwLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
                 }
             });
         }
 
-        GbcaSettingsStore.Save(Settings);
+        GcwSettingsStore.Save(Settings);
         IsEmulationActive = true;
         IsPaused = false;
         EmulationStarted?.Invoke(target);
@@ -332,7 +353,7 @@ public sealed class StormGcwUiState
         }
         else
         {
-            NotifyStatus(GbcaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
+            NotifyStatus(GcwLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
         }
     }
 
@@ -382,7 +403,7 @@ public sealed class StormGcwUiState
 
     public void NotifySkinOrOverlayChanged()
     {
-        GbcaSettingsStore.Save(Settings);
+        GcwSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
@@ -406,10 +427,59 @@ public sealed class StormGcwUiState
         SetNavSection(NavSectionKind.Catalog);
         CatalogUpdatesRequested?.Invoke();
     }
-    public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
-    public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestRomModal(GcwRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
+    public void RequestCoverViewer(GcwRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestDeleteRomConfirm(GcwRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        DeleteRomConfirmRequested?.Invoke(rom);
+    }
 
-    public SgwGameUpdateInfo? GetUpdateForRom(GbcaRomRecord? rom)
+    public bool DeleteLocalRom(GcwRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return false;
+        if (IsEmulationActive && string.Equals(Emulator.ActiveRomKey, rom.FileName, StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        bool deleted = Library.DeleteRomFromDisk(rom);
+        if (deleted)
+        {
+            if (SelectedRom != null && string.Equals(SelectedRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectRom(Library.AllRoms.FirstOrDefault());
+            }
+            RecomputeLibraryUpdates();
+            StateChanged?.Invoke();
+        }
+        return deleted;
+    }
+
+    public async Task<SgwDownloadResult> DirectPlaySgwGameAsync(
+        SgwCatalogGame game,
+        IProgress<SgwDownloadProgress>? progress = null,
+        CancellationToken ct = default)
+    {
+        NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture, GcwLoc.T("CatalogDownloadingFmt"), game.Title));
+        var res = await CatalogService.StreamCatalogGameToCacheAsync(game, Library, progress, ct).ConfigureAwait(false);
+        if (res.Success && res.NewRecord != null)
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                StartEmulation(res.NewRecord);
+            });
+        }
+        else if (!res.Success)
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                NotifyStatus(res.ErrorMessage ?? GcwLoc.T("CommonError"));
+            });
+        }
+        return res;
+    }
+
+    public SgwGameUpdateInfo? GetUpdateForRom(GcwRomRecord? rom)
     {
         if (rom == null || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
         return AvailableRomUpdates.TryGetValue(rom.FilePath, out var info) ? info : null;
@@ -442,7 +512,7 @@ public sealed class StormGcwUiState
 
     public async Task<SgwDownloadResult> DownloadCatalogGameAsync(
         SgwCatalogGame game,
-        GbcaRomRecord? replacingRom = null,
+        GcwRomRecord? replacingRom = null,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
     {
@@ -472,7 +542,7 @@ public sealed class StormGcwUiState
                 RomUpdatesChanged?.Invoke();
                 StateChanged?.Invoke();
                 NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    StormGcw.Core.Localization.GbcaLoc.T("CatalogDoneMsgFmt"),
+                    StormGcw.Core.Localization.GcwLoc.T("CatalogDoneMsgFmt"),
                     res.NewRecord?.GetDisplayTitle() ?? game.Title));
             });
         }
@@ -482,7 +552,7 @@ public sealed class StormGcwUiState
     public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
         => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
 
-    public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
+    public IReadOnlyList<GcwRomRecord> GetFilteredRoms()
     {
         var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
@@ -496,6 +566,47 @@ public sealed class StormGcwUiState
         if (ActiveNavSection == NavSectionKind.Recent)
         {
             return list.Where(r => r.PlayCount > 0).OrderByDescending(r => r.LastPlayedUtc).ToList();
+        }
+        if (Settings.SgwDirectPlayEnabled && CatalogGames.Count > 0)
+        {
+            var merged = list.ToList();
+            var existingCodes = new HashSet<string>(Library.AllRoms.Select(r => $"{r.Platform}|{r.GameCode}"), StringComparer.OrdinalIgnoreCase);
+            var existingTitles = new HashSet<string>(Library.AllRoms.Select(r => $"{r.Platform}|{r.GetDisplayTitle()}"), StringComparer.OrdinalIgnoreCase);
+            foreach (var g in CatalogGames)
+            {
+                if (string.IsNullOrWhiteSpace(g.DownloadUrl)) continue;
+                bool matchPlat = ActiveFilter switch
+                {
+                    GcwPlatformFilter.All => true,
+                    GcwPlatformFilter.GameCube => g.Platform == StormPlatform.GameCube,
+                    GcwPlatformFilter.PanasonicQ => g.Platform == StormPlatform.PanasonicQ,
+                    GcwPlatformFilter.Wii => g.Platform == StormPlatform.Wii,
+                    GcwPlatformFilter.Triforce => g.Platform == StormPlatform.Triforce,
+                    GcwPlatformFilter.WiiBased => g.Platform == StormPlatform.WiiBased,
+                    _ => false,
+                };
+                if (!matchPlat) continue;
+                if (!string.IsNullOrWhiteSpace(g.SerialId) && existingCodes.Contains($"{g.Platform}|{g.SerialId}")) continue;
+                if (existingTitles.Contains($"{g.Platform}|{g.Title}")) continue;
+                if (!string.IsNullOrWhiteSpace(SearchQuery) &&
+                    !g.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) &&
+                    !g.SerialId.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)) continue;
+
+                merged.Add(new GcwRomRecord
+                {
+                    Title = g.Title,
+                    FileName = $"{g.Title}.iso",
+                    FilePath = string.Empty,
+                    Platform = g.Platform,
+                    GameCode = g.SerialId,
+                    RomSize = (ulong)Math.Max(0, g.FileSizeBytes),
+                    IsCloudSgw = true,
+                    SgwEntryId = g.GameId,
+                    SgwDownloadUrl = g.DownloadUrl,
+                    SgwFallbackUrls = [.. g.FallbackDownloadUrls],
+                });
+            }
+            return merged;
         }
         return list;
     }

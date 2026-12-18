@@ -6,9 +6,32 @@
 
 extern "C" {
 #include "libretro.h"
+#ifdef __ANDROID__
+#include <vulkan/vulkan.h>
+#include "libretro_vulkan.h"
+#endif
 #include "rc_hash.h"
 #include "rc_consoles.h"
 }
+
+#ifdef __ANDROID__
+namespace storm {
+bool vk_is_ready();
+void vk_set_hw_active(bool active);
+bool vk_fill_hw_negotiation(VkInstance* out_inst, VkPhysicalDevice* out_phys, VkDevice* out_dev,
+                            VkQueue* out_queue, uint32_t* out_qf,
+                            PFN_vkGetInstanceProcAddr* out_get_inst_proc,
+                            PFN_vkGetDeviceProcAddr* out_get_dev_proc,
+                            VkSurfaceKHR* out_surface);
+void vk_hw_set_image(VkImage image, VkImageView view, VkImageLayout layout, VkFormat format);
+void vk_hw_set_dimensions(uint32_t w, uint32_t h);
+uint32_t vk_hw_get_sync_index();
+uint32_t vk_hw_get_sync_index_mask();
+void vk_hw_wait_sync_index();
+void vk_hw_lock_queue();
+void vk_hw_unlock_queue();
+}
+#endif
 
 #include <algorithm>
 #include <array>
@@ -432,8 +455,9 @@ static int detect_gcw_platform(const uint8_t* data, size_t size, const char* nam
     std::string lower = to_lower_str(name_hint);
     std::string ext = to_lower_ext(name_hint);
 
-    if (ext == ".chd" || lower.find("triforce") != std::string::npos ||
-        lower.find("f-zero ax") != std::string::npos || lower.find("mario kart arcade") != std::string::npos ||
+    if (lower.find("triforce") != std::string::npos ||
+        lower.find("f-zero ax") != std::string::npos || lower.find("fzero ax") != std::string::npos ||
+        lower.find("mario kart arcade") != std::string::npos ||
         lower.find("virtua striker") != std::string::npos || is_triforce_game_id(game_id)) {
         return STORM_PLATFORM_TRIFORCE;
     }
@@ -446,17 +470,25 @@ static int detect_gcw_platform(const uint8_t* data, size_t size, const char* nam
         lower.find("sl-gc10") != std::string::npos) {
         return STORM_PLATFORM_PANASONIC_Q;
     }
-    if (ext == ".wbfs" || ext == ".wad" || wia_disc_type == 2) {
-        return STORM_PLATFORM_WII;
-    }
     if (data && size >= 0x20 && read_be32(data + 0x18) == 0x5D1C9EA3u) {
         return STORM_PLATFORM_WII;
     }
     if (data && size >= 0x20 && read_be32(data + 0x1C) == 0xC2339F3Du) {
         return STORM_PLATFORM_GAMECUBE;
     }
+    if (ext == ".wbfs" || ext == ".wad" || wia_disc_type == 2) {
+        return STORM_PLATFORM_WII;
+    }
     if (game_id[0] == 'R' || game_id[0] == 'S' || game_id[0] == 'W' || game_id[0] == 'H') {
         return STORM_PLATFORM_WII;
+    }
+    if (ext == ".chd") {
+        // Only classify unknown .chd as Triforce if filename does not identify GC/Wii
+        if (lower.find("wii") != std::string::npos) return STORM_PLATFORM_WII;
+        if (lower.find("gamecube") != std::string::npos || lower.find("(gc)") != std::string::npos) {
+            return STORM_PLATFORM_GAMECUBE;
+        }
+        return STORM_PLATFORM_TRIFORCE;
     }
     return STORM_PLATFORM_GAMECUBE;
 }
@@ -586,7 +618,19 @@ static void fill_rom_info(const uint8_t* data, size_t head_size, uint64_t total_
         out->maker[2] = '\0';
         out->disc_number = static_cast<int>(hdr[6]) + 1;
     } else if (plat == STORM_PLATFORM_TRIFORCE) {
-        std::snprintf(out->game_code, sizeof(out->game_code), "TRIFORCE");
+        const char* inferred_code = "TRIFORCE";
+        if (lower.find("f-zero ax") != std::string::npos || lower.find("fzero ax") != std::string::npos ||
+            lower.find("gfzj") != std::string::npos) {
+            inferred_code = (lower.find("(e)") != std::string::npos || lower.find("eur") != std::string::npos) ? "GFZP8P" :
+                            (lower.find("(u)") != std::string::npos || lower.find("usa") != std::string::npos) ? "GFZE8P" : "GFZJ8P";
+        } else if (lower.find("virtua striker 2002") != std::string::npos || lower.find("gvsj") != std::string::npos) {
+            inferred_code = "GVSJ8P";
+        } else if (lower.find("virtua striker 4") != std::string::npos || lower.find("gvjj") != std::string::npos) {
+            inferred_code = "GVJJ8P";
+        } else if (lower.find("mario kart arcade") != std::string::npos || lower.find("gmk") != std::string::npos) {
+            inferred_code = "GMKJ01";
+        }
+        std::snprintf(out->game_code, sizeof(out->game_code), "%s", inferred_code);
         out->disc_number = 1;
     } else if (plat == STORM_PLATFORM_WII_BASED) {
         std::snprintf(out->game_code, sizeof(out->game_code), "WIIARC");
@@ -645,6 +689,11 @@ struct StormGcwContext {
     retro_hw_render_callback hw_render{};
     bool has_hw_render = false;
     bool hw_context_reset_done = false;
+#ifdef __ANDROID__
+    retro_hw_render_context_negotiation_interface_vulkan vk_neg_if{};
+    bool has_vk_neg_if = false;
+    retro_hw_render_interface_vulkan vk_hw_if{};
+#endif
     retro_rumble_interface rumble_if{};
     bool has_rumble_if = false;
     retro_disk_control_callback disk_cb{};
@@ -671,6 +720,7 @@ struct StormGcwContext {
     int frame_skip_counter = 0;
     int optimization_profile = STORM_OPT_BALANCED;
     bool user_rewind_custom = false;
+    float rewind_step_accum = 0.0f;
 
     uint32_t player_keys[4] = {0, 0, 0, 0};
     int16_t stick_x[4] = {0, 0, 0, 0};
@@ -719,7 +769,36 @@ static uintptr_t RETRO_CALLCONV storm_hw_get_fbo(void) {
     return ctx ? ctx->hw_gl.fbo_id() : 0;
 }
 
+static void RETRO_CALLCONV storm_hw_get_proc_address_unused_marker() {}
+#ifdef __ANDROID__
+static void storm_vk_set_image_cb(void* /*handle*/, const struct retro_vulkan_image* image,
+                                  uint32_t /*num_semaphores*/, const VkSemaphore* /*semaphores*/,
+                                  uint32_t /*src_queue_family*/) {
+    if (image) {
+        storm::vk_hw_set_image(image->create_info.image, image->image_view,
+                               image->image_layout, image->create_info.format);
+    }
+}
+static uint32_t storm_vk_get_sync_index_cb(void* /*handle*/) { return storm::vk_hw_get_sync_index(); }
+static uint32_t storm_vk_get_sync_index_mask_cb(void* /*handle*/) { return storm::vk_hw_get_sync_index_mask(); }
+static void storm_vk_set_command_buffers_cb(void* /*handle*/, uint32_t /*num_cmd*/, const VkCommandBuffer* /*cmd*/) {}
+static void storm_vk_wait_sync_index_cb(void* /*handle*/) { storm::vk_hw_wait_sync_index(); }
+static void storm_vk_lock_queue_cb(void* /*handle*/) { storm::vk_hw_lock_queue(); }
+static void storm_vk_unlock_queue_cb(void* /*handle*/) { storm::vk_hw_unlock_queue(); }
+static void storm_vk_set_signal_semaphore_cb(void* /*handle*/, VkSemaphore /*semaphore*/) {}
+
+static VkDevice storm_vk_create_device_wrapper_cb(VkPhysicalDevice gpu, void* opaque, const VkDeviceCreateInfo* /*ci*/) {
+    auto* ctx = static_cast<StormGcwContext*>(opaque);
+    (void)ctx;
+    (void)gpu;
+    VkDevice dev = VK_NULL_HANDLE;
+    storm::vk_fill_hw_negotiation(nullptr, nullptr, &dev, nullptr, nullptr, nullptr, nullptr, nullptr);
+    return dev;
+}
+#endif
+
 static retro_proc_address_t RETRO_CALLCONV storm_hw_get_proc_address(const char* sym) {
+    (void)storm_hw_get_proc_address_unused_marker;
     StormGcwContext* ctx = g_active_ctx;
     return ctx ? reinterpret_cast<retro_proc_address_t>(ctx->hw_gl.get_proc_address(sym)) : nullptr;
 }
@@ -810,7 +889,7 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         return set_val("disabled");
     }
     if (std::strcmp(k, "dolphin_cpu_core") == 0) {
-        if (ctx->cfg.cpu_core == STORM_GCW_CPU_INTERP || ctx->compiler.mode() == STORM_COMPILER_ACCURACY) {
+        if (ctx->cfg.cpu_core == STORM_GCW_CPU_INTERP) {
             return set_val("0");
         }
         if (ctx->cfg.cpu_core == STORM_GCW_CPU_CACHED_INTERP) return set_val("5");
@@ -827,8 +906,7 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         return true;
     }
     if (std::strcmp(k, "dolphin_main_cpu_thread") == 0) {
-        // Single-thread EGL safety unless shared context is active
-        return set_val("disabled");
+        return set_val(ctx->cfg.dual_core ? "enabled" : "disabled");
     }
     if (std::strcmp(k, "dolphin_fastmem") == 0) return set_val("enabled");
     if (std::strcmp(k, "dolphin_fastmem_arena") == 0) return set_val("enabled");
@@ -929,7 +1007,9 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
             if (!data) return false;
 #ifdef __ANDROID__
-            *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGLES_VERSION;
+            *static_cast<unsigned*>(data) = storm::vk_is_ready()
+                ? RETRO_HW_CONTEXT_VULKAN
+                : RETRO_HW_CONTEXT_OPENGLES_VERSION;
 #else
             *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
 #endif
@@ -937,6 +1017,16 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_SET_HW_RENDER: {
             if (!data || !ctx) return false;
             auto* cb = static_cast<struct retro_hw_render_callback*>(data);
+#ifdef __ANDROID__
+            if (cb->context_type == RETRO_HW_CONTEXT_VULKAN) {
+                if (!storm::vk_is_ready()) return false;
+                ctx->hw_render = *cb;
+                ctx->has_hw_render = true;
+                ctx->hw_context_reset_done = false;
+                storm::vk_set_hw_active(true);
+                return true;
+            }
+#endif
             if (!ctx->hw_gl.init(cb->context_type, cb->version_major, cb->version_minor, cb->depth, cb->stencil)) {
                 return false;
             }
@@ -948,6 +1038,72 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
             ctx->hw_context_reset_done = false;
             return true;
         }
+#ifdef __ANDROID__
+        case RETRO_ENVIRONMENT_GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT: {
+            if (!data) return false;
+            auto* nif = static_cast<struct retro_hw_render_context_negotiation_interface*>(data);
+            if (nif->interface_type == RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN) {
+                nif->interface_version = RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN_VERSION;
+                return true;
+            }
+            return false;
+        }
+        case RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE: {
+            if (!data || !ctx) return false;
+            const auto* base = static_cast<const struct retro_hw_render_context_negotiation_interface*>(data);
+            if (base->interface_type == RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN) {
+                const auto* vn = static_cast<const struct retro_hw_render_context_negotiation_interface_vulkan*>(data);
+                std::memset(&ctx->vk_neg_if, 0, sizeof(ctx->vk_neg_if));
+                ctx->vk_neg_if.interface_type = vn->interface_type;
+                ctx->vk_neg_if.interface_version = vn->interface_version;
+                ctx->vk_neg_if.get_application_info = vn->get_application_info;
+                ctx->vk_neg_if.create_device = vn->create_device;
+                ctx->vk_neg_if.destroy_device = vn->destroy_device;
+                if (vn->interface_version >= 2) {
+                    ctx->vk_neg_if.create_instance = vn->create_instance;
+                    ctx->vk_neg_if.create_device2 = vn->create_device2;
+                }
+                ctx->has_vk_neg_if = true;
+                return true;
+            }
+            return false;
+        }
+        case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE: {
+            if (!data || !ctx || ctx->hw_render.context_type != RETRO_HW_CONTEXT_VULKAN) return false;
+            VkInstance inst = VK_NULL_HANDLE;
+            VkPhysicalDevice phys = VK_NULL_HANDLE;
+            VkDevice dev = VK_NULL_HANDLE;
+            VkQueue queue = VK_NULL_HANDLE;
+            uint32_t qf = 0;
+            PFN_vkGetInstanceProcAddr gip = nullptr;
+            PFN_vkGetDeviceProcAddr gdp = nullptr;
+            if (!storm::vk_fill_hw_negotiation(&inst, &phys, &dev, &queue, &qf, &gip, &gdp, nullptr)) {
+                return false;
+            }
+            std::memset(&ctx->vk_hw_if, 0, sizeof(ctx->vk_hw_if));
+            ctx->vk_hw_if.interface_type = RETRO_HW_RENDER_INTERFACE_VULKAN;
+            ctx->vk_hw_if.interface_version = RETRO_HW_RENDER_INTERFACE_VULKAN_VERSION;
+            ctx->vk_hw_if.handle = ctx;
+            ctx->vk_hw_if.instance = inst;
+            ctx->vk_hw_if.gpu = phys;
+            ctx->vk_hw_if.device = dev;
+            ctx->vk_hw_if.get_device_proc_addr = gdp;
+            ctx->vk_hw_if.get_instance_proc_addr = gip;
+            ctx->vk_hw_if.queue = queue;
+            ctx->vk_hw_if.queue_index = qf;
+            ctx->vk_hw_if.set_image = storm_vk_set_image_cb;
+            ctx->vk_hw_if.get_sync_index = storm_vk_get_sync_index_cb;
+            ctx->vk_hw_if.get_sync_index_mask = storm_vk_get_sync_index_mask_cb;
+            ctx->vk_hw_if.set_command_buffers = storm_vk_set_command_buffers_cb;
+            ctx->vk_hw_if.wait_sync_index = storm_vk_wait_sync_index_cb;
+            ctx->vk_hw_if.lock_queue = storm_vk_lock_queue_cb;
+            ctx->vk_hw_if.unlock_queue = storm_vk_unlock_queue_cb;
+            ctx->vk_hw_if.set_signal_semaphore = storm_vk_set_signal_semaphore_cb;
+            *static_cast<const struct retro_hw_render_interface**>(data) =
+                reinterpret_cast<const struct retro_hw_render_interface*>(&ctx->vk_hw_if);
+            return true;
+        }
+#endif
         case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
             if (ctx && ctx->hw_gl.is_ready()) {
                 return ctx->hw_gl.create_shared_context();
@@ -1032,6 +1188,12 @@ static void RETRO_CALLCONV storm_video_refresh_cb(const void* data, unsigned wid
     ctx->video_h = static_cast<int>(height);
 
     if (data == RETRO_HW_FRAME_BUFFER_VALID) {
+#ifdef __ANDROID__
+        if (ctx->has_hw_render && ctx->hw_render.context_type == RETRO_HW_CONTEXT_VULKAN) {
+            storm::vk_hw_set_dimensions(width, height);
+            return;
+        }
+#endif
         if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
             ctx->hw_gl.read_framebuffer_rgba(width, height, ctx->raw_rgba_buf, ctx->hw_render.bottom_left_origin);
             ctx->hw_gl.ensure_fbo(width, height);
@@ -1224,16 +1386,20 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
             uint32_t k = ctx->player_keys[port];
             if (id == RETRO_DEVICE_ID_JOYPAD_L2) {
                 if (k & (STORM_KEY_L | STORM_KEY_L2)) return 32767;
-                return static_cast<int16_t>(static_cast<int>(ctx->trig_l[port]) * 128);
+                return static_cast<int16_t>((static_cast<int>(ctx->trig_l[port]) * 32767) / 255);
             }
             if (id == RETRO_DEVICE_ID_JOYPAD_R2) {
                 if (k & (STORM_KEY_R | STORM_KEY_R2)) return 32767;
                 // F-Zero AX: allow A / START to also depress Accelerator to skip the License Card prompt effortlessly
                 if (ctx->rom_info.platform == STORM_PLATFORM_TRIFORCE &&
-                    (std::strncmp(ctx->rom_info.game_code, "GFZJ", 4) == 0 || std::strncmp(ctx->rom_info.game_code, "SBGG", 4) == 0)) {
+                    (std::strncmp(ctx->rom_info.game_code, "GFZJ", 4) == 0 ||
+                     std::strncmp(ctx->rom_info.game_code, "GFZE", 4) == 0 ||
+                     std::strncmp(ctx->rom_info.game_code, "GFZP", 4) == 0 ||
+                     std::strncmp(ctx->rom_info.game_code, "FZER", 4) == 0 ||
+                     std::strncmp(ctx->rom_info.game_code, "SBGG", 4) == 0)) {
                     if (k & (STORM_KEY_A | STORM_KEY_START)) return 32767;
                 }
-                return static_cast<int16_t>(static_cast<int>(ctx->trig_r[port]) * 128);
+                return static_cast<int16_t>((static_cast<int>(ctx->trig_r[port]) * 32767) / 255);
             }
         }
         return 0;
@@ -1244,6 +1410,28 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
             if (id == RETRO_DEVICE_ID_POINTER_X) return ctx->ir_x[index];
             if (id == RETRO_DEVICE_ID_POINTER_Y) return ctx->ir_y[index];
             if (id == RETRO_DEVICE_ID_POINTER_PRESSED) return 1;
+        }
+        return 0;
+    }
+    if (device == RETRO_DEVICE_LIGHTGUN) {
+        if (port < 4) {
+            const uint32_t k = ctx->player_keys[port];
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN) return ctx->ir_offscreen[port] ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) {
+                if (ctx->ir_offscreen[port]) return -0x8000;
+                const int32_t sx = static_cast<int32_t>(ctx->ir_x[port]) * 2 - 32767;
+                return static_cast<int16_t>(std::clamp(sx, -32767, 32767));
+            }
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) {
+                if (ctx->ir_offscreen[port]) return -0x8000;
+                const int32_t sy = static_cast<int32_t>(ctx->ir_y[port]) * 2 - 32767;
+                return static_cast<int16_t>(std::clamp(sy, -32767, 32767));
+            }
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) return (k & STORM_KEY_B) ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_AUX_A)   return (k & STORM_KEY_A) ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_AUX_B)   return (k & (STORM_KEY_ONE | STORM_KEY_TWO)) ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_START)   return (k & (STORM_KEY_PLUS | STORM_KEY_START)) ? 1 : 0;
+            if (id == RETRO_DEVICE_ID_LIGHTGUN_SELECT)  return (k & STORM_KEY_MINUS) ? 1 : 0;
         }
         return 0;
     }
@@ -1293,16 +1481,39 @@ static void unload_backend_locked(StormGcwContext* ctx) {
     if (!ctx) return;
     if (ctx->rom_loaded && ctx->libretro.lib.is_loaded()) {
         g_active_ctx = ctx;
-        if (ctx->has_hw_render && ctx->hw_render.context_destroy && ctx->hw_gl.is_ready()) {
-            if (ctx->hw_context_reset_done && ctx->hw_gl.make_current()) {
+#ifdef __ANDROID__
+        if (ctx->has_hw_render && ctx->hw_render.context_type == RETRO_HW_CONTEXT_VULKAN) {
+            if (ctx->hw_context_reset_done && ctx->hw_render.context_destroy) {
                 ctx->hw_render.context_destroy();
             }
-            ctx->hw_gl.clear_current();
+            ctx->libretro.unload_game();
+            ctx->libretro.deinit();
+            if (ctx->has_vk_neg_if && ctx->vk_neg_if.destroy_device) {
+                ctx->vk_neg_if.destroy_device();
+            }
+            storm::vk_set_hw_active(false);
+            if (g_loaded_ctx == ctx) g_loaded_ctx = nullptr;
+        } else
+#endif
+        {
+            if (ctx->has_hw_render && ctx->hw_render.context_destroy && ctx->hw_gl.is_ready()) {
+                if (ctx->hw_context_reset_done && ctx->hw_gl.make_current()) {
+                    ctx->hw_render.context_destroy();
+                }
+                ctx->hw_gl.clear_current();
+            }
+            ctx->libretro.unload_game();
+            ctx->libretro.deinit();
+            if (g_loaded_ctx == ctx) g_loaded_ctx = nullptr;
         }
-        ctx->libretro.unload_game();
-        ctx->libretro.deinit();
-        if (g_loaded_ctx == ctx) g_loaded_ctx = nullptr;
     }
+#ifdef __ANDROID__
+    if (ctx->has_hw_render && ctx->hw_render.context_type == RETRO_HW_CONTEXT_VULKAN) {
+        storm::vk_set_hw_active(false);
+    }
+    ctx->has_vk_neg_if = false;
+    std::memset(&ctx->vk_neg_if, 0, sizeof(ctx->vk_neg_if));
+#endif
     ctx->hw_gl.clear_current();
     ctx->hw_gl.destroy();
     ctx->has_hw_render = false;
@@ -1683,7 +1894,9 @@ STORM_GCW_API int storm_gcw_inspect_rom_buffer(const void* data, size_t size, co
 }
 
 STORM_GCW_API int storm_gcw_get_rom_info(const StormGcwContext* ctx, StormGcwRomInfo* out_info) {
-    if (!ctx || !out_info || !ctx->rom_loaded) return -1;
+    if (!ctx || !out_info) return -1;
+    std::lock_guard<std::recursive_mutex> lock(const_cast<StormGcwContext*>(ctx)->core_mu);
+    if (!ctx->rom_loaded) return -1;
     *out_info = ctx->rom_info;
     return 0;
 }
@@ -1752,10 +1965,11 @@ STORM_GCW_API void storm_gcw_set_player_analog(StormGcwContext* ctx, int player_
 STORM_GCW_API void storm_gcw_set_wiimote_ir(StormGcwContext* ctx, int player_0_to_3, float norm_x, float norm_y, int offscreen) {
     if (!ctx || player_0_to_3 < 0 || player_0_to_3 >= 4) return;
     ctx->ir_offscreen[player_0_to_3] = (offscreen != 0);
-    float nx = std::clamp(norm_x, 0.0f, 1.0f) * 2.0f - 1.0f;
-    float ny = std::clamp(norm_y, 0.0f, 1.0f) * 2.0f - 1.0f;
-    ctx->ir_x[player_0_to_3] = static_cast<int16_t>(std::clamp(nx * 32767.0f, -32767.0f, 32767.0f));
-    ctx->ir_y[player_0_to_3] = static_cast<int16_t>(std::clamp(ny * 32767.0f, -32767.0f, 32767.0f));
+    // DolphinLibretro IRPassthrough reads X0+/Y0+ over [0..+32767] and clamps negative to 0!
+    const float nx = std::clamp(norm_x, 0.0f, 1.0f);
+    const float ny = std::clamp(norm_y, 0.0f, 1.0f);
+    ctx->ir_x[player_0_to_3] = static_cast<int16_t>(std::clamp(nx * 32767.0f, 0.0f, 32767.0f));
+    ctx->ir_y[player_0_to_3] = static_cast<int16_t>(std::clamp(ny * 32767.0f, 0.0f, 32767.0f));
 }
 
 STORM_GCW_API void storm_gcw_set_wiimote_motion(StormGcwContext* ctx, int player_0_to_3,
@@ -1849,6 +2063,39 @@ STORM_GCW_API int storm_gcw_run_frame(StormGcwContext* ctx) {
     std::lock_guard<std::recursive_mutex> lib_lock(g_libretro_mu);
 
     g_active_ctx = ctx;
+#ifdef __ANDROID__
+    if (ctx->has_hw_render && ctx->hw_render.context_type == RETRO_HW_CONTEXT_VULKAN) {
+        if (!ctx->hw_context_reset_done) {
+            if (ctx->has_vk_neg_if) {
+                VkInstance inst = VK_NULL_HANDLE;
+                VkPhysicalDevice phys = VK_NULL_HANDLE;
+                VkDevice dev = VK_NULL_HANDLE;
+                VkQueue queue = VK_NULL_HANDLE;
+                uint32_t qf = 0;
+                PFN_vkGetInstanceProcAddr gip = nullptr;
+                VkSurfaceKHR surf = VK_NULL_HANDLE;
+                if (!storm::vk_fill_hw_negotiation(&inst, &phys, &dev, &queue, &qf, &gip, nullptr, &surf)) {
+                    return -4;
+                }
+                struct retro_vulkan_context vk_ctx{};
+                bool neg_ok = true;
+                if (ctx->vk_neg_if.interface_version >= 2 && ctx->vk_neg_if.create_device2) {
+                    neg_ok = ctx->vk_neg_if.create_device2(
+                        &vk_ctx, inst, phys, surf, gip, storm_vk_create_device_wrapper_cb, ctx);
+                } else if (ctx->vk_neg_if.create_device) {
+                    const char* req_exts[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+                    neg_ok = ctx->vk_neg_if.create_device(
+                        &vk_ctx, inst, phys, surf, gip, req_exts, 1, nullptr, 0, nullptr);
+                }
+                if (!neg_ok) return -4;
+            }
+            if (ctx->hw_render.context_reset) {
+                ctx->hw_render.context_reset();
+            }
+            ctx->hw_context_reset_done = true;
+        }
+    } else
+#endif
     if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
         if (!ctx->hw_gl.make_current()) return -4;
         uint32_t efb = static_cast<uint32_t>(std::clamp(ctx->cfg.resolution_scale, 1, 4));
@@ -1907,6 +2154,7 @@ STORM_GCW_API void storm_gcw_set_fast_forward(StormGcwContext* ctx, float mult) 
 
 STORM_GCW_API int storm_gcw_get_video_info(const StormGcwContext* ctx, int* out_w, int* out_h, float* out_fps) {
     if (!ctx) return -1;
+    std::lock_guard<std::recursive_mutex> lock(const_cast<StormGcwContext*>(ctx)->core_mu);
     if (out_w) *out_w = ctx->video_w;
     if (out_h) *out_h = ctx->video_h;
     if (out_fps) *out_fps = ctx->fps;
@@ -1914,7 +2162,9 @@ STORM_GCW_API int storm_gcw_get_video_info(const StormGcwContext* ctx, int* out_
 }
 
 STORM_GCW_API int storm_gcw_copy_frame(StormGcwContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format) {
-    if (!ctx || !dst || ctx->raw_rgba_buf.empty() || ctx->video_w <= 0 || ctx->video_h <= 0) return -1;
+    if (!ctx || !dst) return -1;
+    std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
+    if (ctx->raw_rgba_buf.empty() || ctx->video_w <= 0 || ctx->video_h <= 0) return -1;
     int stride = (dst_stride_px > 0) ? dst_stride_px : ctx->video_w;
     ctx->video_pp.process_frame(ctx->raw_rgba_buf.data(), ctx->video_w, ctx->video_h,
                                 ctx->cfg.color_correction_mode, 0, ctx->cfg.video_filter, false,
@@ -1924,7 +2174,9 @@ STORM_GCW_API int storm_gcw_copy_frame(StormGcwContext* ctx, uint32_t* dst, int 
 }
 
 STORM_GCW_API int storm_gcw_get_raw_frame_rgba(const StormGcwContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h) {
-    if (!ctx || !out_ptr || ctx->raw_rgba_buf.empty()) return -1;
+    if (!ctx || !out_ptr) return -1;
+    std::lock_guard<std::recursive_mutex> lock(const_cast<StormGcwContext*>(ctx)->core_mu);
+    if (ctx->raw_rgba_buf.empty()) return -1;
     *out_ptr = ctx->raw_rgba_buf.data();
     if (out_w) *out_w = ctx->video_w;
     if (out_h) *out_h = ctx->video_h;
@@ -2022,12 +2274,34 @@ STORM_GCW_API int storm_gcw_is_sram_dirty(const StormGcwContext* ctx) {
 }
 
 STORM_GCW_API int storm_gcw_rewind_step(StormGcwContext* ctx) {
-    if (!ctx || !ctx->rom_loaded) return -1;
-    if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
+    return storm_gcw_rewind_step_speed(ctx, 1.0f);
+}
+
+STORM_GCW_API int storm_gcw_rewind_step_speed(StormGcwContext* ctx, float speed_mult) {
+    if (!ctx) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     std::lock_guard<std::recursive_mutex> lib_lock(g_libretro_mu);
+    if (!ctx->rom_loaded) return -1;
+    if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
+    const float clamped = std::clamp(speed_mult, 0.02f, 8.0f);
+    ctx->rewind_step_accum += clamped;
+    int steps = static_cast<int>(ctx->rewind_step_accum);
+    if (steps <= 0) {
+        return (ctx->rewind.available_frames() > 0) ? 0 : -1;
+    }
+    ctx->rewind_step_accum -= static_cast<float>(steps);
     std::vector<uint8_t> st;
-    if (!ctx->rewind.pop_state(st, ctx->compiler.simd_active())) return -1;
+    int popped = 0;
+    for (int i = 0; i < steps; ++i) {
+        std::vector<uint8_t> tmp;
+        if (!ctx->rewind.pop_state(tmp, ctx->compiler.simd_active())) break;
+        st = std::move(tmp);
+        ++popped;
+    }
+    if (popped == 0) {
+        ctx->rewind_step_accum = 0.0f;
+        return -1;
+    }
     g_active_ctx = ctx;
     if (!ctx->libretro.unserialize(st.data(), st.size())) return -1;
     if (ctx->has_hw_render && ctx->hw_gl.is_ready()) ctx->hw_gl.make_current();
@@ -2062,7 +2336,9 @@ STORM_GCW_API int storm_gcw_cheat_add(StormGcwContext* ctx, const char* name, co
 }
 
 STORM_GCW_API int storm_gcw_read_memory(const StormGcwContext* ctx, int region, uint32_t addr, uint8_t* dst, size_t len) {
-    if (!ctx || !ctx->rom_loaded || !dst || len == 0) return -1;
+    if (!ctx || !dst || len == 0) return -1;
+    std::lock_guard<std::recursive_mutex> lock(const_cast<StormGcwContext*>(ctx)->core_mu);
+    if (!ctx->rom_loaded) return -1;
     if (region == STORM_MEM_DISC_IMAGE) {
         if (addr >= ctx->rom_data.size()) return -1;
         size_t n = std::min(len, ctx->rom_data.size() - addr);
@@ -2079,7 +2355,9 @@ STORM_GCW_API int storm_gcw_read_memory(const StormGcwContext* ctx, int region, 
 }
 
 STORM_GCW_API int storm_gcw_write_memory(StormGcwContext* ctx, int region, uint32_t addr, const uint8_t* src, size_t len) {
-    if (!ctx || !ctx->rom_loaded || !src || len == 0) return -1;
+    if (!ctx || !src || len == 0) return -1;
+    std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
+    if (!ctx->rom_loaded) return -1;
     if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     unsigned lib_id = (region == STORM_MEM_SAVE_RAM) ? RETRO_MEMORY_SAVE_RAM : RETRO_MEMORY_SYSTEM_RAM;
     uint8_t* ptr = static_cast<uint8_t*>(ctx->libretro.get_memory_data(lib_id));
@@ -2131,7 +2409,9 @@ STORM_GCW_API int storm_gcw_get_upscaled_size(const StormGcwContext* ctx, int* o
 }
 
 STORM_GCW_API int storm_gcw_copy_upscaled_frame(StormGcwContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format) {
-    if (!ctx || !dst || ctx->raw_rgba_buf.empty() || ctx->video_w <= 0 || ctx->video_h <= 0) return -1;
+    if (!ctx || !dst) return -1;
+    std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
+    if (ctx->raw_rgba_buf.empty() || ctx->video_w <= 0 || ctx->video_h <= 0) return -1;
     int s = std::clamp(ctx->upscale_scale, 1, 4);
     int out_w = ctx->video_w * s;
     int stride = (dst_stride_px > 0) ? dst_stride_px : out_w;

@@ -146,6 +146,63 @@ void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool i
 
 } // namespace
 
+const ColorCorrectionProfile& get_color_correction_profile(int cc_mode) {
+    static constexpr ColorCorrectionProfile kIdentity = {
+        { 1.0f, 0.0f, 0.0f,
+          0.0f, 1.0f, 0.0f,
+          0.0f, 0.0f, 1.0f },
+        2.2f, 1.0f, 0.0f
+    };
+    static constexpr ColorCorrectionProfile kSmpteC = {
+        { 0.9395f,  0.0502f,  0.0103f,
+          0.0178f,  0.9658f,  0.0164f,
+         -0.0016f, -0.0044f,  1.0060f },
+        2.35f, 1.0f, 0.0f
+    };
+    static constexpr ColorCorrectionProfile kRec601 = {
+        { 0.955f,  0.038f,  0.007f,
+          0.014f,  0.972f,  0.014f,
+         -0.004f,  0.002f,  1.002f },
+        2.22f, 1.0f, 0.0f
+    };
+    static constexpr ColorCorrectionProfile kEbu = {
+        { 1.0440f, -0.0440f,  0.0000f,
+          0.0000f,  1.0000f,  0.0000f,
+          0.0000f,  0.0118f,  0.9882f },
+        2.40f, 1.02f, -0.01f
+    };
+    static constexpr ColorCorrectionProfile kReducedContrast = {
+        { 0.94f, 0.04f, 0.02f,
+          0.02f, 0.95f, 0.03f,
+          0.01f, 0.03f, 0.96f },
+        2.15f, 0.86f, 0.055f
+    };
+    static constexpr ColorCorrectionProfile kNtscJ = {
+        { 0.915f,  0.045f,  0.012f,
+          0.018f,  0.955f,  0.028f,
+         -0.008f,  0.012f,  1.065f },
+        2.30f, 1.0f, 0.0f
+    };
+    static constexpr ColorCorrectionProfile kModernAccurate = {
+        { 0.926f,  0.058f,  0.016f,
+          0.012f,  0.968f,  0.020f,
+          0.002f,  0.008f,  0.990f },
+        2.45f, 1.0f, 0.0f
+    };
+
+    switch (cc_mode) {
+        case STORM_COLOR_CORRECTION_CORRECT_CURVES:  return kSmpteC;
+        case STORM_COLOR_CORRECTION_MODERN_BALANCED: return kRec601;
+        case STORM_COLOR_CORRECTION_MODERN_BOOST:    return kEbu;
+        case STORM_COLOR_CORRECTION_REDUCE_CONTRAST: return kReducedContrast;
+        case STORM_COLOR_CORRECTION_LOW_CONTRAST:    return kNtscJ;
+        case STORM_COLOR_CORRECTION_MODERN_ACCURATE: return kModernAccurate;
+        case STORM_COLOR_CORRECTION_GBA_AGB_AGS:     return kSmpteC;
+        case STORM_COLOR_CORRECTION_DISABLED:
+        default:                                     return kIdentity;
+    }
+}
+
 void VideoPostProcessor::reset() {
     prev_frame.clear();
     prev_w = 0;

@@ -8,7 +8,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.stormgcw.emulator.R
 import com.stormgcw.emulator.StormGcwApplication
 import com.stormgcw.emulator.data.BoxArtRepository
-import com.stormgcw.emulator.data.GbcaPrefs
+import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.data.RomRepository
 import com.stormgcw.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
@@ -95,10 +95,10 @@ object RomFileReplacementManager {
                 fileName = resolvedName,
             )
 
-            val updatedCached = GbcaPrefs.getCachedRoms().toMutableList()
+            val updatedCached = GcwPrefs.getCachedRoms().toMutableList()
             val existingIdx = updatedCached.indexOfFirst { it.uriString == inspected.uriString }
             if (existingIdx >= 0) updatedCached[existingIdx] = inspected else updatedCached.add(inspected)
-            GbcaPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
+            GcwPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
 
             saveInstalledMetaForEntry(inspected, resolvedName, entry)
 
@@ -113,6 +113,47 @@ object RomFileReplacementManager {
             )
         } catch (t: Throwable) {
             SgwReplaceResult(success = false, errorMessage = t.message ?: t::class.java.simpleName)
+        } finally {
+            extractedTempFile?.takeIf { it.exists() }?.delete()
+        }
+    }
+
+    suspend fun streamToPlayableCache(
+        context: Context,
+        entry: SgwGameEntry,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
+        isCancelled: () -> Boolean,
+    ): RomEntry? = withContext(Dispatchers.IO) {
+        val streamDir = File(context.cacheDir, "sgw_stream_cache").apply { mkdirs() }
+        val extHint = defaultExtFor(entry.platform)
+        val baseTitle = normalizeRomFilename(entry.fileName ?: entry.title, extHint)
+        val cachedTarget = File(streamDir, "sgw_${entry.platform.name}_${entry.id}_${entry.translationReleaseId ?: 0}_$baseTitle")
+        if (cachedTarget.isFile && cachedTarget.length() > MIN_VALID_ROM_BYTES) {
+            RomRepository.inspectUri(context, Uri.fromFile(cachedTarget), cachedTarget.name)?.let {
+                return@withContext it
+            }
+        }
+        val partFile = File(streamDir, "dl_${entry.id}_${entry.translationReleaseId ?: 0}.part")
+        var extractedTempFile: File? = null
+        try {
+            val outcome = SgwApiClient.downloadWithResume(entry, partFile, onProgress, isCancelled)
+            if (!outcome.success || isCancelled() || !currentCoroutineContext().isActive) {
+                return@withContext null
+            }
+            val (romPayload, cleanName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
+            extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
+            verifyRomPayload(romPayload)
+            val finalFile = File(streamDir, "sgw_${entry.platform.name}_${entry.id}_${entry.translationReleaseId ?: 0}_$cleanName")
+            if (romPayload.absolutePath != finalFile.absolutePath) {
+                if (finalFile.exists()) finalFile.delete()
+                if (!romPayload.renameTo(finalFile)) {
+                    romPayload.copyTo(finalFile, overwrite = true)
+                }
+            }
+            partFile.delete()
+            RomRepository.inspectUri(context, Uri.fromFile(finalFile), cleanName)
+        } catch (_: Throwable) {
+            null
         } finally {
             extractedTempFile?.takeIf { it.exists() }?.delete()
         }
@@ -236,8 +277,8 @@ object RomFileReplacementManager {
                 migrateRomData(context, stagedRom, finalRom, parentDirDoc)
             }
 
-            // 7. Migrate URI-keyed metadata, update GbcaPrefs SgwInstalledMeta, remove oldUri, rescan
-            val existingCached = GbcaPrefs.getCachedRoms().toMutableList()
+            // 7. Migrate URI-keyed metadata, update GcwPrefs SgwInstalledMeta, remove oldUri, rescan
+            val existingCached = GcwPrefs.getCachedRoms().toMutableList()
             existingCached.removeAll { it.uriString == oldRom.uriString }
             val existingNewIdx = existingCached.indexOfFirst { it.uriString == finalRom.uriString }
             if (existingNewIdx >= 0) {
@@ -245,8 +286,8 @@ object RomFileReplacementManager {
             } else {
                 existingCached.add(finalRom)
             }
-            GbcaPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
-            GbcaPrefs.removeSgwInstalledMeta(oldRom.uriString)
+            GcwPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
+            GcwPrefs.removeSgwInstalledMeta(oldRom.uriString)
             saveInstalledMetaForEntry(finalRom, resolvedNewName, entry)
 
             partFile.delete()
@@ -262,7 +303,7 @@ object RomFileReplacementManager {
                             candidate.platform == oldRom.platform)
                 }
                 if (cleaned.size != rescanned.size) {
-                    GbcaPrefs.saveCachedRoms(cleaned)
+                    GcwPrefs.saveCachedRoms(cleaned)
                 }
             }
 
@@ -291,7 +332,7 @@ object RomFileReplacementManager {
             entry.crc?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
         }
         val isTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
-        GbcaPrefs.saveSgwInstalledMeta(
+        GcwPrefs.saveSgwInstalledMeta(
             SgwInstalledMeta(
                 uriString = rom.uriString,
                 gameId = entry.id,
@@ -597,7 +638,7 @@ object RomFileReplacementManager {
     }
 
     private fun resolveInstallDirectoryDoc(context: Context): DocumentFile? {
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in GcwPrefs.getRomFoldersList()) {
             val dirUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             val doc = resolveDirectoryDocumentAccurately(context, dirUri)
             if (doc != null && doc.exists() && doc.canWrite()) return doc
@@ -659,7 +700,7 @@ object RomFileReplacementManager {
 
     private fun findSafParentDirectory(context: Context, childUri: Uri): DocumentFile? {
         val childId = runCatching { DocumentsContract.getDocumentId(childUri) }.getOrNull()
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in GcwPrefs.getRomFoldersList()) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") continue
             val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull() ?: continue
@@ -735,9 +776,9 @@ object RomFileReplacementManager {
                 }
             }
 
-            val oldCheats = GbcaPrefs.getCheatsForRom(oldKey)
+            val oldCheats = GcwPrefs.getCheatsForRom(oldKey)
             if (oldCheats.isNotEmpty()) {
-                GbcaPrefs.saveCheatsForRom(newKey, oldCheats)
+                GcwPrefs.saveCheatsForRom(newKey, oldCheats)
             }
 
             val oldCover = BoxArtRepository.getCustomCoverFile(context, oldRom)
@@ -831,7 +872,7 @@ object RomFileReplacementManager {
         }.getOrDefault(false)
     }
 
-    private fun deleteDocumentSafely(context: Context, uri: Uri): Boolean {
+    internal fun deleteDocumentSafely(context: Context, uri: Uri): Boolean {
         return runCatching {
             if (uri.scheme == "file") {
                 val f = uri.path?.let(::File) ?: return false

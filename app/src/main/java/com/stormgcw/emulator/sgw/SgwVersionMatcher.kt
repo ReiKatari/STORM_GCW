@@ -158,6 +158,8 @@ object SgwVersionMatcher {
             u == "WW" || u == "WORLD" || u == "W" || u == "WLD" || "WORLD" in u -> "WW"
             u == "AU" || u == "AUS" || u == "AUSTRALIA" || "AUSTRALIA" in u -> "AU"
             u == "RU" || u == "RUS" || u == "RUSSIA" || "RUSSIA" in u -> "RU"
+            u == "BR" || u == "BRA" || u == "BRAZIL" || "BRAZIL" in u -> "BR"
+            u == "KR" || u == "KOR" || u == "KOREA" || "KOREA" in u -> "KR"
             else -> null
         }
     }
@@ -907,6 +909,8 @@ object SgwVersionMatcher {
             "WW", "WORLD", "W", "WLD" -> "WW"
             "AU", "AUS", "AUSTRALIA" -> "AU"
             "RU", "RUS", "RUSSIA" -> "RU"
+            "BR", "BRA", "BRAZIL" -> "BR"
+            "KR", "KOR", "KOREA" -> "KR"
             else -> null
         }
     }

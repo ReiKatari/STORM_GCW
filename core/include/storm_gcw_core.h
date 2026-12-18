@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GCW_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GCW_VERSION_STRING  "1.2.0"
+#define STORM_GCW_VERSION_STRING  "1.3.2"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
@@ -362,6 +362,7 @@ STORM_GCW_API int storm_gcw_is_sram_dirty(const StormGcwContext* ctx);
 
 /* Rewind */
 STORM_GCW_API int storm_gcw_rewind_step(StormGcwContext* ctx);
+STORM_GCW_API int storm_gcw_rewind_step_speed(StormGcwContext* ctx, float speed_mult);
 STORM_GCW_API int storm_gcw_rewind_available_frames(const StormGcwContext* ctx);
 
 /* Cheats */
