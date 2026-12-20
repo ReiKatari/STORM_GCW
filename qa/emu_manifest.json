@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 290,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -36,29 +36,29 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "version": "1.3.5",
-  "version_code": 135,
-  "artifact_path": "releases/STORM_GCW_1.3.5.apk",
-  "artifact_sha256": "6c5bb2ec661369185c3a9d5e01685c2943f5bac88a8323083faed1f24d1fbb85",
+  "version": "1.3.6",
+  "version_code": 136,
+  "artifact_path": "releases/STORM_GCW_1.3.6.apk",
+  "artifact_sha256": "eb40617c0faf9ceca55e8468ca7553636c8581570582d505bf981b5d1c8b4547",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GCW_1.3.5.apk",
-      "sha256": "6c5bb2ec661369185c3a9d5e01685c2943f5bac88a8323083faed1f24d1fbb85",
-      "size_bytes": 39061575
+      "path": "releases/STORM_GCW_1.3.6.apk",
+      "sha256": "eb40617c0faf9ceca55e8468ca7553636c8581570582d505bf981b5d1c8b4547",
+      "size_bytes": 39117228
     },
     "windows_setup": {
-      "path": "releases/STORM_GCW_1.3.5_Setup.exe",
-      "sha256": "d66341567a2674219787ca8e7bec8c0f5241e05547354f01037995e9dbb9554a",
+      "path": "releases/STORM_GCW_1.3.6_Setup.exe",
+      "sha256": "68908929ec4aec74f6ebb0f3851d5cf05abac81ff531b012e964ee2bccd26579",
       "size_bytes": 155054496
     },
     "windows_zip": {
-      "path": "releases/STORM_GCW_1.3.5_Windows.zip",
-      "sha256": "db28d62cc9e99bd2b971998247ff784d414a8cd8057f8bf520f7a62053a5be8e",
-      "size_bytes": 102979415
+      "path": "releases/STORM_GCW_1.3.6_Windows.zip",
+      "sha256": "3b83cee0fc21860450e13e993eaac63cea77b78e25791d796a4bc6125fff6cf8",
+      "size_bytes": 102979403
     }
   },
-  "verified_at_utc": "2026-12-18T23:22:52Z",
-  "previous_version": "1.3.4",
+  "verified_at_utc": "2026-12-20T13:49:34Z",
+  "previous_version": "1.3.5",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",
@@ -91,5 +91,5 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 290-rule release (Block 21: foreign brand purge, 3 always-visible equal filters, no double padding, unified Settings with STORM SWITCH squircle badges, generic disc parent-folder titles, RU plural hygiene)"
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)"
 }

@@ -214,7 +214,7 @@ private fun GcwHotkeyIconButton(
     val clickPressed by clickInteractionSource.collectIsPressedAsState()
     val isPressed = pressedLocally || clickPressed
     val highlighted = spec.active || isPressed
-    val activeAccent = lerp(borderGlow, spec.accentColor, 0.35f)
+    val activeAccent = lerp(if (spec.isRewindHold) Color(0xFF00E5FF) else borderGlow, spec.accentColor, 0.35f)
     val idleBg = Color(0xCC111827)
 
     val animDuration = 220
@@ -564,7 +564,7 @@ internal fun GcwOverlayHotkeyHost(
             ordered.forEach { spec ->
                 GcwHotkeyIconButton(
                     spec = spec,
-                    borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else nesCrimson,
+                    borderGlow = nesCrimson,
                     sizeDp = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp),
                     shape = shape,
                     alpha = alpha,
@@ -600,7 +600,7 @@ internal fun GcwOverlayHotkeyHost(
                         rowSpecs.forEach { spec ->
                             GcwHotkeyIconButton(
                                 spec = spec,
-                                borderGlow = if (spec.isRewindHold) Color(0xFF00E5FF) else nesCrimson,
+                                borderGlow = nesCrimson,
                                 sizeDp = symmetricBtnDp,
                                 shape = shape,
                                 alpha = alpha,

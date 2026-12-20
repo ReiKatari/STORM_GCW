@@ -1263,6 +1263,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     applyCheatsLocked(h, cheats)
                 }
 
+                NativeCore.nativeSetAudioLatencyMs(h, GcwPrefs.coreConfigState.value.audioLatencyMs)
+                NativeCore.nativeSetAudioStereoPanorama(h, GcwPrefs.coreConfigState.value.audioStereoPanorama)
                 NativeCore.nativeAudioStart(h)
                 if (GcwPrefs.coreConfigState.value.audioMuted) {
                     NativeCore.nativeAudioPause(true)
@@ -1702,6 +1704,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (thermalThrottle) 1 else cfg.resolutionScale,
             if (thermalThrottle) NativeCore.UPSCALE_NONE else cfg.upscaleMode,
         )
+        NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs)
+        NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama)
         NativeCore.nativeSetPerformance(h, if (hc) 100 else cfg.cpuOverclockPct, cfg.frameSkip)
         val wh = IntArray(2)
         val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)

@@ -92,6 +92,9 @@ fun computeOverlayControlRects(
     val safeH = (h - safeTopPx - safeBottomPx).coerceAtLeast(1f)
 
     fun dpPx(v: Float): Float = v * densityPx.coerceIn(1.5f, 4.5f)
+    // E295: Bezel-invariant outer-edge rail anchoring (D-Pad/L left edge, Face/R right edge regardless of bezel/3D-skin)
+    val edgeAnchorMargin = dpPx(8f)
+    val bezelInvariantRail = isLandscape && preset != OverlayLayoutPreset.CUSTOM
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
     val primaryLeftR = (minDim * (if (isLandscape) 0.114f else 0.128f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(36f), dpPx(62f))
@@ -234,12 +237,13 @@ fun computeOverlayControlRects(
     val portraitHotkeyFloorPx = if (!isLandscape && profile.showQuickStrip) safeH * 0.528f else 0f
     val minShLY = safeTopPx + maxOf(landscapeHotkeyReservePx, portraitHotkeyFloorPx) + shLH * 0.5f + 6f
     val minShRY = safeTopPx + maxOf(landscapeHotkeyReservePx, portraitHotkeyFloorPx) + shRH * 0.5f + 6f
+    val sidePad = if (bezelInvariantRail) edgeAnchorMargin else 6f
     val shLCenter = Offset(
-        lC.x.coerceIn(safeLeftPx + shLW * 0.5f + 6f, (w - safeRightPx - shLW * 0.5f - 6f).coerceAtLeast(safeLeftPx + shLW * 0.5f + 6f)),
+        lC.x.coerceIn(safeLeftPx + shLW * 0.5f + sidePad, (w - safeRightPx - shLW * 0.5f - sidePad).coerceAtLeast(safeLeftPx + shLW * 0.5f + sidePad)),
         lC.y.coerceIn(minShLY, (h - safeBottomPx - shLH * 0.5f - 6f).coerceAtLeast(minShLY)),
     )
     val shRCenter = Offset(
-        rC.x.coerceIn(safeLeftPx + shRW * 0.5f + 6f, (w - safeRightPx - shRW * 0.5f - 6f).coerceAtLeast(safeLeftPx + shRW * 0.5f + 6f)),
+        rC.x.coerceIn(safeLeftPx + shRW * 0.5f + sidePad, (w - safeRightPx - shRW * 0.5f - sidePad).coerceAtLeast(safeLeftPx + shRW * 0.5f + sidePad)),
         rC.y.coerceIn(minShRY, (h - safeBottomPx - shRH * 0.5f - 6f).coerceAtLeast(minShRY)),
     )
     val hasRightAction = profile.showPlatformActions || profile.showShoulders

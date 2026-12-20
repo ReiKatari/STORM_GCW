@@ -354,6 +354,8 @@ object GcwPrefs {
             resolutionScale = cfg.resolutionScale.coerceIn(1, 4),
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
             rewindSpeedMultiplier = cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 96),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             updateChannel = "stable",
             stormCompilerMode = if (cfg.enableStormCompiler) {
                 cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_LOW_LATENCY, NativeCore.COMPILER_AUTO)
@@ -384,6 +386,18 @@ object GcwPrefs {
                     depth3dMode = 0,
                 )
             }
+        } else {
+            val skinEnabled = false
+            val bezelEnabled = false
+            if (!bezelEnabled) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
+                }
+            }
+            updateCoreConfig { it.copy(consoleSkinEnabled = skinEnabled) }
         }
     }
 

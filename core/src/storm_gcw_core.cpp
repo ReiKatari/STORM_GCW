@@ -2199,6 +2199,14 @@ STORM_GCW_API void storm_gcw_flush_rewind_audio(StormGcwContext* ctx) {
     if (ctx) ctx->audio_dsp.flush_rewind_audio();
 }
 
+STORM_GCW_API void storm_gcw_set_audio_latency_ms(StormGcwContext* ctx, int latency_ms) {
+    if (ctx) ctx->audio_dsp.set_audio_latency_ms(latency_ms);
+}
+
+STORM_GCW_API void storm_gcw_set_audio_stereo_panorama(StormGcwContext* ctx, int level_0_to_12) {
+    if (ctx) ctx->audio_dsp.set_stereo_panorama(level_0_to_12);
+}
+
 STORM_GCW_API int storm_gcw_save_state_file(StormGcwContext* ctx, const char* path) {
     if (!ctx || !path || !ctx->rom_loaded) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);

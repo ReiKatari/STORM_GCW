@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GCW_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GCW_VERSION_STRING  "1.3.5"
+#define STORM_GCW_VERSION_STRING  "1.3.6"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
@@ -350,6 +350,8 @@ STORM_GCW_API int storm_gcw_read_audio(StormGcwContext* ctx, int16_t* dst_interl
 STORM_GCW_API void storm_gcw_set_audio_buffer_level(StormGcwContext* ctx, float fill_ratio);
 STORM_GCW_API void storm_gcw_set_rewind_active(StormGcwContext* ctx, int active);
 STORM_GCW_API void storm_gcw_flush_rewind_audio(StormGcwContext* ctx);
+STORM_GCW_API void storm_gcw_set_audio_latency_ms(StormGcwContext* ctx, int latency_ms);
+STORM_GCW_API void storm_gcw_set_audio_stereo_panorama(StormGcwContext* ctx, int level_0_to_12);
 
 /* Savestates & SRAM */
 STORM_GCW_API int storm_gcw_save_state_file(StormGcwContext* ctx, const char* path);
