@@ -1,5 +1,6 @@
 package com.stormgcw.emulator.data
 
+import com.stormgcw.emulator.utils.StormUserStorage
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -126,10 +127,12 @@ object RomRepository {
     }
 
     fun getDefaultFallbackRomsDir(context: Context): File =
-        File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "roms")
 
     fun hasLocalFallbackRoms(context: Context): Boolean {
-        val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
+        val dir = StormUserStorage.resolveSubdir(context, "roms")
+        val legacyDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
+        if (legacyDir.isDirectory && legacyDir.listFiles()?.any { f -> f.isFile && f.extension.lowercase() in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS) } == true) return true
         if (!dir.isDirectory) return false
         return dir.listFiles()?.any { f ->
             f.isFile && f.extension.lowercase() in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS)
@@ -205,6 +208,13 @@ object RomRepository {
             )
         }
 
+        val userRomsDir = StormUserStorage.resolveSubdir(context, "roms")
+        if (userRomsDir.isDirectory && userRomsDir.canRead()) {
+            val canonical = runCatching { userRomsDir.canonicalPath }.getOrDefault(userRomsDir.absolutePath)
+            if (scannedLocalDirKeys.add(canonical)) {
+                scanLocalDir(context, userRomsDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            }
+        }
         val fallbackDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
         if (fallbackDir.isDirectory && fallbackDir.canRead()) {
             val canonical = runCatching { fallbackDir.canonicalPath }.getOrDefault(fallbackDir.absolutePath)
@@ -569,10 +579,10 @@ object RomRepository {
     }
 
     fun getSaveDir(context: Context): File =
-        File(context.getExternalFilesDir(null) ?: context.filesDir, "saves").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "saves")
 
     fun getStateDir(context: Context): File =
-        File(context.getExternalFilesDir(null) ?: context.filesDir, "states").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "states")
 
     fun getSramFile(context: Context, rom: RomEntry): File =
         File(getSaveDir(context), "${getRomStorageKey(rom)}.sav")

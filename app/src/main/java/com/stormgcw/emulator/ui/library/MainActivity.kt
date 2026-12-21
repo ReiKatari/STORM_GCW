@@ -1,5 +1,6 @@
 package com.stormgcw.emulator.ui.library
 
+import com.stormgcw.emulator.utils.StormUserStorage
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -669,6 +670,7 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
+        StormUserStorage.ensureAndMigrateAsync(this, force = true)
         installedMetaByUriState.value = GcwPrefs.getSgwInstalledMeta()
         if (GcwPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(this)) {

@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo GameCube, Panasonic Q, Nintendo Wii, Sega Triforce и Nintendo Wii Based для Android и Windows x64 (единое оптимизированное ядро STORM CORE на базе Dolphin Libretro + STORM COMPILER + Vulkan / OpenGL ES + AMD FSR 3.1 + 50 интерактивных 3D-скинов и безелов + 4 режима мультиплеера + RetroAchievements + интерфейс Watermelon / AuroraFluid)</strong><br />
-  Версия <code>1.3.8</code> | Платформы: <code>Android (arm64-v8a)</code> и <code>Windows x64</code>
+  Версия <code>1.3.9</code> | Платформы: <code>Android (arm64-v8a)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GCW">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.8">Релиз STORM GCW 1.3.8</a> -
+  <a href="https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.9">Релиз STORM GCW 1.3.9</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GCW">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -66,13 +66,13 @@
 
 ---
 
-## Релиз 1.3.8
+## Релиз 1.3.9
 
 | Файл релиза | Назначение | Ключевые возможности |
 | --- | --- | --- |
-| `STORM_GCW_1.3.8.apk` | Подписанная сборка для Android 8.0+ (`arm64-v8a`) | Ядро Dolphin Libretro, 5 платформ, Wiimote IR и датчики движения, AMD FSR 3.1, 50 3D-скинов, 4 режима мультиплеера, RetroAchievements, Block 24 (316 правил EQ8 Ultra) и 12 языков |
-| `STORM_GCW_1.3.8_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GCW.exe` + `storm_gcw_core.dll`, полные настройки графики/шейдеров/Dual-Stage DSP, ТВ-калибровка и живой фон, каталог **STORM GAMES WORLD** |
-| `STORM_GCW_1.3.8_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (12 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`) и чистое удаление |
+| `STORM_GCW_1.3.9.apk` | Подписанная сборка для Android 8.0+ (`arm64-v8a`) | Ядро Dolphin Libretro, 5 платформ, Wiimote IR и датчики движения, AMD FSR 3.1, 50 3D-скинов, 4 режима мультиплеера, RetroAchievements, Block 24 (316 правил EQ8 Ultra) и 12 языков |
+| `STORM_GCW_1.3.9_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GCW.exe` + `storm_gcw_core.dll`, полные настройки графики/шейдеров/Dual-Stage DSP, ТВ-калибровка и живой фон, каталог **STORM GAMES WORLD** |
+| `STORM_GCW_1.3.9_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (12 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`) и чистое удаление |
 
 ---
 
@@ -123,9 +123,9 @@ dotnet publish windows/src/StormGcw.Desktop/StormGcw.Desktop.csproj -c Release -
 ./gradlew :app:assembleRelease --max-workers=3 -Dorg.gradle.priority=low
 ```
 Готовые артефакты релиза сохраняются в папку `releases/`:
-- `releases/STORM_GCW_1.3.8.apk`
-- `releases/STORM_GCW_1.3.8_Windows.zip`
-- `releases/STORM_GCW_1.3.8_Setup.exe`
+- `releases/STORM_GCW_1.3.9.apk`
+- `releases/STORM_GCW_1.3.9_Windows.zip`
+- `releases/STORM_GCW_1.3.9_Setup.exe`
 
 ---
 

@@ -1,5 +1,6 @@
 package com.stormgcw.emulator.data
 
+import com.stormgcw.emulator.utils.StormUserStorage
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -87,7 +88,7 @@ object BoxArtRepository {
         File(context.filesDir, "ra_boxart").apply { mkdirs() }
 
     private fun customDir(context: Context): File =
-        File(context.filesDir, "custom_covers").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "covers/custom")
 
     private fun downloadedIndexFile(context: Context, system: ConsoleSystem): File =
         File(libretroCacheDir(context), "gh_index_${system.name.lowercase()}_v3.txt")

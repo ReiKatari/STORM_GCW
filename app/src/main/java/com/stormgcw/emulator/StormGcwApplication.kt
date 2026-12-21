@@ -1,5 +1,6 @@
 package com.stormgcw.emulator
 
+import com.stormgcw.emulator.utils.StormUserStorage
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -44,6 +45,7 @@ class StormGcwApplication : Application() {
         GcwPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
+        StormUserStorage.ensureAndMigrateAsync(this)
         createNotificationChannels()
     }
 
