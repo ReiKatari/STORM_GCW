@@ -560,21 +560,21 @@ private fun DrawScope.drawProceduralBezelArtwork(
     )
 
     if (isLandscape) {
-        val leftW = screenRect.left.coerceAtLeast(0f)
+        val leftPillarW = screenRect.left.coerceAtLeast(0f)
         val rightX = screenRect.right.coerceAtMost(w)
         val rightW = (w - rightX).coerceAtLeast(0f)
 
         // Subtle pillar separation glow + inner shadow edge
-        if (leftW > 8f) {
-            drawPillarDecor(Offset.Zero, Size(leftW, h), isLeft = true, theme = theme, style = style, dim = dim)
+        if (leftPillarW > 8f) {
+            drawPillarDecor(Offset.Zero, Size(leftPillarW, h), isLeft = true, theme = theme, style = style, dim = dim)
             drawRect(
                 brush = Brush.horizontalGradient(
                     listOf(Color.Transparent, Color.Black.d(0.70f)),
-                    startX = (leftW - 18f).coerceAtLeast(0f),
-                    endX = leftW,
+                    startX = (leftPillarW - 18f).coerceAtLeast(0f),
+                    endX = leftPillarW,
                 ),
-                topLeft = Offset((leftW - 18f).coerceAtLeast(0f), 0f),
-                size = Size(minOf(18f, leftW), h),
+                topLeft = Offset((leftPillarW - 18f).coerceAtLeast(0f), 0f),
+                size = Size(minOf(18f, leftPillarW), h),
             )
         }
         if (rightW > 8f) {

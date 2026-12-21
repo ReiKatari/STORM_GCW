@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 308,
+  "rules_version_audited": 316,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -34,31 +34,35 @@
     "audio_clean_verified": true,
     "rewind_slowmo_verified": true,
     "hotkey_no_overlap_verified": true,
-    "windows_parity_verified": true
+    "windows_parity_verified": true,
+    "ui_canonical_12_locale_verified": true,
+    "zero_hscroll_and_overlap_verified": true,
+    "compiler_simd_wx_verified": true,
+    "hotpath_zero_alloc_verified": true
   },
-  "version": "1.3.7",
-  "version_code": 137,
-  "artifact_path": "releases/STORM_GCW_1.3.7.apk",
-  "artifact_sha256": "2c8b67fc8910cfec0c549a6256e017d9d46a64b3c1cc34fff643ec5587e7d35c",
+  "version": "1.3.8",
+  "version_code": 138,
+  "artifact_path": "releases/STORM_GCW_1.3.8.apk",
+  "artifact_sha256": "ea06cda996b3546fd6f55a2f8f3329ad97b25af0d88959bc5cdfbfe3a98901eb",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GCW_1.3.7.apk",
-      "sha256": "2c8b67fc8910cfec0c549a6256e017d9d46a64b3c1cc34fff643ec5587e7d35c",
-      "size_bytes": 39137121
+      "path": "releases/STORM_GCW_1.3.8.apk",
+      "sha256": "ea06cda996b3546fd6f55a2f8f3329ad97b25af0d88959bc5cdfbfe3a98901eb",
+      "size_bytes": 39135449
     },
     "windows_setup": {
-      "path": "releases/STORM_GCW_1.3.7_Setup.exe",
-      "sha256": "2f9f6d6c340872d78f0cdc1ea417006208274424b2b4b26f262c76be15f191d9",
-      "size_bytes": 155978144
+      "path": "releases/STORM_GCW_1.3.8_Setup.exe",
+      "sha256": "37d5df8c7c67fb20ac8f1cee3c2858c7985538e196512bb682a522a9bdfddd80",
+      "size_bytes": 155981728
     },
     "windows_zip": {
-      "path": "releases/STORM_GCW_1.3.7_Windows.zip",
-      "sha256": "a060e4c831fb772c09a2205f25f0d8141432297c2570ab735e1fcc723fc4d499",
-      "size_bytes": 103903294
+      "path": "releases/STORM_GCW_1.3.8_Windows.zip",
+      "sha256": "221ce7f5e18d2588c4274b31540b4b90a9bf2af50d6dbc135d1cd6b3d06d402b",
+      "size_bytes": 103906572
     }
   },
-  "verified_at_utc": "2026-12-21T07:11:04Z",
-  "previous_version": "1.3.6",
+  "verified_at_utc": "2026-12-21T11:06:21Z",
+  "previous_version": "1.3.7",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",

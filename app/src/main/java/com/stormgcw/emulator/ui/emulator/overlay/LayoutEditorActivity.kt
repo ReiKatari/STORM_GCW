@@ -1,5 +1,9 @@
 package com.stormgcw.emulator.ui.emulator.overlay
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
@@ -171,6 +175,7 @@ private enum class EditorElement {
     MENU,
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LayoutEditorScreen(
     initialSystem: ConsoleSystem,
@@ -288,12 +293,10 @@ private fun LayoutEditorScreen(
                         modifier = Modifier.weight(if (isLandscape) 0.42f else 1f),
                     )
                     if (isLandscape) {
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .weight(0.58f)
-                                .horizontalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.weight(0.58f),
                         ) {
                             LayoutEditorActionChips(
                                 panelExpanded = panelExpanded,
@@ -323,12 +326,10 @@ private fun LayoutEditorScreen(
                     }
                 }
                 if (!isLandscape) {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         LayoutEditorActionChips(
                             panelExpanded = panelExpanded,

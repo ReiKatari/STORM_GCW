@@ -100,7 +100,7 @@ void test_gcw_rom_inspection_and_platforms() {
 void test_gcw_core_and_libretro_load() {
     StormGcwContext* ctx = storm_gcw_create();
     STORM_CHECK(ctx != nullptr);
-    STORM_CHECK(std::strcmp(storm_gcw_version(), "1.3.0") == 0);
+    STORM_CHECK(std::strcmp(storm_gcw_version(), "1.3.8") == 0);
 
     StormGcwConfig cfg{};
     storm_gcw_get_default_config(&cfg);

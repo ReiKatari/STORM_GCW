@@ -317,8 +317,12 @@ void main() {
         val sharpness: Float = 1.0f,
     )
 
+    private val slangpHintsCache = java.util.concurrent.ConcurrentHashMap<String, SlangPresetHints>()
+
+    // Executed on the offscreen GL worker thread (never on the UI thread; use Dispatchers.IO for callers).
     private fun parseSlangpHints(slangpPath: String): SlangPresetHints {
         if (slangpPath.isBlank()) return SlangPresetHints()
+        slangpHintsCache[slangpPath]?.let { return it }
         val lower = slangpPath.lowercase(Locale.ROOT)
         val raw = runCatching { File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText() }.getOrNull().orEmpty()
         val hasCurvature = lower.contains("geom") || lower.contains("curved") || raw.contains("warpX", ignoreCase = true)
@@ -328,11 +332,13 @@ void main() {
             else -> 0.24f
         }
         val sharp = if (lower.contains("cas") || lower.contains("sharp") || lower.contains("fsr")) 1.15f else 1.0f
-        return SlangPresetHints(
+        val parsed = SlangPresetHints(
             curvature = if (hasCurvature) 0.14f else 0f,
             scanStrength = scan,
             sharpness = sharp,
         )
+        slangpHintsCache[slangpPath] = parsed
+        return parsed
     }
 
     private fun compileShader(type: Int, src: String): Int {
