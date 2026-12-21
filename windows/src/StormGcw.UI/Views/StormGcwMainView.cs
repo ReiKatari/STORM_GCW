@@ -49,6 +49,8 @@ public class StormGcwMainView : Grid
     private readonly StormStatusBar _statusBar;
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
+    private readonly StormTvCalibrationBackgroundControl _tvBgControl;
+    private StormTvCalibrationFullscreenOverlay? _tvOverlay;
 
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
@@ -72,6 +74,10 @@ public class StormGcwMainView : Grid
         RowDefinitions = includeTitleBar
             ? new RowDefinitions("Auto,Auto,*,Auto")
             : new RowDefinitions("Auto,*,Auto");
+
+        _tvBgControl = new StormTvCalibrationBackgroundControl();
+        Children.Add(_tvBgControl);
+        Grid.SetRowSpan(_tvBgControl, totalRows);
 
         if (includeTitleBar)
         {
@@ -161,7 +167,10 @@ public class StormGcwMainView : Grid
         StormGcwUiState.Instance.CoverViewerRequested += ShowCoverViewer;
         StormGcwUiState.Instance.DeleteRomConfirmRequested += ShowDeleteConfirmModal;
         GcwLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
-        StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
+        StormGcwUiState.Instance.TvCalibrationChanged += ApplyTvCalibrationBackground;
+        StormGcwUiState.Instance.TvCalibrationPreviewRequested += ShowTvCalibrationOverlay;
+        StormThemeBrushes.BindTheme(this, () => { ApplyHeaderTextsAndTheme(); ApplyTvCalibrationBackground(); });
+        ApplyTvCalibrationBackground();
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
 
@@ -257,7 +266,9 @@ public class StormGcwMainView : Grid
 
     private void ApplyHeaderTextsAndTheme()
     {
-        _bodyHeaderGrid.Background = StormThemeBrushes.ChromeSurface;
+        var cfgTv = StormGcwUiState.Instance.Settings;
+        bool tvActive = cfgTv.TvCalibrationAsBackground && StormTvCalibrationModes.FromId(cfgTv.TvCalibrationMode) != StormTvCalibrationMode.Off;
+        _bodyHeaderGrid.Background = tvActive ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
         if (_stormTitleText != null) _stormTitleText.Foreground = StormThemeBrushes.Accent;
         if (_gbcaTitleText != null) _gbcaTitleText.Foreground = StormThemeBrushes.PrimaryText;
         if (_subTitleText != null)
@@ -712,5 +723,47 @@ public class StormGcwMainView : Grid
                 break;
             }
         }
+    }
+
+    private void ApplyTvCalibrationBackground()
+    {
+        var s = StormGcwUiState.Instance.Settings;
+        bool active = s.TvCalibrationAsBackground && StormTvCalibrationModes.FromId(s.TvCalibrationMode) != StormTvCalibrationMode.Off;
+        _tvBgControl.Configure(s.TvCalibrationMode, active, StormThemeBrushes.IsDark);
+        _bodyHeaderGrid.Background = active ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
+    }
+
+    private void ShowTvCalibrationOverlay()
+    {
+        if (_tvOverlay != null)
+        {
+            Children.Remove(_tvOverlay);
+            _tvOverlay = null;
+        }
+        var s = StormGcwUiState.Instance.Settings;
+        string toggleLbl = GcwLoc.T("TvCalUseAsBackground");
+        _tvOverlay = new StormTvCalibrationFullscreenOverlay(
+            s.TvCalibrationMode,
+            s.TvCalibrationAsBackground,
+            StormThemeBrushes.IsDark,
+            toggleLbl,
+            (modeId, bgEnabled) =>
+            {
+                s.TvCalibrationMode = modeId;
+                s.TvCalibrationAsBackground = bgEnabled;
+                StormGcwUiState.Instance.SaveSettings();
+                StormGcwUiState.Instance.NotifyTvCalibrationChanged();
+            },
+            () =>
+            {
+                if (_tvOverlay != null)
+                {
+                    Children.Remove(_tvOverlay);
+                    _tvOverlay = null;
+                }
+            });
+        Children.Add(_tvOverlay);
+        Grid.SetRowSpan(_tvOverlay, RowDefinitions.Count);
+        _tvOverlay.Focus();
     }
 }

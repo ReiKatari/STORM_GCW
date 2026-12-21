@@ -829,7 +829,7 @@ private fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (tvCalBgActive) colors.bg.copy(alpha = 0.72f) else colors.bg)
+                .background(if (tvCalBgActive) Color.Transparent else colors.bg)
                 .focusRequester(settingsFocusCycle.blocks[0])
                 .focusGroup()
                 .stormTopSystemBarPadding(),
@@ -1291,7 +1291,7 @@ private fun SettingsScreen(
         // STORM DS Identical Bottom-Centered Circular Back Button Footer (NO divider above it)
         StormBottomBackBar(
             onBack = handleBack,
-            backgroundColor = if (tvCalBgActive) colors.bg.copy(alpha = 0.72f) else colors.bg,
+            backgroundColor = if (tvCalBgActive) Color.Transparent else colors.bg,
             showDivider = false,
             applyNavigationBarPadding = true,
         )

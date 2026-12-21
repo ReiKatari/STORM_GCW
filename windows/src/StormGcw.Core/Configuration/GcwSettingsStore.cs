@@ -271,6 +271,9 @@ public sealed class GcwAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
+    public int AudioStereoPanorama { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
     public bool MuteAudioOnFastForward { get; set; } = false;
 
     // Independent Per-System 3D Console Skins (OFF by default; 10 per platform = 50 total)
@@ -665,6 +668,8 @@ public static class GcwSettingsStore
         // Normalize Arcade platforms: only virtual stick (1) or floating invisible stick (2)
         if (s.TriforceOverlayProfile.LeftControlMode == 0) s.TriforceOverlayProfile.LeftControlMode = 1;
         if (s.WiiBasedOverlayProfile.LeftControlMode == 0) s.WiiBasedOverlayProfile.LeftControlMode = 1;
+        s.AudioStereoPanorama = Math.Clamp(s.AudioStereoPanorama, 0, 12);
+        s.TvCalibrationMode = string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant();
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

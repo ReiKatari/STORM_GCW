@@ -212,6 +212,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
+        _audioOut.StereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
         _turboRateHz = Math.Clamp(settings.TurboRateHz, 5, 30);
         _xInputXyAsTurbo = settings.XInputXYAsTurbo;
         _xInputP1Index = Math.Clamp(settings.XInputPlayer1Index, 0, 3);

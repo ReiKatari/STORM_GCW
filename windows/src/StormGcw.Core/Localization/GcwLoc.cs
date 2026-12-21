@@ -379,7 +379,7 @@ public static class GcwLoc
             ["StormCompilerModeBalanced"] = "Сбалансированный",
             ["StormCompilerModePerformance"] = "Производительность",
             ["StormCompilerModeMaximum"] = "Максимум (Рек.)",
-            ["StormCompilerOffLabel"] = "Выкл (Scalar)",
+            ["StormCompilerOffLabel"] = "Выключено (Scalar)",
             ["BentoCompilerPrefix"] = "Компилятор:",
             ["SetSecPerformanceTiming"] = "Производительность, тайминги и перемотка",
             ["SetSecCoreBios"] = "Регион консоли, ядро STORM CORE и дисплей",
@@ -655,7 +655,7 @@ public static class GcwLoc
             ["SetCpuOverclockHardcore"] = "Разгон процессора (Hardcore 100%):",
             ["SetCpuOverclockLabel"] = "Частота ЦП (Overclock):",
             ["SetFrameSkipLabel"] = "Пропуск кадров:",
-            ["SetFrameSkip0"] = "Выкл (0)",
+            ["SetFrameSkip0"] = "Выключено (0)",
             ["SetFrameSkip1"] = "1 кадр",
             ["SetFrameSkip2"] = "2 кадра",
             ["SetFrameSkip3"] = "3 кадра",
@@ -1012,6 +1012,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "3D-корпус для Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "3D-корпус для Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "3D-корпус для Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Стереопанорама",
+            ["CommonOffState"] = "Выключено",
+            ["TvCalSectionTitle"] = "Калибровочные ТВ-таблицы",
+            ["TvCalPatternLabel"] = "Калибровочный экран",
+            ["TvCalWhiteSnow"] = "Белый шум (CRT)",
+            ["TvCalUseAsBackground"] = "Использовать как фон приложения",
+            ["TvCalOpenFullscreen"] = "Открыть на весь экран",
         },
         ["en"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1904,6 +1911,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "3D Chassis Skin for Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "3D Chassis Skin for Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "3D Chassis Skin for Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Stereo Panorama",
+            ["CommonOffState"] = "Off",
+            ["TvCalSectionTitle"] = "TV Calibration Cards",
+            ["TvCalPatternLabel"] = "Calibration Pattern",
+            ["TvCalWhiteSnow"] = "White Snow (CRT)",
+            ["TvCalUseAsBackground"] = "Use as App Background",
+            ["TvCalOpenFullscreen"] = "Open Fullscreen Preview",
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -2796,6 +2810,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "3D-Gehause fur Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "3D-Gehause fur Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "3D-Gehause fur Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Stereo-Panorama",
+            ["CommonOffState"] = "Aus",
+            ["TvCalSectionTitle"] = "TV-Testbilder",
+            ["TvCalPatternLabel"] = "Kalibrierungsmuster",
+            ["TvCalWhiteSnow"] = "Weißes Rauschen (CRT)",
+            ["TvCalUseAsBackground"] = "Als App-Hintergrund verwenden",
+            ["TvCalOpenFullscreen"] = "Vollbildvorschau öffnen",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -3688,6 +3709,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Coque 3D Nintendo Wii :",
             ["SetSkinTriforceLabel"] = "Coque 3D Sega Triforce :",
             ["SetSkinWiiBasedLabel"] = "Coque 3D Nintendo Wii Based :",
+            ["AudStereoPanoramaTitle"] = "Panorama stéréo",
+            ["CommonOffState"] = "Désactivé",
+            ["TvCalSectionTitle"] = "Mires TV de calibration",
+            ["TvCalPatternLabel"] = "Motif de calibration",
+            ["TvCalWhiteSnow"] = "Neige blanche (CRT)",
+            ["TvCalUseAsBackground"] = "Utiliser comme fond",
+            ["TvCalOpenFullscreen"] = "Aperçu plein écran",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -4580,6 +4608,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Carcasa 3D Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "Carcasa 3D Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "Carcasa 3D Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desactivado",
+            ["TvCalSectionTitle"] = "Cartas de ajuste de TV",
+            ["TvCalPatternLabel"] = "Patrón de calibración",
+            ["TvCalWhiteSnow"] = "Nieve blanca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fondo de la app",
+            ["TvCalOpenFullscreen"] = "Vista previa a pantalla completa",
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -5472,6 +5507,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Scocca 3D Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "Scocca 3D Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "Scocca 3D Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Panorama stereo",
+            ["CommonOffState"] = "Disattivato",
+            ["TvCalSectionTitle"] = "Schede di calibrazione TV",
+            ["TvCalPatternLabel"] = "Schema di calibrazione",
+            ["TvCalWhiteSnow"] = "Neve bianca (CRT)",
+            ["TvCalUseAsBackground"] = "Usa come sfondo dell app",
+            ["TvCalOpenFullscreen"] = "Anteprima a schermo intero",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -6364,6 +6406,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Skin 3D Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "Skin 3D Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "Skin 3D Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desativado",
+            ["TvCalSectionTitle"] = "Cartões de calibração de TV",
+            ["TvCalPatternLabel"] = "Padrão de calibração",
+            ["TvCalWhiteSnow"] = "Neve branca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fundo do app",
+            ["TvCalOpenFullscreen"] = "Abrir prévia em tela cheia",
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -7256,6 +7305,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Nintendo Wii 3D スキン:",
             ["SetSkinTriforceLabel"] = "Sega Triforce 3D スキン:",
             ["SetSkinWiiBasedLabel"] = "Nintendo Wii Based 3D スキン:",
+            ["AudStereoPanoramaTitle"] = "ステレオパノラマ",
+            ["CommonOffState"] = "オフ",
+            ["TvCalSectionTitle"] = "TVテストパターン",
+            ["TvCalPatternLabel"] = "調整パターン",
+            ["TvCalWhiteSnow"] = "ホワイトノイズ (CRT)",
+            ["TvCalUseAsBackground"] = "アプリの背景に使用",
+            ["TvCalOpenFullscreen"] = "全画面プレビューを開く",
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -8148,6 +8204,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Nintendo Wii 3D 外壳:",
             ["SetSkinTriforceLabel"] = "Sega Triforce 3D 外壳:",
             ["SetSkinWiiBasedLabel"] = "Nintendo Wii Based 3D 外壳:",
+            ["AudStereoPanoramaTitle"] = "立体声声场",
+            ["CommonOffState"] = "关闭",
+            ["TvCalSectionTitle"] = "电视校准测试卡",
+            ["TvCalPatternLabel"] = "校准图案",
+            ["TvCalWhiteSnow"] = "雪花噪点 (CRT)",
+            ["TvCalUseAsBackground"] = "用作应用背景",
+            ["TvCalOpenFullscreen"] = "打开全屏预览",
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -9040,6 +9103,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Nintendo Wii 3D 스킨:",
             ["SetSkinTriforceLabel"] = "Sega Triforce 3D 스킨:",
             ["SetSkinWiiBasedLabel"] = "Nintendo Wii Based 3D 스킨:",
+            ["AudStereoPanoramaTitle"] = "스테레오 파노라마",
+            ["CommonOffState"] = "끄기",
+            ["TvCalSectionTitle"] = "TV 보정 테스트 카드",
+            ["TvCalPatternLabel"] = "보정 패턴",
+            ["TvCalWhiteSnow"] = "화이트 노이즈 (CRT)",
+            ["TvCalUseAsBackground"] = "앱 배경으로 사용",
+            ["TvCalOpenFullscreen"] = "전체 화면 미리보기",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -9932,6 +10002,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Nintendo Wii के लिए 3D स्किन:",
             ["SetSkinTriforceLabel"] = "Sega Triforce के लिए 3D स्किन:",
             ["SetSkinWiiBasedLabel"] = "Nintendo Wii Based के लिए 3D स्किन:",
+            ["AudStereoPanoramaTitle"] = "स्टीरियो पैनोरमा",
+            ["CommonOffState"] = "बंद",
+            ["TvCalSectionTitle"] = "टीवी कैलिब्रेशन कार्ड",
+            ["TvCalPatternLabel"] = "कैलिब्रेशन पैटर्न",
+            ["TvCalWhiteSnow"] = "सफेद शोर (CRT)",
+            ["TvCalUseAsBackground"] = "ऐप पृष्ठभूमि के रूप में उपयोग करें",
+            ["TvCalOpenFullscreen"] = "पूर्णस्क्रीन पूर्वावलोकन खोलें",
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -10824,6 +10901,13 @@ public static class GcwLoc
             ["SetSkinWiiLabel"] = "Skin 3D Nintendo Wii:",
             ["SetSkinTriforceLabel"] = "Skin 3D Sega Triforce:",
             ["SetSkinWiiBasedLabel"] = "Skin 3D Nintendo Wii Based:",
+            ["AudStereoPanoramaTitle"] = "Panorama Stereo",
+            ["CommonOffState"] = "Mati",
+            ["TvCalSectionTitle"] = "Kartu Kalibrasi TV",
+            ["TvCalPatternLabel"] = "Pola Kalibrasi",
+            ["TvCalWhiteSnow"] = "Derau Putih (CRT)",
+            ["TvCalUseAsBackground"] = "Gunakan sebagai Latar Belakang",
+            ["TvCalOpenFullscreen"] = "Buka Pratinjau Layar Penuh",
         },
     };
 }
