@@ -9,7 +9,7 @@
 
 > Флагманский кроссплатформенный эмулятор Nintendo GameCube, Panasonic Q, Nintendo Wii, Sega Triforce и Nintendo Wii Based для Android и Windows x64 на базе STORM CORE (Dolphin Libretro) с AMD FSR 3.1, 50 3D-скинами, датчиками Wiimote и 4 режимами мультиплеера.
 
-**Версия:** `1.3.9` | **GitHub:** [STORM_GCW](https://github.com/ReiKatari/STORM_GCW) | **Релизы:** [Релиз 1.3.9](https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.9) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GCW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.3.10` | **GitHub:** [STORM_GCW](https://github.com/ReiKatari/STORM_GCW) | **Релизы:** [Релиз 1.3.10](https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.10) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GCW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -38,9 +38,9 @@
 
 | Файл релиза | Платформа | Описание |
 | --- | --- | --- |
-| `STORM_GCW_1.3.9.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Dolphin Libretro, 50 3D-скинами, `/storage/emulated/0/STORM GCW/` и 12 языками |
-| `STORM_GCW_1.3.9_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GCW.exe` + `storm_gcw_core.dll` |
-| `STORM_GCW_1.3.9_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
+| `STORM_GCW_1.3.10.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Dolphin Libretro, 50 3D-скинами, `/storage/emulated/0/STORM GCW/` и 12 языками |
+| `STORM_GCW_1.3.10_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GCW.exe` + `storm_gcw_core.dll` |
+| `STORM_GCW_1.3.10_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
 
 ## Ключевые возможности
 

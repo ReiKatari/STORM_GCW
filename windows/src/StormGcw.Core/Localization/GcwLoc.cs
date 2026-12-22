@@ -13,7 +13,7 @@ public sealed record GcwLanguageInfo(string Code, string NativeName, string Engl
 /// </summary>
 public static class GcwLoc
 {
-    public const string AppVersion = "1.3.9";
+    public const string AppVersion = "1.3.10";
 
     public static event Action<string>? LanguageChanged;
 

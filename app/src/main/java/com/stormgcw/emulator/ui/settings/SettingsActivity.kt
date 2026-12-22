@@ -760,7 +760,7 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.sys_frame_skip), if (cfg.frameSkip == 0) stringResource(R.string.off_label) else "${cfg.frameSkip}", stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.sys_run_ahead), if (cfg.runAheadFrames == 0) stringResource(R.string.off_label) else stringResource(R.string.unit_frames_short, cfg.runAheadFrames), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.sys_rewind), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.rewind_speed_title), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.rewind_speed_title), stringResource(R.string.set_controls_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Speed),
         SettingsSearchEntry(stringResource(R.string.bios_gcw_dir_label), stringResource(R.string.sys_cat_bios), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.gcw_region_title), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
         SettingsSearchEntry(stringResource(R.string.gcw_dual_core), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
@@ -1576,17 +1576,6 @@ StormDsSwitchPreferenceCard(
     checked = cfg.rewindEnabled,
     onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
 )
-val rewindSpeedFmt = if (cfg.rewindSpeedMultiplier == cfg.rewindSpeedMultiplier.toInt().toFloat()) {
-    "${cfg.rewindSpeedMultiplier.toInt()}x"
-} else {
-    "${cfg.rewindSpeedMultiplier}x"
-}
-StormDsPreferenceCard(
-    title = stringResource(R.string.rewind_speed_title),
-    summary = rewindSpeedFmt,
-    enabled = cfg.rewindEnabled,
-    onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED )},
-)
 StormDsSwitchPreferenceCard(
     title = stringResource(R.string.gcw_dual_core),
     summary = stringResource(R.string.gcw_dual_core_sub),
@@ -2117,6 +2106,17 @@ StormDsSwitchPreferenceCard(
             it.copy(fastForwardMode = if (hold) com.stormgcw.emulator.model.FastForwardMode.HOLD.prefValue else com.stormgcw.emulator.model.FastForwardMode.TOGGLE.prefValue)
         }
     },
+)
+val rewindSpeedFmt = if (cfg.rewindSpeedMultiplier == cfg.rewindSpeedMultiplier.toInt().toFloat()) {
+    "${cfg.rewindSpeedMultiplier.toInt()}x"
+} else {
+    "${cfg.rewindSpeedMultiplier}x"
+}
+StormDsPreferenceCard(
+    title = stringResource(R.string.rewind_speed_title),
+    summary = rewindSpeedFmt,
+    enabled = cfg.rewindEnabled,
+    onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED )},
 )
 
 StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))

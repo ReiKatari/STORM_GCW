@@ -542,8 +542,6 @@ fun StormGamesWorldScreen(
                 StormDropdownOption(SgwStoreTab.WII, stringResource(R.string.sgw_tab_wii), iconRes = R.drawable.ic_plat_wii, count = snapshot.wiiGames.size),
                 StormDropdownOption(SgwStoreTab.TRIFORCE, stringResource(R.string.sgw_tab_triforce), iconRes = R.drawable.ic_plat_triforce, count = snapshot.triforceGames.size),
                 StormDropdownOption(SgwStoreTab.WII_BASED, stringResource(R.string.sgw_tab_wii_based), iconRes = R.drawable.ic_plat_wii_based, count = snapshot.wiiBasedGames.size),
-                StormDropdownOption(SgwStoreTab.TRANSLATIONS, stringResource(R.string.sgw_tab_translations), iconRes = R.drawable.ic_cat_translations, count = snapshot.translations.size),
-                StormDropdownOption(SgwStoreTab.UPDATES, stringResource(R.string.sgw_tab_updates, snapshot.updates.size), vectorIcon = Icons.Filled.SystemUpdateAlt),
             )
             val otherTeams = remember(rawItemsForTab) {
                 rawItemsForTab.asSequence()
