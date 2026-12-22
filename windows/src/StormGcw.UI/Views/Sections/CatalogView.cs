@@ -483,7 +483,7 @@ public sealed class CatalogView : Grid
             {
                 (string text, string? png, AuroraIconKind icon, Color color) = kind switch
                 {
-                    CatalogFilterKind.All => ($"{GcwLoc.T("CatalogFilterAll")} ({allGames.Count})", StormDropdownIcons.IconFileNameFor(StormPlatform.None), AuroraIconKind.RomCartridge, Color.Parse("#10B981")),
+                    CatalogFilterKind.All => ($"{GcwLoc.T("FilterAllPlatforms")} ({allGames.Count})", StormDropdownIcons.IconFileNameFor(StormPlatform.None), AuroraIconKind.RomCartridge, Color.Parse("#10B981")),
                     CatalogFilterKind.GameCube => ($"Nintendo GameCube ({gcCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.GameCube), AuroraIconKind.RomCartridge, Color.Parse("#6366F1")),
                     CatalogFilterKind.PanasonicQ => ($"Panasonic Q ({qCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.PanasonicQ), AuroraIconKind.RomCartridge, Color.Parse("#64748B")),
                     CatalogFilterKind.Wii => ($"Nintendo Wii ({wiiCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.Wii), AuroraIconKind.GamepadController, Color.Parse("#06B6D4")),

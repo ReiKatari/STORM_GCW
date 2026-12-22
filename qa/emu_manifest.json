@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 329,
+  "rules_version_audited": 332,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "1.3.10",
-  "version_code": 140,
-  "artifact_path": "releases/STORM_GCW_1.3.10.apk",
-  "artifact_sha256": "4bbf3566b229a87bfeea5f48aaf2db25c65d5528a08f116c38d2671e315cde56",
+  "version": "1.3.11",
+  "version_code": 141,
+  "artifact_path": "releases/STORM_GCW_1.3.11.apk",
+  "artifact_sha256": "71055e92a667cf14679d3b6304ca60f4a6f8b24a26e568a71d229cb4759619b0",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GCW_1.3.10.apk",
-      "sha256": "4bbf3566b229a87bfeea5f48aaf2db25c65d5528a08f116c38d2671e315cde56",
-      "size_bytes": 39138430
+      "path": "releases/STORM_GCW_1.3.11.apk",
+      "sha256": "71055e92a667cf14679d3b6304ca60f4a6f8b24a26e568a71d229cb4759619b0",
+      "size_bytes": 39142780
     },
     "windows_setup": {
-      "path": "releases/STORM_GCW_1.3.10_Setup.exe",
-      "sha256": "b9661691d93bbd879aa7fa1f0d44749aaaa272b282e5321855bccabc7ba4fe13",
-      "size_bytes": 155981728
+      "path": "releases/STORM_GCW_1.3.11_Setup.exe",
+      "sha256": "00041eba28a78153dc979d70df752a6ef89eca56fd87c72c47d801c35799fedb",
+      "size_bytes": 155982752
     },
     "windows_zip": {
-      "path": "releases/STORM_GCW_1.3.10_Windows.zip",
-      "sha256": "58cd547126b2547e74027c0970cd283d9356a7d2e730eda14e50a4419bd1bbe6",
-      "size_bytes": 103907016
+      "path": "releases/STORM_GCW_1.3.11_Windows.zip",
+      "sha256": "16f93ebeebea7a193cffab1fe3b01ffae812a11475feedf71f88df5212ebdb23",
+      "size_bytes": 103907668
     }
   },
-  "verified_at_utc": "2026-12-22T13:51:22Z",
-  "previous_version": "1.3.7",
+  "verified_at_utc": "2026-12-22T20:00:47Z",
+  "previous_version": "1.3.10",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",

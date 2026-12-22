@@ -536,7 +536,7 @@ fun StormGamesWorldScreen(
 
             // Platform & Section Dropdown + Status & Region Dropdowns with ic_plat_*.png icons (Rules 11 & 18)
             val tabDropdownOptions = listOf(
-                StormDropdownOption(SgwStoreTab.ALL, stringResource(R.string.sgw_filter_all), iconRes = R.drawable.ic_plat_all, count = snapshot.allMainGames.size),
+                StormDropdownOption(SgwStoreTab.ALL, stringResource(R.string.filter_all_platforms), iconRes = R.drawable.ic_plat_all, count = snapshot.allMainGames.size),
                 StormDropdownOption(SgwStoreTab.GAMECUBE, stringResource(R.string.sgw_tab_gc), iconRes = R.drawable.ic_plat_gamecube, count = snapshot.gamecubeGames.size),
                 StormDropdownOption(SgwStoreTab.PANASONIC_Q, stringResource(R.string.sgw_tab_panasonic_q), iconRes = R.drawable.ic_plat_panasonic_q, count = snapshot.panasonicQGames.size),
                 StormDropdownOption(SgwStoreTab.WII, stringResource(R.string.sgw_tab_wii), iconRes = R.drawable.ic_plat_wii, count = snapshot.wiiGames.size),
