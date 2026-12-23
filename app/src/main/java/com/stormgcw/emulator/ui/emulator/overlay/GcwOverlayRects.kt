@@ -66,6 +66,52 @@ data class ResolvedControlRects(
 
 private fun btnACenterOrMaxY(c: Offset, r: Float): Float = c.y + r
 
+internal fun applySkin3DRegions(
+    base: ResolvedControlRects,
+    regions: Map<String, android.graphics.RectF>,
+): ResolvedControlRects {
+    if (regions.isEmpty()) return base
+    fun circleCenter(key: String, fallbackC: Offset?, fallbackR: Float): Pair<Offset?, Float> {
+        val r = regions[key] ?: return fallbackC to fallbackR
+        return Offset(r.centerX(), r.centerY()) to (minOf(r.width(), r.height()) * 0.5f).coerceAtLeast(14f)
+    }
+    fun nonNullCircle(key: String, fallbackC: Offset, fallbackR: Float): Pair<Offset, Float> {
+        val r = regions[key] ?: return fallbackC to fallbackR
+        return Offset(r.centerX(), r.centerY()) to (minOf(r.width(), r.height()) * 0.5f).coerceAtLeast(14f)
+    }
+    fun pillRect(key: String, fallbackC: Offset, fallbackW: Float, fallbackH: Float): Triple<Offset, Float, Float> {
+        val r = regions[key] ?: return Triple(fallbackC, fallbackW, fallbackH)
+        return Triple(Offset(r.centerX(), r.centerY()), r.width().coerceAtLeast(24f), r.height().coerceAtLeast(14f))
+    }
+    val (lStickC, lStickR) = circleCenter("stick", base.leftStickCenter, base.leftStickRadius)
+    val (dpadC, dpadR) = circleCenter("dpad", base.dpadCenter, base.dpadRadius)
+    val (rStickC, rStickR) = nonNullCircle("c_stick", base.rightStickCenter, base.rightStickRadius)
+    val (aC, aR) = nonNullCircle("a", base.btnACenter, base.btnARadius)
+    val (bC, bR) = nonNullCircle("b", base.btnBCenter, base.btnBRadius)
+    val (stC, stW, stH) = pillRect("start", base.startCenter, base.startW, base.startH)
+    val (shLC, shLW, shLH) = pillRect("l", base.shoulderLCenter, base.shoulderLW, base.shoulderLH)
+    val (shRC, shRW, shRH) = pillRect("r", base.shoulderRCenter, base.shoulderRW, base.shoulderRH)
+    val updatedExtras = base.extraButtons.map { eb ->
+        val r = regions[eb.id.lowercase()]
+        if (r != null) {
+            eb.copy(center = Offset(r.centerX(), r.centerY()), width = r.width().coerceAtLeast(18f), height = r.height().coerceAtLeast(14f))
+        } else {
+            eb
+        }
+    }
+    return base.copy(
+        leftStickCenter = lStickC, leftStickRadius = lStickR,
+        dpadCenter = dpadC, dpadRadius = dpadR,
+        rightStickCenter = rStickC, rightStickRadius = rStickR,
+        btnACenter = aC, btnARadius = aR,
+        btnBCenter = bC, btnBRadius = bR,
+        startCenter = stC, startW = stW, startH = stH,
+        shoulderLCenter = shLC, shoulderLW = shLW, shoulderLH = shLH,
+        shoulderRCenter = shRC, shoulderRW = shRW, shoulderRH = shRH,
+        extraButtons = updatedExtras,
+    )
+}
+
 fun computeOverlayControlRects(
     width: Float,
     height: Float,

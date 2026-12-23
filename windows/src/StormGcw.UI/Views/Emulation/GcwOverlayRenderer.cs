@@ -391,7 +391,7 @@ public static class GcwOverlayRenderer
                 };
                 DrawRoundButton(canvas, r.MidX, r.MidY, r.Width * 0.46f, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }
-            else if (box.Key is StormKeyMask.Start or StormKeyMask.Z or StormKeyMask.L or StormKeyMask.R or StormKeyMask.L2 or StormKeyMask.R2 or StormKeyMask.C or StormKeyMask.One or StormKeyMask.Two or StormKeyMask.Minus or StormKeyMask.Plus or StormKeyMask.Power)
+            else if (box.Key is StormKeyMask.Start or StormKeyMask.Z or StormKeyMask.L or StormKeyMask.R or StormKeyMask.L2 or StormKeyMask.R2 or StormKeyMask.C or StormKeyMask.One or StormKeyMask.Two or StormKeyMask.Minus or StormKeyMask.Plus)
             {
                 SKColor fill = pressed ? pal.GlowColor : (box.Key == StormKeyMask.Z && platform is StormPlatform.GameCube or StormPlatform.PanasonicQ ? SKColor.Parse("#8B5CF6") : pal.StartSelectFill);
                 string label = box.Key switch
@@ -407,7 +407,7 @@ public static class GcwOverlayRenderer
                     StormKeyMask.R2 => "ZR",
                     StormKeyMask.Minus => "-",
                     StormKeyMask.Plus => "+",
-                    _ => "PWR",
+                    _ => string.Empty,
                 };
                 DrawPillButton(canvas, r, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }

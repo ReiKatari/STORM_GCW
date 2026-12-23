@@ -92,8 +92,8 @@ class StormGcwRules25To27Test {
         assertTrue(winIcons.contains("IconFileNameForSource"))
         assertTrue(winCatalog.contains("_sourceDropdown"))
         assertTrue(winCatalog.contains("_regionDropdown"))
-        assertTrue(winCatalog.contains("IconFileNameForSource"))
-        assertTrue(winCatalog.contains("IconFileNameForRegion"))
+        assertTrue(winCatalog.contains("IconFileNameForSource") || winCatalog.contains("StormPlatformDropdownHelper.GetSourceTeamIconFile"))
+        assertTrue(winCatalog.contains("IconFileNameForRegion") || winCatalog.contains("StormPlatformDropdownHelper.GetRegionIconFile"))
     }
 
     @Test

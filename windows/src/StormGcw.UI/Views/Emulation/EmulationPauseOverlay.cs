@@ -1351,7 +1351,7 @@ public class EmulationPauseOverlay : Border
         }
     }
 
-    private static Border CreateMiniBtn(string text, Color accent, Action onClick)
+    private static Border CreateMiniBtn(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1369,10 +1369,10 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
-        return b;
+        return StormTooltipHelper.Apply(b, string.IsNullOrWhiteSpace(tooltip) ? text : tooltip, revealOnFocus: true);
     }
 
-    private static Border CreateActionPill(string text, Color accent, Action onClick)
+    private static Border CreateActionPill(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1390,10 +1390,10 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
-        return b;
+        return StormTooltipHelper.Apply(b, string.IsNullOrWhiteSpace(tooltip) ? text : tooltip, revealOnFocus: true);
     }
 
-    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
+    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, VerticalAlignment = VerticalAlignment.Center });
@@ -1402,12 +1402,13 @@ public class EmulationPauseOverlay : Border
         {
             if (combo.SelectedIndex >= 0) onChanged(combo.SelectedIndex);
         };
+        StormTooltipHelper.Apply(combo, string.IsNullOrWhiteSpace(tooltip) ? label : tooltip, revealOnFocus: true);
         g.Children.Add(combo);
         Grid.SetColumn(combo, 1);
-        return g;
+        return StormTooltipHelper.Apply(g, string.IsNullOrWhiteSpace(tooltip) ? label : tooltip);
     }
 
-    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null)
+    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double init = quantize != null ? quantize(val) : val;
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(0, 2) };
@@ -1420,8 +1421,9 @@ public class EmulationPauseOverlay : Border
             lbl.Text = $"{label} {qv:0.##} {unit}";
             onChanged(qv);
         };
+        StormTooltipHelper.Apply(sld, string.IsNullOrWhiteSpace(tooltip) ? label : tooltip, revealOnFocus: true);
         g.Children.Add(sld);
         Grid.SetRow(sld, 1);
-        return g;
+        return StormTooltipHelper.Apply(g, string.IsNullOrWhiteSpace(tooltip) ? label : tooltip);
     }
 }

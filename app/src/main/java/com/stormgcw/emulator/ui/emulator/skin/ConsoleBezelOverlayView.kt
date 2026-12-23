@@ -39,9 +39,11 @@ import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
@@ -90,8 +92,10 @@ import com.stormgcw.emulator.ui.theme.WatermelonMono
 import com.stormgcw.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 enum class SystemBezelStyle(
@@ -117,9 +121,76 @@ enum class SystemBezelStyle(
 object BezelRepository {
     fun bezelsDir(context: Context): File = StormUserStorage.resolveSubdir(context, "bezels")
 
-    private val studioCache = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
+    internal class RefCountedBitmap(val bitmap: Bitmap) {
+        private val refs = AtomicInteger(1)
+
+        fun tryAcquire(): Boolean {
+            while (true) {
+                val cur = refs.get()
+                if (cur <= 0 || bitmap.isRecycled) return false
+                if (refs.compareAndSet(cur, cur + 1)) return true
+            }
+        }
+
+        fun release() {
+            if (refs.decrementAndGet() == 0 && !bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
     }
+
+    internal class BitmapLease(
+        val imageBitmap: ImageBitmap,
+        private val entry: RefCountedBitmap,
+    ) : AutoCloseable {
+        @Volatile private var closed = false
+        override fun close() {
+            if (!closed) {
+                closed = true
+                entry.release()
+            }
+        }
+    }
+
+    internal data class BezelCutoutSpec(
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float,
+        val portraitLeft: Float,
+        val portraitTop: Float,
+        val portraitRight: Float,
+        val portraitBottom: Float,
+    )
+
+    private data class BezelManifestEntry(
+        val id: String,
+        val styleId: String,
+        val assetFile: String,
+        val portraitAssetFile: String,
+        val cutout: BezelCutoutSpec,
+    )
+
+    private val studioCache = object : LruCache<String, RefCountedBitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: RefCountedBitmap): Int =
+            value.bitmap.allocationByteCount.coerceAtLeast(1)
+
+        override fun entryRemoved(evicted: Boolean, key: String, oldValue: RefCountedBitmap, newValue: RefCountedBitmap?) {
+            oldValue.release()
+        }
+    }
+
+    private val customCache = object : LruCache<String, RefCountedBitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: RefCountedBitmap): Int =
+            value.bitmap.allocationByteCount.coerceAtLeast(1)
+
+        override fun entryRemoved(evicted: Boolean, key: String, oldValue: RefCountedBitmap, newValue: RefCountedBitmap?) {
+            oldValue.release()
+        }
+    }
+
+    @Volatile
+    private var manifestCache: Map<String, BezelManifestEntry>? = null
 
     fun platformAssetDir(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.GAMECUBE -> "gamecube"
@@ -129,6 +200,130 @@ object BezelRepository {
         ConsoleSystem.WII_BASED -> "wii_based"
     }
 
+    private fun JSONObject.optFrac(primary: String, fallback: String, def: Double): Float = when {
+        has(primary) -> optDouble(primary, def).toFloat()
+        has(fallback) -> optDouble(fallback, def).toFloat()
+        else -> def.toFloat()
+    }
+
+    private fun ensureManifest(context: Context): Map<String, BezelManifestEntry> {
+        manifestCache?.let { return it }
+        synchronized(this) {
+            manifestCache?.let { return it }
+            val parsed = runCatching {
+                val raw = context.assets.open("bezels/bezel_manifest.json").bufferedReader().use { it.readText() }
+                val arr = JSONObject(raw).optJSONArray("bezels") ?: return@runCatching emptyMap()
+                val out = LinkedHashMap<String, BezelManifestEntry>(arr.length() * 2)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").trim()
+                    if (id.isEmpty()) continue
+                    val styleId = obj.optString("styleId", obj.optString("variantStyle")).trim().lowercase()
+                    val entry = BezelManifestEntry(
+                        id = id,
+                        styleId = styleId,
+                        assetFile = obj.optString("assetFile", obj.optString("file", "")).trim(),
+                        portraitAssetFile = obj.optString("portraitAssetFile", obj.optString("portraitFile", "")).trim(),
+                        cutout = BezelCutoutSpec(
+                            left = obj.optFrac("cutoutLeft", "screenLeft", 0.1589).coerceIn(0.02f, 0.45f),
+                            top = obj.optFrac("cutoutTop", "screenTop", 0.0622).coerceIn(0.0f, 0.35f),
+                            right = obj.optFrac("cutoutRight", "screenRight", 0.8411).coerceIn(0.55f, 0.98f),
+                            bottom = obj.optFrac("cutoutBottom", "screenBottom", 0.9378).coerceIn(0.65f, 1.0f),
+                            portraitLeft = obj.optFrac("portraitCutoutLeft", "portraitScreenLeft", 0.0597).coerceIn(0.01f, 0.35f),
+                            portraitTop = obj.optFrac("portraitCutoutTop", "portraitScreenTop", 0.1917).coerceIn(0.02f, 0.45f),
+                            portraitRight = obj.optFrac("portraitCutoutRight", "portraitScreenRight", 0.9403).coerceIn(0.65f, 0.99f),
+                            portraitBottom = obj.optFrac("portraitCutoutBottom", "portraitScreenBottom", 0.4883).coerceIn(0.30f, 0.85f),
+                        ),
+                    )
+                    out[id.lowercase()] = entry
+                    if (styleId.isNotEmpty() && !out.containsKey(styleId)) {
+                        out[styleId] = entry
+                    }
+                }
+                out
+            }.getOrDefault(emptyMap())
+            if (parsed.isNotEmpty()) {
+                manifestCache = parsed
+            }
+            return parsed
+        }
+    }
+
+    internal fun getCutoutSpec(context: Context, system: ConsoleSystem, styleKey: String): BezelCutoutSpec? {
+        if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val m = ensureManifest(context)
+        val sysDir = platformAssetDir(system)
+        val sLow = styleKey.lowercase()
+        return (m["$sysDir/$sLow"] ?: m["${sysDir}__$sLow"] ?: m[sLow])?.cutout
+    }
+
+    private fun decodeSampledStream(openStream: () -> java.io.InputStream?, maxW: Int, maxH: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openStream()?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val targetMax = maxOf(maxW, maxH).coerceIn(256, 2400)
+        var sample = 1
+        while ((bounds.outWidth / sample) > targetMax || (bounds.outHeight / sample) > targetMax) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return openStream()?.use { BitmapFactory.decodeStream(it, null, opts) }
+    }
+
+    internal fun acquireStudioBezelLease(
+        context: Context,
+        system: ConsoleSystem,
+        styleKey: String,
+        isPortrait: Boolean,
+        maxW: Int,
+        maxH: Int,
+    ): BitmapLease? {
+        if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val sysDir = platformAssetDir(system)
+        val sLow = styleKey.lowercase()
+        val entry = ensureManifest(context).let { m -> m["$sysDir/$sLow"] ?: m["${sysDir}__$sLow"] ?: m[sLow] }
+        val suffix = if (isPortrait) "_portrait.webp" else "_landscape.webp"
+        val cacheKey = "${sysDir}_${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        studioCache.get(cacheKey)?.let { existing ->
+            if (existing.tryAcquire()) return BitmapLease(existing.bitmap.asImageBitmap(), existing)
+        }
+
+        val candidates = if (isPortrait) {
+            listOfNotNull(
+                entry?.portraitAssetFile?.takeIf { it.isNotBlank() }?.let { "bezels/$it" },
+                "bezels/$sysDir/${styleKey}_portrait.webp",
+                "bezels/$sysDir/${styleKey}.webp",
+                "bezels/${styleKey}_portrait.webp",
+                "bezels/${styleKey}.webp",
+            ).distinct()
+        } else {
+            listOfNotNull(
+                "bezels/$sysDir/${styleKey}_landscape.webp",
+                entry?.assetFile?.takeIf { it.isNotBlank() }?.let { "bezels/$it" },
+                "bezels/$sysDir/${styleKey}.webp",
+                "bezels/${styleKey}_landscape.webp",
+                "bezels/${styleKey}.webp",
+            ).distinct()
+        }
+        for (rel in candidates) {
+            val rawBmp = runCatching {
+                decodeSampledStream({ context.assets.open(rel) }, maxW, maxH)
+            }.getOrNull()
+            if (rawBmp != null) {
+                val rc = RefCountedBitmap(rawBmp)
+                if (rc.tryAcquire()) {
+                    studioCache.put(cacheKey, rc)
+                    return BitmapLease(rawBmp.asImageBitmap(), rc)
+                }
+                rc.release()
+            }
+        }
+        return null
+    }
+
     fun loadStudioBezelBitmap(
         context: Context,
         system: ConsoleSystem,
@@ -136,51 +331,7 @@ object BezelRepository {
         isPortrait: Boolean,
         maxW: Int,
         maxH: Int,
-    ): ImageBitmap? {
-        if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
-        val sysDir = platformAssetDir(system)
-        val suffix = if (isPortrait) "_portrait.webp" else ".webp"
-        val cacheKey = "${sysDir}_${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
-        studioCache.get(cacheKey)?.let { return it }
-
-        val candidates = if (isPortrait) {
-            listOf(
-                "bezels/$sysDir/${styleKey}_portrait.webp",
-                "bezels/$sysDir/${styleKey}.webp",
-                "bezels/${styleKey}_portrait.webp",
-                "bezels/${styleKey}.webp",
-            )
-        } else {
-            listOf(
-                "bezels/$sysDir/${styleKey}.webp",
-                "bezels/${styleKey}.webp",
-            )
-        }
-        for (rel in candidates) {
-            val bmp = runCatching {
-                context.assets.open(rel).use { stream ->
-                    val bytes = stream.readBytes()
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    val targetMax = maxOf(maxW, maxH).coerceIn(256, 2400)
-                    var sample = 1
-                    while ((bounds.outWidth / sample) > targetMax || (bounds.outHeight / sample) > targetMax) {
-                        sample *= 2
-                    }
-                    val opts = BitmapFactory.Options().apply {
-                        inSampleSize = sample
-                        inPreferredConfig = Bitmap.Config.ARGB_8888
-                    }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
-                }
-            }.getOrNull()
-            if (bmp != null) {
-                studioCache.put(cacheKey, bmp)
-                return bmp
-            }
-        }
-        return null
-    }
+    ): ImageBitmap? = acquireStudioBezelLease(context, system, styleKey, isPortrait, maxW, maxH)?.imageBitmap
 
     suspend fun importCustomBezel(
         context: Context,
@@ -194,17 +345,23 @@ object BezelRepository {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
             if (opts.outWidth <= 0 || opts.outHeight <= 0) return@runCatching null
             FileOutputStream(dst).use { it.write(bytes) }
+            customCache.evictAll()
             dst.absolutePath
         }.getOrNull()
     }
 
-    fun loadScaledBitmap(path: String, maxW: Int, maxH: Int): ImageBitmap? {
+    internal fun acquireScaledLease(path: String, maxW: Int, maxH: Int): BitmapLease? {
         if (path.isBlank()) return null
         val f = File(path)
         if (!f.isFile) return null
-        return runCatching {
+        val cacheKey = "${f.absolutePath}_${f.lastModified()}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        customCache.get(cacheKey)?.let { existing ->
+            if (existing.tryAcquire()) return BitmapLease(existing.bitmap.asImageBitmap(), existing)
+        }
+        val rawBmp = runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(f.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
             val targetMax = maxOf(maxW, maxH).coerceIn(256, 2048)
             var sample = 1
             while ((bounds.outWidth / sample) > targetMax || (bounds.outHeight / sample) > targetMax) {
@@ -214,9 +371,19 @@ object BezelRepository {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            BitmapFactory.decodeFile(f.absolutePath, opts)?.asImageBitmap()
-        }.getOrNull()
+            BitmapFactory.decodeFile(f.absolutePath, opts)
+        }.getOrNull() ?: return null
+        val rc = RefCountedBitmap(rawBmp)
+        if (rc.tryAcquire()) {
+            customCache.put(cacheKey, rc)
+            return BitmapLease(rawBmp.asImageBitmap(), rc)
+        }
+        rc.release()
+        return null
     }
+
+    fun loadScaledBitmap(path: String, maxW: Int, maxH: Int): ImageBitmap? =
+        acquireScaledLease(path, maxW, maxH)?.imageBitmap
 }
 
 private data class BezelSystemThemeColors(
@@ -309,20 +476,46 @@ fun ConsoleBezelOverlayView(
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
         val isPortraitLayout = hInt > wInt
-        val studioBmp = remember(system, style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
-            if (style == SystemBezelStyle.CUSTOM) {
-                BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
-                    ?: BezelRepository.loadStudioBezelBitmap(context, system, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
-            } else {
-                BezelRepository.loadStudioBezelBitmap(context, system, style.key, isPortraitLayout, wInt, hInt)
+        val loadResult by produceState<Triple<BezelRepository.BitmapLease?, BezelRepository.BezelCutoutSpec?, Boolean>>(
+            initialValue = Triple(null, null, false),
+            system,
+            style,
+            isPortraitLayout,
+            profile.customBezelPath,
+            wInt,
+            hInt,
+        ) {
+            value = withContext(Dispatchers.IO) {
+                val lease = if (style == SystemBezelStyle.CUSTOM) {
+                    BezelRepository.acquireScaledLease(profile.customBezelPath, wInt, hInt)
+                        ?: BezelRepository.acquireStudioBezelLease(context, system, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
+                } else {
+                    BezelRepository.acquireStudioBezelLease(context, system, style.key, isPortraitLayout, wInt, hInt)
+                }
+                val cut = if (style == SystemBezelStyle.CUSTOM && profile.customBezelPath.isNotBlank()) {
+                    null
+                } else {
+                    val key = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART.key else style.key
+                    BezelRepository.getCutoutSpec(context, system, key)
+                }
+                Triple(lease, cut, true)
             }
+        }
+        val studioLease = loadResult.first
+        val studioBmp = studioLease?.imageBitmap
+        val studioCutout = loadResult.second
+        val loadReady = loadResult.third
+
+        DisposableEffect(studioLease) {
+            onDispose { studioLease?.close() }
         }
 
         var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, system, style, studioBmp, screenRect, dimFactor) {
+        LaunchedEffect(wInt, hInt, system, style, loadReady, studioBmp, studioCutout, screenRect, dimFactor) {
+            if (!loadReady) return@LaunchedEffect
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
             }
@@ -341,7 +534,7 @@ fun ConsoleBezelOverlayView(
                     }
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (studioBmp != null) {
-                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor)
+                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor, studioCutout)
                         } else {
                             val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
                             drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
@@ -379,79 +572,72 @@ private fun DrawScope.drawStudioImageBezelFrame(
     ch: Int,
     screenRect: Rect,
     dim: Float,
+    cutout: BezelRepository.BezelCutoutSpec? = null,
 ) {
     val bw = bmp.width.coerceAtLeast(4)
     val bh = bmp.height.coerceAtLeast(4)
     val isLandscape = cw >= ch
     if (isLandscape && bw >= bh) {
-        // Align 1920x1080 studio bezel cleanly so its left/right wings frame the centered viewport
         drawRect(color = Color(0xFF06080E).copy(alpha = dim), size = Size(cw.toFloat(), ch.toFloat()))
-        // Standard studio cutout is centered (~0.19..0.81 X, ~0.045..0.955 Y)
-        val srcCutLeft = (bw * 0.1589f).roundToInt().coerceIn(8, bw / 2 - 4)
-        val srcCutRight = (bw * 0.8411f).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
-        val leftPillarDstW = screenRect.left.roundToInt().coerceAtLeast(0)
-        val rightPillarDstX = screenRect.right.roundToInt().coerceAtMost(cw)
-        val rightPillarDstW = (cw - rightPillarDstX).coerceAtLeast(0)
-        // Draw full background cover first so top/bottom & center rims align nicely, then sharp side wings
-        drawImage(
-            image = bmp,
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, ch),
-            alpha = dim,
-        )
-        if (leftPillarDstW > 8) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(srcCutLeft, bh),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(leftPillarDstW, ch),
-                alpha = dim,
-            )
-        }
-        if (rightPillarDstW > 8) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset(srcCutRight, 0),
-                srcSize = IntSize((bw - srcCutRight).coerceAtLeast(1), bh),
-                dstOffset = IntOffset(rightPillarDstX, 0),
-                dstSize = IntSize(rightPillarDstW, ch),
-                alpha = dim,
-            )
-        }
-    } else if (!isLandscape && bh >= bw) {
-        // Dedicated 1080x2400 portrait studio bezel: marquee top + deck bottom aligned tightly to screenRect
-        drawImage(
-            image = bmp,
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, ch),
-            alpha = dim,
-        )
-        val srcCutTop = (bh * 0.1917f).roundToInt().coerceIn(8, bh / 2)
-        val srcCutBot = (bh * 0.4883f).roundToInt().coerceIn(bh / 2, bh - 8)
-        val dstTopH = screenRect.top.roundToInt().coerceAtLeast(0)
+        val cutL = (cutout?.left ?: 0.1589f).coerceIn(0.02f, 0.45f)
+        val cutR = (cutout?.right ?: 0.8411f).coerceIn(0.55f, 0.98f)
+        val cutT = (cutout?.top ?: 0.0622f).coerceIn(0.0f, 0.35f)
+        val cutB = (cutout?.bottom ?: 0.9378f).coerceIn(0.65f, 1.0f)
+
+        val srcCutLeft = (bw * cutL).roundToInt().coerceIn(8, bw / 2 - 4)
+        val srcCutRight = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
+        val srcCutTop = (bh * cutT).roundToInt().coerceIn(0, bh / 2 - 4)
+        val srcCutBot = (bh * cutB).roundToInt().coerceIn(bh / 2 + 4, bh)
+
+        val dstLeftW = screenRect.left.roundToInt().coerceIn(0, cw)
+        val dstRightX = screenRect.right.roundToInt().coerceIn(dstLeftW, cw)
+        val dstRightW = (cw - dstRightX).coerceAtLeast(0)
+        val dstTopH = screenRect.top.roundToInt().coerceIn(0, ch)
         val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
         val dstBotH = (ch - dstBotY).coerceAtLeast(0)
-        if (dstTopH > 4) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(bw, srcCutTop),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(cw, dstTopH),
-                alpha = dim,
-            )
-        }
-        if (dstBotH > 4) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset(0, srcCutBot),
-                srcSize = IntSize(bw, (bh - srcCutBot).coerceAtLeast(1)),
-                dstOffset = IntOffset(0, dstBotY),
-                dstSize = IntSize(cw, dstBotH),
-                alpha = dim,
-            )
-        }
+        val midDstW = (dstRightX - dstLeftW).coerceAtLeast(0)
+        val midSrcW = (srcCutRight - srcCutLeft).coerceAtLeast(1)
+        val midDstH = (dstBotY - dstTopH).coerceAtLeast(0)
+        val midSrcH = (srcCutBot - srcCutTop).coerceAtLeast(1)
+
+        if (dstLeftW > 0 && dstTopH > 0 && srcCutTop > 0) drawImage(bmp, IntOffset.Zero, IntSize(srcCutLeft, srcCutTop), IntOffset.Zero, IntSize(dstLeftW, dstTopH), alpha = dim)
+        if (midDstW > 0 && dstTopH > 0 && srcCutTop > 0) drawImage(bmp, IntOffset(srcCutLeft, 0), IntSize(midSrcW, srcCutTop), IntOffset(dstLeftW, 0), IntSize(midDstW, dstTopH), alpha = dim)
+        if (dstRightW > 0 && dstTopH > 0 && srcCutTop > 0) drawImage(bmp, IntOffset(srcCutRight, 0), IntSize((bw - srcCutRight).coerceAtLeast(1), srcCutTop), IntOffset(dstRightX, 0), IntSize(dstRightW, dstTopH), alpha = dim)
+        if (dstLeftW > 0 && midDstH > 0) drawImage(bmp, IntOffset(0, srcCutTop), IntSize(srcCutLeft, midSrcH), IntOffset(0, dstTopH), IntSize(dstLeftW, midDstH), alpha = dim)
+        if (dstRightW > 0 && midDstH > 0) drawImage(bmp, IntOffset(srcCutRight, srcCutTop), IntSize((bw - srcCutRight).coerceAtLeast(1), midSrcH), IntOffset(dstRightX, dstTopH), IntSize(dstRightW, midDstH), alpha = dim)
+        if (dstLeftW > 0 && dstBotH > 0 && bh - srcCutBot > 0) drawImage(bmp, IntOffset(0, srcCutBot), IntSize(srcCutLeft, (bh - srcCutBot).coerceAtLeast(1)), IntOffset(0, dstBotY), IntSize(dstLeftW, dstBotH), alpha = dim)
+        if (midDstW > 0 && dstBotH > 0 && bh - srcCutBot > 0) drawImage(bmp, IntOffset(srcCutLeft, srcCutBot), IntSize(midSrcW, (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstLeftW, dstBotY), IntSize(midDstW, dstBotH), alpha = dim)
+        if (dstRightW > 0 && dstBotH > 0 && bh - srcCutBot > 0) drawImage(bmp, IntOffset(srcCutRight, srcCutBot), IntSize((bw - srcCutRight).coerceAtLeast(1), (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstRightX, dstBotY), IntSize(dstRightW, dstBotH), alpha = dim)
+    } else if (!isLandscape && bh >= bw) {
+        val cutL = (cutout?.portraitLeft ?: 0.0597f).coerceIn(0.01f, 0.35f)
+        val cutR = (cutout?.portraitRight ?: 0.9403f).coerceIn(0.65f, 0.99f)
+        val cutT = (cutout?.portraitTop ?: 0.1917f).coerceIn(0.02f, 0.45f)
+        val cutB = (cutout?.portraitBottom ?: 0.4883f).coerceIn(0.30f, 0.85f)
+
+        val srcCutLeft = (bw * cutL).roundToInt().coerceIn(4, bw / 2 - 4)
+        val srcCutRight = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 4)
+        val srcCutTop = (bh * cutT).roundToInt().coerceIn(8, bh / 2)
+        val srcCutBot = (bh * cutB).roundToInt().coerceIn(srcCutTop + 4, bh - 8)
+
+        val dstTopH = screenRect.top.roundToInt().coerceIn(0, ch)
+        val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
+        val dstBotH = (ch - dstBotY).coerceAtLeast(0)
+        val dstLeftW = screenRect.left.roundToInt().coerceIn(0, cw)
+        val dstRightX = screenRect.right.roundToInt().coerceIn(dstLeftW, cw)
+        val dstRightW = (cw - dstRightX).coerceAtLeast(0)
+        val midDstW = (dstRightX - dstLeftW).coerceAtLeast(0)
+        val midSrcW = (srcCutRight - srcCutLeft).coerceAtLeast(1)
+        val midDstH = (dstBotY - dstTopH).coerceAtLeast(0)
+        val midSrcH = (srcCutBot - srcCutTop).coerceAtLeast(1)
+
+        if (dstLeftW > 0 && dstTopH > 0) drawImage(bmp, IntOffset.Zero, IntSize(srcCutLeft, srcCutTop), IntOffset.Zero, IntSize(dstLeftW, dstTopH), alpha = dim)
+        if (midDstW > 0 && dstTopH > 0) drawImage(bmp, IntOffset(srcCutLeft, 0), IntSize(midSrcW, srcCutTop), IntOffset(dstLeftW, 0), IntSize(midDstW, dstTopH), alpha = dim)
+        if (dstRightW > 0 && dstTopH > 0) drawImage(bmp, IntOffset(srcCutRight, 0), IntSize((bw - srcCutRight).coerceAtLeast(1), srcCutTop), IntOffset(dstRightX, 0), IntSize(dstRightW, dstTopH), alpha = dim)
+        if (midDstH > 0 && dstLeftW > 0) drawImage(bmp, IntOffset(0, srcCutTop), IntSize(srcCutLeft, midSrcH), IntOffset(0, dstTopH), IntSize(dstLeftW, midDstH), alpha = dim)
+        if (midDstH > 0 && dstRightW > 0) drawImage(bmp, IntOffset(srcCutRight, srcCutTop), IntSize((bw - srcCutRight).coerceAtLeast(1), midSrcH), IntOffset(dstRightX, dstTopH), IntSize(dstRightW, midDstH), alpha = dim)
+        if (dstLeftW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(0, srcCutBot), IntSize(srcCutLeft, (bh - srcCutBot).coerceAtLeast(1)), IntOffset(0, dstBotY), IntSize(dstLeftW, dstBotH), alpha = dim)
+        if (midDstW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutLeft, srcCutBot), IntSize(midSrcW, (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstLeftW, dstBotY), IntSize(midDstW, dstBotH), alpha = dim)
+        if (dstRightW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutRight, srcCutBot), IntSize((bw - srcCutRight).coerceAtLeast(1), (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstRightX, dstBotY), IntSize(dstRightW, dstBotH), alpha = dim)
     } else {
         drawAdaptiveCustomPngBezel(bmp, cw, ch, screenRect, dim)
     }
@@ -871,19 +1057,29 @@ fun BezelMiniPreview(
                 if (style == SystemBezelStyle.NONE) {
                     drawRect(Color(0xFF0A0D16), size = size)
                 } else {
-                    val previewBmp = if (style == SystemBezelStyle.CUSTOM) {
-                        BezelRepository.loadScaledBitmap(customPath, wPx, hPx)
-                            ?: BezelRepository.loadStudioBezelBitmap(ctx, system, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
+                    val previewLease = if (style == SystemBezelStyle.CUSTOM) {
+                        BezelRepository.acquireScaledLease(customPath, wPx, hPx)
+                            ?: BezelRepository.acquireStudioBezelLease(ctx, system, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
                     } else {
-                        BezelRepository.loadStudioBezelBitmap(ctx, system, style.key, false, wPx, hPx)
+                        BezelRepository.acquireStudioBezelLease(ctx, system, style.key, false, wPx, hPx)
+                    }
+                    val previewCutout = if (style == SystemBezelStyle.CUSTOM && customPath.isNotBlank()) {
+                        null
+                    } else {
+                        BezelRepository.getCutoutSpec(ctx, system, if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART.key else style.key)
                     }
                     val hole = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(4f, 4f))) }
-                    clipPath(hole, ClipOp.Difference) {
-                        if (previewBmp != null) {
-                            drawStudioImageBezelFrame(previewBmp, wPx, hPx, rect, 1f)
-                        } else {
-                            drawProceduralBezelArtwork(size.width, size.height, rect, system, if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style, 1f)
+                    try {
+                        val previewBmp = previewLease?.imageBitmap
+                        clipPath(hole, ClipOp.Difference) {
+                            if (previewBmp != null) {
+                                drawStudioImageBezelFrame(previewBmp, wPx, hPx, rect, 1f, previewCutout)
+                            } else {
+                                drawProceduralBezelArtwork(size.width, size.height, rect, system, if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style, 1f)
+                            }
                         }
+                    } finally {
+                        previewLease?.close()
                     }
                     drawBezelInnerFrame(rect, theme, 1f)
                 }
