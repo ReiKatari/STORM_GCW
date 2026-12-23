@@ -9,13 +9,13 @@
 
 > Флагманский кроссплатформенный эмулятор Nintendo GameCube, Panasonic Q, Nintendo Wii, Sega Triforce и Nintendo Wii Based для Android и Windows x64 на базе STORM CORE (Dolphin Libretro) с AMD FSR 3.1, 50 3D-скинами, датчиками Wiimote и 4 режимами мультиплеера.
 
-**Версия:** `1.3.11` | **GitHub:** [STORM_GCW](https://github.com/ReiKatari/STORM_GCW) | **Релизы:** [Релиз 1.3.11](https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.11) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GCW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.3.12` | **GitHub:** [STORM_GCW](https://github.com/ReiKatari/STORM_GCW) | **Релизы:** [Релиз 1.3.12](https://github.com/ReiKatari/STORM_GCW/releases/tag/1.3.12) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GCW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
 **STORM GCW** - это современный 100% бесплатный эмулятор с открытым исходным кодом (**GPL-2.0+ / MPL-2.0**, без рекламы, подписок и телеметрии) для **Nintendo GameCube**, **Panasonic Q**, **Nintendo Wii**, **Sega Triforce** и **Nintendo Wii Based** на **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Приложение открывается в полноэкранном режиме без системных панелей, работает на нативном ядре **STORM CORE** (бэкенд **Dolphin / `dolphin-libretro`**) с ускорителем **STORM COMPILER**, поддерживает **6-уровневый AMD FSR 3.1**, шейдеры `.slangp` (`librashader`), **50 интерактивных 3D-корпусов и студийных безелов Mega Bezel Studio**, сенсорный IR-указатель и датчики движения Wiimote, 4 режима мультиплеера и 12 языков.
+Приложение открывается в полноэкранном режиме без системных панелей, работает на нативном ядре **STORM CORE** (бэкенд **Dolphin / `dolphin-libretro`**) с ускорителем **STORM COMPILER**, поддерживает **6-уровневый AMD FSR 3.1**, шейдеры `.slangp` (`librashader`), **50 интерактивных 3D-корпусов и студийных безелей Mega Bezel Studio**, сенсорный IR-указатель и датчики движения Wiimote, 4 режима мультиплеера и 12 языков.
 
 ## Технологический стек
 
@@ -38,15 +38,15 @@
 
 | Файл релиза | Платформа | Описание |
 | --- | --- | --- |
-| `STORM_GCW_1.3.11.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Dolphin Libretro, 50 3D-скинами, `/storage/emulated/0/STORM GCW/` и 12 языками |
-| `STORM_GCW_1.3.11_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GCW.exe` + `storm_gcw_core.dll` |
-| `STORM_GCW_1.3.11_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
+| `STORM_GCW_1.3.12.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Dolphin Libretro, 50 3D-скинами, `/storage/emulated/0/STORM GCW/` и 12 языками |
+| `STORM_GCW_1.3.12_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GCW.exe` + `storm_gcw_core.dll` |
+| `STORM_GCW_1.3.12_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
 
 ## Ключевые возможности
 
 - **Ядро STORM CORE на базе Dolphin**: встроенные ресурсы `Sys/` и BIOS (GameCube IPL и Triforce), оптимизации AVX2 / ARM64 NEON, тройная буферизация `StormTripleBuffer`, `alignas(64)`, сжатие `zlib-ng` / `zstd` и флаги `-O3` / `/O2 /Gy /OPT:REF /OPT:ICF`.
 - **Графика, AMD FSR 3.1 и 3D-глубина**: рендереры Vulkan, OpenGL ES 3.0 и Skia, **6-уровневый AMD FSR 3.1** (Super Quality 80% по умолчанию), режимы параллакса / анаглифа / стереопары, шейдеры RetroArch `.slangp` (`librashader`) с кэшем `slangpHintsCache` и 7 калибровочных ТВ-таблиц с живым фоном.
-- **50 интерактивных 3D-скинов и безелов**: по 10 уникальных 3D-корпусов на каждую из 5 платформ, двусторонняя блокировка `3D Skin <-> Bezel` с Mega Bezel Studio, сенсорный IR-указатель Wiimote и проверенная геометрия кнопок без наложений.
+- **50 интерактивных 3D-скинов и безелей**: по 10 уникальных 3D-корпусов на каждую из 5 платформ, двусторонняя блокировка `3D Skin <-> Bezel` с Mega Bezel Studio, сенсорный IR-указатель Wiimote и проверенная геометрия кнопок без наложений.
 - **Быстрое сохранение/загрузка и перемотка**: мгновенные слоты (`F5` / `F8`), автосохранение, перемотка времени назад (Rewind) и строгие блокировки режима RetroAchievements **Hardcore**.
 - **Аудио DSP, мультиплеер и RA**: Google Oboe (Android) и WinMM (Windows), двухступенчатая стереопанорама Dual-Stage (якорь баса 140 Гц, псевдостерео >220 Гц, лимитер 0.85, кэш `std::exp`), 4 режима мультиплеера (локальный, LAN, интернет-ретранслятор, Local-over-Internet) и RetroAchievements (`rcheevos` 12.5.0).
 - **Единая папка хранения `/storage/emulated/0/STORM GCW/` (E317)**: при наличии разрешения доступа к файлам создаются все 13 стандартных подпапок (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) с безопасным односторонним копированием существующих данных и откатом к Scoped Storage; драйверы Vulkan `.so` остаются в `filesDir/vulkan_drivers`.
