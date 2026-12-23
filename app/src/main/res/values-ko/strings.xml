@@ -230,7 +230,7 @@
     <string name="update_latest">최신 버전 %s 입니다</string>
     <string name="update_available_fmt">업데이트 가능: %s</string>
     <string name="update_dialog_title">업데이트 가능</string>
-    <string name="update_dialog_size_mb_fmt">크기 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">크기 %1$.1f MB</string>
     <string name="update_now">업데이트</string>
     <string name="update_skip">건너뛰기</string>
     <string name="update_install">업데이트 설치</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">클래식 올리브 단색 CRT 형광체 느낌</string>
     <string name="shader_desc_lcd3x">선명한 3배 LCD 서브픽셀 격자</string>
     <string name="shader_desc_ags101">풍부한 NTSC CRT 형광체 감마 및 따뜻한 하이라이트</string>
-    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">정확한 GameCube / Wii GPU 감마 및 색상 균형</string>
     <string name="shader_desc_xbrz">픽셀 아트 대각선 윤곽 부드럽게 보정</string>
     <string name="shader_desc_sharp_bilinear">깜빡임 없는 선명한 스케일링</string>
     <string name="shader_desc_crt">주사선이 있는 레트로 CRT 효과</string>
@@ -1197,7 +1197,7 @@
     <string name="bezel_style_custom_desc">가져온 PNG 오버레이</string>
     <string name="shader_name_dot_glsl">dot.glsl (도트 매트릭스 LCD)</string>
     <string name="shader_desc_dot_glsl">클래식 SLANG dot.glsl 휴대기 LCD 셰이더</string>
-    <string name="shader_name_lcd_grid_v2">LCD Grid v2 (SLANG)</string>
+    <string name="shader_name_lcd_grid_v2">LCD 그리드 v2 (SLANG)</string>
     <string name="shader_desc_lcd_grid_v2">정교한 RGB 서브픽셀 LCD 그리드</string>
     <string name="shader_name_zfast_lcd">zFast LCD</string>
     <string name="shader_desc_zfast_lcd">빠르고 선명한 휴대용 LCD 도트</string>
@@ -1314,12 +1314,12 @@
     <string name="sgw_tab_panasonic_q">Panasonic Q</string>
     <string name="sgw_tab_wii">닌텐도 Wii</string>
     <string name="sgw_tab_triforce">Sega Triforce</string>
-    <string name="sgw_tab_wii_based">Nintendo Wii Based</string>
-    <string name="ctrl_section_gc">Nintendo GameCube</string>
+    <string name="sgw_tab_wii_based">Nintendo Wii 기반</string>
+    <string name="ctrl_section_gc">닌텐도 게임큐브</string>
     <string name="ctrl_section_panasonic_q">Panasonic Q</string>
-    <string name="ctrl_section_wii">Nintendo Wii</string>
+    <string name="ctrl_section_wii">닌텐도 Wii</string>
     <string name="ctrl_section_triforce">Sega Triforce</string>
-    <string name="ctrl_section_wii_based">Nintendo Wii Based</string>
+    <string name="ctrl_section_wii_based">Nintendo Wii 기반</string>
     <string name="bezel_chip_gc">GAMECUBE</string>
     <string name="bezel_chip_panasonic_q">PANASONIC Q</string>
     <string name="bezel_chip_wii">WII 16:9 / 4:3</string>
@@ -1347,8 +1347,8 @@
     <string name="gcw_sensor_bar_top">Wii 센서 바 위치: 위쪽</string>
     <string name="gcw_region_title">콘솔 지역 / Panasonic Q 모드</string>
     <string name="gcw_region_ntsc_u">NTSC-U (USA / 60 Hz)</string>
-    <string name="gcw_region_ntsc_j">NTSC-J (Japan / 60 Hz)</string>
-    <string name="gcw_region_pal">PAL (Europe / 50 Hz)</string>
+    <string name="gcw_region_ntsc_j">NTSC-J (일본 / 60 Hz)</string>
+    <string name="gcw_region_pal">PAL (유럽 / 50 Hz)</string>
     <string name="bios_gcw_dir_label">STORM SYS / BIOS 폴더</string>
     <string name="bios_gcw_dir_summary">내장 STORM SYS, GameCube IPL 및 Triforce 준비됨</string>
     <string name="wiimote_mode_title">Wiimote 컨트롤러 프로필</string>
@@ -1367,10 +1367,10 @@
     <string name="key_x">X</string>
     <string name="key_y">Y</string>
     <string name="key_z">Z</string>
-    <string name="key_minus">- (Minus)</string>
+    <string name="key_minus">- (마이너스)</string>
     <string name="key_one">1</string>
     <string name="key_two">2</string>
-    <string name="key_home">HOME</string>
+    <string name="key_home">홈</string>
     <string name="hw_memcard">메모리 카드</string>
     <string name="hw_wiimote">Wiimote</string>
     <string name="hw_triforce">Triforce JVS</string>

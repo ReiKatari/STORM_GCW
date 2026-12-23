@@ -230,7 +230,7 @@
     <string name="update_latest">Vous avez la dernière version %s</string>
     <string name="update_available_fmt">Mise à jour disponible : %s</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f Mo</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f Mo</string>
     <string name="update_now">Mettre à jour</string>
     <string name="update_skip">Ignorer</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Rendu classique phosphore CRT monochrome olive</string>
     <string name="shader_desc_lcd3x">Grille LCD 3x nette à sous-pixels</string>
     <string name="shader_desc_ags101">Gamma phosphore CRT NTSC riche et hautes lumières chaudes</string>
-    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Gamma et balance des couleurs précis du GPU GameCube / Wii</string>
     <string name="shader_desc_xbrz">Lissage des contours diagonaux pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Mise à l’échelle nette sans scintillement</string>
     <string name="shader_desc_crt">Effet CRT rétro avec lignes de balayage</string>
@@ -770,7 +770,7 @@
     <string name="vk_mgr_cached_badge">En cache</string>
     <string name="vk_mgr_show_notes">Notes de version</string>
     <string name="vk_mgr_hide_notes">Masquer</string>
-    <string name="btn_style_dmg_magenta">Indigo Cube</string>
+    <string name="btn_style_dmg_magenta">Cube Indigo</string>
     <string name="btn_style_gbc_atomic">Triforce Pourpre</string>
     <string name="btn_style_gba_indigo">Q Platine</string>
     <string name="btn_style_gba_glacier">Wii Givre</string>
@@ -1197,7 +1197,7 @@
     <string name="bezel_style_custom_desc">Bezel importé PNG</string>
     <string name="shader_name_dot_glsl">dot.glsl (LCD Matrice Points)</string>
     <string name="shader_desc_dot_glsl">Shader SLANG dot.glsl classique pour portables</string>
-    <string name="shader_name_lcd_grid_v2">LCD Grid v2 (SLANG)</string>
+    <string name="shader_name_lcd_grid_v2">Grille LCD v2 (SLANG)</string>
     <string name="shader_desc_lcd_grid_v2">Matrice LCD sous-pixels RGB détaillée</string>
     <string name="shader_name_zfast_lcd">zFast LCD</string>
     <string name="shader_desc_zfast_lcd">Grille LCD rapide et nette</string>
@@ -1314,12 +1314,12 @@
     <string name="sgw_tab_panasonic_q">Panasonic Q</string>
     <string name="sgw_tab_wii">Nintendo Wii</string>
     <string name="sgw_tab_triforce">Sega Triforce</string>
-    <string name="sgw_tab_wii_based">Nintendo Wii Based</string>
+    <string name="sgw_tab_wii_based">Basé sur Nintendo Wii</string>
     <string name="ctrl_section_gc">Nintendo GameCube</string>
     <string name="ctrl_section_panasonic_q">Panasonic Q</string>
     <string name="ctrl_section_wii">Nintendo Wii</string>
     <string name="ctrl_section_triforce">Sega Triforce</string>
-    <string name="ctrl_section_wii_based">Nintendo Wii Based</string>
+    <string name="ctrl_section_wii_based">Basé sur Nintendo Wii</string>
     <string name="bezel_chip_gc">GAMECUBE</string>
     <string name="bezel_chip_panasonic_q">PANASONIC Q</string>
     <string name="bezel_chip_wii">WII 16:9 / 4:3</string>
@@ -1347,7 +1347,7 @@
     <string name="gcw_sensor_bar_top">Barre capteur Wii: En haut</string>
     <string name="gcw_region_title">Region console / Mode Panasonic Q</string>
     <string name="gcw_region_ntsc_u">NTSC-U (USA / 60 Hz)</string>
-    <string name="gcw_region_ntsc_j">NTSC-J (Japan / 60 Hz)</string>
+    <string name="gcw_region_ntsc_j">NTSC-J (Japon / 60 Hz)</string>
     <string name="gcw_region_pal">PAL (Europe / 50 Hz)</string>
     <string name="bios_gcw_dir_label">Dossier Sys / BIOS STORM</string>
     <string name="bios_gcw_dir_summary">Fichiers integres STORM SYS, GameCube IPL &amp; Triforce prets</string>
@@ -1367,10 +1367,10 @@
     <string name="key_x">X</string>
     <string name="key_y">Y</string>
     <string name="key_z">Z</string>
-    <string name="key_minus">- (Minus)</string>
+    <string name="key_minus">- (Moins)</string>
     <string name="key_one">1</string>
     <string name="key_two">2</string>
-    <string name="key_home">HOME</string>
+    <string name="key_home">ACCUEIL</string>
     <string name="hw_memcard">Carte memoire</string>
     <string name="hw_wiimote">Wiimote</string>
     <string name="hw_triforce">Triforce JVS</string>
@@ -1382,7 +1382,7 @@
     <string name="skin_gc_spice_orange">GameCube Orange</string>
     <string name="skin_gc_symphonic_green">GameCube Vert Symphonic</string>
     <string name="skin_gc_emerald_blue">GameCube Bleu Emeraude</string>
-    <string name="skin_gc_hanshin_tigers">GameCube Hanshin Edition</string>
+    <string name="skin_gc_hanshin_tigers">GameCube Édition Hanshin</string>
     <string name="skin_gc_transparent_crystal">GameCube Cristal Transparent</string>
     <string name="skin_gc_storm_style">STORM STYLE GameCube</string>
     <string name="skin_gc_storm_aurora">STORM AURORA GameCube</string>
@@ -1400,7 +1400,7 @@
     <string name="skin_wii_jet_black">Wii Noir</string>
     <string name="skin_wii_crimson_red">Wii Rouge Mario</string>
     <string name="skin_wii_cobalt_blue">Wii Bleu Cobalt</string>
-    <string name="skin_wii_family_edition">Wii Family Edition</string>
+    <string name="skin_wii_family_edition">Wii Édition Familiale</string>
     <string name="skin_wii_mini_red_black">Wii Mini Rouge &amp; Noir</string>
     <string name="skin_wii_gold_edition">Wii Edition Or</string>
     <string name="skin_wii_transparent_crystal">Wii Cristal Transparent</string>
@@ -1437,7 +1437,7 @@
     <string name="rewind_speed_title">Vitesse de rembobinage</string>
     <string name="rewind_speed_menu_title">VITESSE REMB.</string>
     <string name="ff_speed_menu_title">VITESSE AVANCE</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXI</string>
     <string name="left_ctrl_dpad">Croix (D-Pad)</string>
     <string name="left_ctrl_virtual_stick">Stick virtuel</string>
     <string name="left_ctrl_arcade_lever">Joystick arcade 8 directions</string>
@@ -1460,7 +1460,7 @@
     <string name="overlay_kit_hk_circle">Cercle</string>
     <string name="overlay_kit_hk_square">Carré arrondi</string>
     <string name="overlay_kit_hk_pill">Pilule</string>
-    <string name="overlay_kit_hk_minimal">Minimal</string>
+    <string name="overlay_kit_hk_minimal">Minimaliste</string>
     <string name="overlay_kit_icon_text">Texte</string>
     <string name="overlay_kit_icon_bolt">Éclair</string>
     <string name="overlay_kit_icon_star">Étoile</string>
@@ -1469,7 +1469,7 @@
     <string name="overlay_kit_icon_target">Cible</string>
     <string name="overlay_kit_icon_gamepad">Manette</string>
     <string name="overlay_kit_icon_play">Jouer</string>
-    <string name="overlay_kit_icon_turbo">Turbo</string>
+    <string name="overlay_kit_icon_turbo">Tir rapide</string>
     <string name="overlay_kit_icon_rewind">Rembobiner</string>
     <string name="overlay_kit_icon_ff">Avance</string>
     <string name="overlay_kit_icon_save">Sauvegarder</string>

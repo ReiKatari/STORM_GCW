@@ -230,7 +230,7 @@
     <string name="update_latest">Hai l\'ultima versione %s</string>
     <string name="update_available_fmt">Aggiornamento disponibile: %s</string>
     <string name="update_dialog_title">Aggiornamento disponibile</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB dimensione</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB dimensione</string>
     <string name="update_now">Aggiorna</string>
     <string name="update_skip">Salta</string>
     <string name="update_install">Installa aggiornamento</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Aspetto classico ai fosfori CRT monocromatici oliva</string>
     <string name="shader_desc_lcd3x">Griglia subpixel LCD 3x nitida</string>
     <string name="shader_desc_ags101">Gamma fosfori CRT NTSC intensa e luci calde</string>
-    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Gamma e bilanciamento colori accurati della GPU GameCube / Wii</string>
     <string name="shader_desc_xbrz">Smussatura contorni diagonali pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Scaling nitido senza sfarfallio</string>
     <string name="shader_desc_crt">Effetto CRT retrò con scanline</string>
@@ -1314,12 +1314,12 @@
     <string name="sgw_tab_panasonic_q">Panasonic Q</string>
     <string name="sgw_tab_wii">Nintendo Wii</string>
     <string name="sgw_tab_triforce">Sega Triforce</string>
-    <string name="sgw_tab_wii_based">Nintendo Wii Based</string>
+    <string name="sgw_tab_wii_based">Basato su Nintendo Wii</string>
     <string name="ctrl_section_gc">Nintendo GameCube</string>
     <string name="ctrl_section_panasonic_q">Panasonic Q</string>
     <string name="ctrl_section_wii">Nintendo Wii</string>
     <string name="ctrl_section_triforce">Sega Triforce</string>
-    <string name="ctrl_section_wii_based">Nintendo Wii Based</string>
+    <string name="ctrl_section_wii_based">Basato su Nintendo Wii</string>
     <string name="bezel_chip_gc">GAMECUBE</string>
     <string name="bezel_chip_panasonic_q">PANASONIC Q</string>
     <string name="bezel_chip_wii">WII 16:9 / 4:3</string>
@@ -1347,8 +1347,8 @@
     <string name="gcw_sensor_bar_top">Barra sensore Wii: In alto</string>
     <string name="gcw_region_title">Regione console / Modalita Panasonic Q</string>
     <string name="gcw_region_ntsc_u">NTSC-U (USA / 60 Hz)</string>
-    <string name="gcw_region_ntsc_j">NTSC-J (Japan / 60 Hz)</string>
-    <string name="gcw_region_pal">PAL (Europe / 50 Hz)</string>
+    <string name="gcw_region_ntsc_j">NTSC-J (Giappone / 60 Hz)</string>
+    <string name="gcw_region_pal">PAL (Europa / 50 Hz)</string>
     <string name="bios_gcw_dir_label">Cartella Sys / BIOS STORM</string>
     <string name="bios_gcw_dir_summary">File integrati STORM SYS, GameCube IPL e Triforce pronti</string>
     <string name="wiimote_mode_title">Profilo controller Wiimote</string>
@@ -1367,7 +1367,7 @@
     <string name="key_x">X</string>
     <string name="key_y">Y</string>
     <string name="key_z">Z</string>
-    <string name="key_minus">- (Minus)</string>
+    <string name="key_minus">- (Meno)</string>
     <string name="key_one">1</string>
     <string name="key_two">2</string>
     <string name="key_home">HOME</string>
@@ -1437,7 +1437,7 @@
     <string name="rewind_speed_title">Velocità riavvolgimento</string>
     <string name="rewind_speed_menu_title">VEL. RIAVVOLG.</string>
     <string name="ff_speed_menu_title">VEL. AVANZAMENTO</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MASSIMO</string>
     <string name="left_ctrl_dpad">Croce (D-Pad)</string>
     <string name="left_ctrl_virtual_stick">Stick virtuale</string>
     <string name="left_ctrl_arcade_lever">Leva arcade 8 vie</string>
@@ -1467,9 +1467,9 @@
     <string name="overlay_kit_icon_shield">Scudo</string>
     <string name="overlay_kit_icon_heart">Cuore</string>
     <string name="overlay_kit_icon_target">Mirino</string>
-    <string name="overlay_kit_icon_gamepad">Gamepad</string>
+    <string name="overlay_kit_icon_gamepad">Controller</string>
     <string name="overlay_kit_icon_play">Avvia</string>
-    <string name="overlay_kit_icon_turbo">Turbo</string>
+    <string name="overlay_kit_icon_turbo">Fuoco rapido</string>
     <string name="overlay_kit_icon_rewind">Riavvolgi</string>
     <string name="overlay_kit_icon_ff">Avanti</string>
     <string name="overlay_kit_icon_save">Salva</string>
@@ -1477,7 +1477,7 @@
     <string name="overlay_kit_icon_shot">Schermata</string>
     <string name="overlay_kit_icon_menu">Menu rapido</string>
     <string name="overlay_kit_icon_reset">Riavvia</string>
-    <string name="overlay_kit_icon_slot">Slot</string>
+    <string name="overlay_kit_icon_slot">Posizione</string>
     <string name="overlay_kit_icon_tune">Impostazioni</string>
     <string name="library_sort_label">Ordina</string>
     <string name="library_sort_platform_chip">Per piattaforma</string>

@@ -230,7 +230,7 @@
     <string name="update_latest">Tienes la última versión %s</string>
     <string name="update_available_fmt">Actualización disponible: %s</string>
     <string name="update_dialog_title">Actualización disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamaño</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamaño</string>
     <string name="update_now">Actualizar</string>
     <string name="update_skip">Omitir</string>
     <string name="update_install">Instalar actualización</string>
@@ -245,7 +245,7 @@
     <string name="shader_desc_lcd_dmg">Aspecto clásico de fósforo CRT monocromo oliva</string>
     <string name="shader_desc_lcd3x">Cuadrícula LCD 3x nítida</string>
     <string name="shader_desc_ags101">Gamma de fósforo CRT NTSC intensa y tonos cálidos</string>
-    <string name="shader_desc_gbc_color">Accurate GameCube / Wii GPU gamma and color balance</string>
+    <string name="shader_desc_gbc_color">Gamma y balance de color precisos de GPU de GameCube / Wii</string>
     <string name="shader_desc_xbrz">Suavizado de bordes diagonales pixel-art</string>
     <string name="shader_desc_sharp_bilinear">Escalado nítido sin parpadeo</string>
     <string name="shader_desc_crt">Efecto CRT retro con líneas de escaneo</string>
@@ -1314,12 +1314,12 @@
     <string name="sgw_tab_panasonic_q">Panasonic Q</string>
     <string name="sgw_tab_wii">Nintendo Wii</string>
     <string name="sgw_tab_triforce">Sega Triforce</string>
-    <string name="sgw_tab_wii_based">Nintendo Wii Based</string>
+    <string name="sgw_tab_wii_based">Basado en Nintendo Wii</string>
     <string name="ctrl_section_gc">Nintendo GameCube</string>
     <string name="ctrl_section_panasonic_q">Panasonic Q</string>
     <string name="ctrl_section_wii">Nintendo Wii</string>
     <string name="ctrl_section_triforce">Sega Triforce</string>
-    <string name="ctrl_section_wii_based">Nintendo Wii Based</string>
+    <string name="ctrl_section_wii_based">Basado en Nintendo Wii</string>
     <string name="bezel_chip_gc">GAMECUBE</string>
     <string name="bezel_chip_panasonic_q">PANASONIC Q</string>
     <string name="bezel_chip_wii">WII 16:9 / 4:3</string>
@@ -1347,8 +1347,8 @@
     <string name="gcw_sensor_bar_top">Barra de sensores Wii: Arriba</string>
     <string name="gcw_region_title">Region de consola / Modo Panasonic Q</string>
     <string name="gcw_region_ntsc_u">NTSC-U (USA / 60 Hz)</string>
-    <string name="gcw_region_ntsc_j">NTSC-J (Japan / 60 Hz)</string>
-    <string name="gcw_region_pal">PAL (Europe / 50 Hz)</string>
+    <string name="gcw_region_ntsc_j">NTSC-J (Japón / 60 Hz)</string>
+    <string name="gcw_region_pal">PAL (Europa / 50 Hz)</string>
     <string name="bios_gcw_dir_label">Carpeta Sys / BIOS de STORM</string>
     <string name="bios_gcw_dir_summary">Archivos integrados STORM SYS, GameCube IPL y Triforce listos</string>
     <string name="wiimote_mode_title">Perfil de mando Wiimote</string>
@@ -1367,7 +1367,7 @@
     <string name="key_x">X</string>
     <string name="key_y">Y</string>
     <string name="key_z">Z</string>
-    <string name="key_minus">- (Minus)</string>
+    <string name="key_minus">- (Menos)</string>
     <string name="key_one">1</string>
     <string name="key_two">2</string>
     <string name="key_home">HOME</string>
@@ -1376,13 +1376,13 @@
     <string name="hw_triforce">Triforce JVS</string>
     <string name="hw_panasonic_dvd">Panasonic Q DVD</string>
     <string name="hw_pal_timing">PAL 50Hz</string>
-    <string name="skin_gc_indigo">GameCube Indigo</string>
+    <string name="skin_gc_indigo">GameCube Índigo</string>
     <string name="skin_gc_jet_black">GameCube Negro</string>
     <string name="skin_gc_platinum">GameCube Platino</string>
     <string name="skin_gc_spice_orange">GameCube Naranja</string>
     <string name="skin_gc_symphonic_green">GameCube Verde Symphonic</string>
     <string name="skin_gc_emerald_blue">GameCube Azul Esmeralda</string>
-    <string name="skin_gc_hanshin_tigers">GameCube Hanshin Edition</string>
+    <string name="skin_gc_hanshin_tigers">GameCube Edición Hanshin</string>
     <string name="skin_gc_transparent_crystal">GameCube Cristal Transparente</string>
     <string name="skin_gc_storm_style">STORM STYLE GameCube</string>
     <string name="skin_gc_storm_aurora">STORM AURORA GameCube</string>
@@ -1400,7 +1400,7 @@
     <string name="skin_wii_jet_black">Wii Negro</string>
     <string name="skin_wii_crimson_red">Wii Rojo Mario</string>
     <string name="skin_wii_cobalt_blue">Wii Azul Cobalto</string>
-    <string name="skin_wii_family_edition">Wii Family Edition</string>
+    <string name="skin_wii_family_edition">Wii Edición Familiar</string>
     <string name="skin_wii_mini_red_black">Wii Mini Rojo y Negro</string>
     <string name="skin_wii_gold_edition">Wii Edicion Oro</string>
     <string name="skin_wii_transparent_crystal">Wii Cristal Transparente</string>
@@ -1469,7 +1469,7 @@
     <string name="overlay_kit_icon_target">Mira</string>
     <string name="overlay_kit_icon_gamepad">Mando</string>
     <string name="overlay_kit_icon_play">Jugar</string>
-    <string name="overlay_kit_icon_turbo">Turbo</string>
+    <string name="overlay_kit_icon_turbo">Disparo rápido</string>
     <string name="overlay_kit_icon_rewind">Rebobinar</string>
     <string name="overlay_kit_icon_ff">Avance</string>
     <string name="overlay_kit_icon_save">Guardar</string>
