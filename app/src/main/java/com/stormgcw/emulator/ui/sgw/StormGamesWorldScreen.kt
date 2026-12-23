@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,6 +114,7 @@ import com.stormgcw.emulator.ui.common.bouncingClickable
 import com.stormgcw.emulator.ui.common.rememberStormPillPalette
 import com.stormgcw.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgcw.emulator.ui.common.stormTopSystemBarPadding
+import com.stormgcw.emulator.ui.common.stormTvFocusRing
 import com.stormgcw.emulator.ui.theme.Manrope
 import com.stormgcw.emulator.ui.theme.SpaceGrotesk
 import com.stormgcw.emulator.ui.theme.WatermelonMono
@@ -293,7 +295,8 @@ fun StormGamesWorldScreen(
                 is SgwSourceFilter.Translations -> e.hasTranslation
                 is SgwSourceFilter.Installed -> item.installStatus == SgwEntryStatus.INSTALLED ||
                     item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE
-                is SgwSourceFilter.Team -> e.translatorTeam?.trim().equals(sf.teamName, ignoreCase = true)
+                is SgwSourceFilter.Team -> !e.isStormTeam &&
+                    e.translatorTeam?.trim()?.equals(sf.teamName, ignoreCase = true) == true
             }
             if (!statusOk) return@filter false
 
@@ -456,12 +459,14 @@ fun StormGamesWorldScreen(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
+                val refreshSrc = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                        .stormTvFocusRing(refreshSrc, shape = RoundedCornerShape(10.dp))
                         .bouncingClickable(enabled = !isLoading, onClick = onRefresh),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -534,7 +539,7 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Dropdown + Status & Region Dropdowns with ic_plat_*.png icons (Rules 11 & 18)
+            // Platform Dropdown Selector (Row 1 full-width) + Source/Team & Region Dropdowns (Row 2 50/50) - exact STORM DREAM parity
             val tabDropdownOptions = listOf(
                 StormDropdownOption(SgwStoreTab.ALL, stringResource(R.string.filter_all_platforms), iconRes = R.drawable.ic_plat_all, count = snapshot.allMainGames.size),
                 StormDropdownOption(SgwStoreTab.GAMECUBE, stringResource(R.string.sgw_tab_gc), iconRes = R.drawable.ic_plat_gamecube, count = snapshot.gamecubeGames.size),
@@ -543,6 +548,18 @@ fun StormGamesWorldScreen(
                 StormDropdownOption(SgwStoreTab.TRIFORCE, stringResource(R.string.sgw_tab_triforce), iconRes = R.drawable.ic_plat_triforce, count = snapshot.triforceGames.size),
                 StormDropdownOption(SgwStoreTab.WII_BASED, stringResource(R.string.sgw_tab_wii_based), iconRes = R.drawable.ic_plat_wii_based, count = snapshot.wiiBasedGames.size),
             )
+            StormIconDropdown(
+                selected = if (tabDropdownOptions.any { it.value == selectedTab }) selectedTab else SgwStoreTab.ALL,
+                options = tabDropdownOptions,
+                onSelect = { tab ->
+                    selectedItemKey = null
+                    onSelectTab(tab)
+                },
+                accentColor = colors.green,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+            )
             val otherTeams = remember(rawItemsForTab) {
                 rawItemsForTab.asSequence()
                     .mapNotNull { it.entry.translatorTeam?.trim()?.takeIf { t -> t.isNotBlank() && !it.entry.isStormTeam && !t.contains("STORM", ignoreCase = true) } }
@@ -550,22 +567,15 @@ fun StormGamesWorldScreen(
                     .sortedBy { it.lowercase(Locale.ROOT) }
                     .toList()
             }
-            val selectedTeamOption = (statusFilter as? SgwSourceFilter.Team)?.teamName
-            val effectiveOtherTeams = remember(otherTeams, selectedTeamOption) {
-                if (selectedTeamOption != null && otherTeams.none { it.equals(selectedTeamOption, ignoreCase = true) }) {
-                    otherTeams + selectedTeamOption
-                } else {
-                    otherTeams
-                }
-            }
             val statusDropdownOptions = listOf(
                 StormDropdownOption<SgwSourceFilter>(SgwSourceFilter.All, stringResource(R.string.sgw_filter_all), iconRes = iconResForSgwSource("ALL")),
                 StormDropdownOption<SgwSourceFilter>(SgwSourceFilter.StormTeam, "STORM TEAM", iconRes = iconResForSgwSource("STORM_TEAM")),
                 StormDropdownOption<SgwSourceFilter>(SgwSourceFilter.Translations, stringResource(R.string.sgw_filter_translations), iconRes = iconResForSgwSource("TRANSLATIONS")),
                 StormDropdownOption<SgwSourceFilter>(SgwSourceFilter.Installed, stringResource(R.string.sgw_filter_installed), iconRes = iconResForSgwSource("INSTALLED")),
-            ) + effectiveOtherTeams.map { team ->
+            ) + otherTeams.map { team ->
                 StormDropdownOption<SgwSourceFilter>(SgwSourceFilter.Team(team), team, iconRes = iconResForSgwSource(team))
             }
+            val effectiveSourceFilter = if (statusDropdownOptions.any { it.value == statusFilter }) statusFilter else SgwSourceFilter.All
             val regionDropdownOptions = SgwRegionFilter.entries.map { reg ->
                 val label = when (reg) {
                     SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
@@ -573,44 +583,31 @@ fun StormGamesWorldScreen(
                     SgwRegionFilter.EU -> stringResource(R.string.region_europe)
                     SgwRegionFilter.JP -> stringResource(R.string.region_japan)
                     SgwRegionFilter.WW -> stringResource(R.string.region_world)
-                    SgwRegionFilter.BR -> "BRA"
-                    SgwRegionFilter.KR -> "KOR"
+                    SgwRegionFilter.BR -> stringResource(R.string.region_brazil)
+                    SgwRegionFilter.KR -> stringResource(R.string.region_korea)
                 }
                 StormDropdownOption(reg, label, iconRes = iconResForSgwRegion(reg.code))
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StormIconDropdown(
-                    selected = selectedTab,
-                    options = tabDropdownOptions,
-                    onSelect = { tab ->
-                        selectedItemKey = null
-                        onSelectTab(tab)
-                    },
-                    accentColor = colors.green,
-                    compact = true,
-                    modifier = Modifier.weight(1.35f),
-                )
-                StormIconDropdown(
-                    selected = statusFilter,
+                    selected = effectiveSourceFilter,
                     options = statusDropdownOptions,
                     onSelect = { statusFilter = it },
-                    accentColor = colors.red,
-                    compact = true,
+                    accentColor = colors.green,
                     modifier = Modifier.weight(1f),
                 )
                 StormIconDropdown(
                     selected = regionFilter,
                     options = regionDropdownOptions,
                     onSelect = { regionFilter = it },
-                    accentColor = pills.cyanText,
-                    compact = true,
-                    modifier = Modifier.weight(0.85f),
+                    accentColor = colors.green,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
@@ -1034,8 +1031,6 @@ private fun SgwGameCard(
         else -> colors.line
     }
 
-    val (platShort, platAccent) = platformShortBadge(entry.platform, pills)
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1323,7 +1318,6 @@ private fun SgwSelectedDetailsCard(
     val cleanTransVer = entry.translationVersion?.let(SgwVersionMatcher::stripVersionPrefix).orEmpty()
     val copyTarget = entry.serialId?.takeIf { it.isNotBlank() }
         ?: entry.codeName?.takeIf { it.isNotBlank() }
-    val (platShort, platAccent) = platformShortBadge(entry.platform, pills)
 
     Column(
         modifier = modifier
@@ -1870,6 +1864,11 @@ private fun SgwEntryCoverBox(
                 imageLoader = imageLoader,
                 contentDescription = entry.title,
                 contentScale = ContentScale.Crop,
+                onError = {
+                    if (coverFile == null) {
+                        onResolveCover()
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

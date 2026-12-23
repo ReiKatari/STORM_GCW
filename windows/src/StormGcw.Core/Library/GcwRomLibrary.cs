@@ -134,6 +134,8 @@ public sealed partial class GcwRomLibrary
         }
     }
 
+    public void PersistCache() => SaveCache();
+
     private void SaveCache()
     {
         try

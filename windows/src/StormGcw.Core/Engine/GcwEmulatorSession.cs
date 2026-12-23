@@ -87,6 +87,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
     private float _lastRumble;
     private string _activeCoreName = "STORM CORE";
     private string _activeRomKey = string.Empty;
+    private GcwRomRecord? _activeRom;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
 
@@ -113,6 +114,9 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
     public string ActiveRomKey => _activeRomKey;
+    public GcwRomRecord? ActiveRom => _activeRom;
+    public StormVideoFilter ResolveEffectiveVideoFilter(GcwAppSettings settings) => _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+    public GcwScaleMode ResolveEffectiveScaleMode(GcwAppSettings settings) => _activeRom?.OverrideScaleMode ?? settings.ScaleMode;
     public string LoadedRaHash { get; private set; } = string.Empty;
     public string CurrentRichPresence => _currentRichPresence;
     public XInputGamepadService Gamepad => _gamepad;
@@ -169,7 +173,8 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         cfg.controller_mode[1] = (int)StormGcwControllerMode.Auto;
         cfg.controller_mode[2] = (int)StormGcwControllerMode.Auto;
         cfg.controller_mode[3] = (int)StormGcwControllerMode.Auto;
-        cfg.fsr_mode = settings.VideoFilter switch
+        var effVideoFilter = _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+        cfg.fsr_mode = effVideoFilter switch
         {
             StormVideoFilter.Fsr1 => 1,
             StormVideoFilter.Fsr3 => 2,
@@ -182,7 +187,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         cfg.SetBiosDir(effBiosDir);
         cfg.SetSaveDir(StormGcwPaths.DolphinUserDirectory);
         cfg.color_correction_mode = (int)settings.ColorCorrectionMode;
-        cfg.video_filter = (int)settings.VideoFilter;
+        cfg.video_filter = (int)effVideoFilter;
         cfg.audio_highpass_mode = (int)settings.AudioHighpassMode;
         cfg.audio_interp_mode = (int)settings.AudioInterpMode;
         for (int i = 0; i < 6; i++)
@@ -192,7 +197,8 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         cfg.master_volume = Math.Clamp(settings.MasterVolume, 0f, 2.0f);
         bool effHardcore = hardcoreActive || _hardcoreMode;
         cfg.run_ahead_frames = Math.Clamp(settings.RunAheadFrames, 0, 2);
-        cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
+        bool effRewindEnabled = _activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+        cfg.rewind_enabled = (effRewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
@@ -204,6 +210,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         lock (_coreLock)
         {
             NativeCoreBindings.storm_gcw_set_config(_ctx, &cfg);
+            NativeCoreBindings.storm_gcw_set_controller_mode(_ctx, 0, cfg.controller_mode[0]);
             NativeCoreBindings.storm_gcw_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
             NativeCoreBindings.storm_gcw_set_performance(_ctx, effectiveOverclock, Math.Clamp(settings.FrameSkip, 0, 4));
             RefreshVideoInfoLocked();
@@ -225,9 +232,8 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         _rsRightAction = string.IsNullOrWhiteSpace(settings.RightStickRightAction) ? "FastForward" : settings.RightStickRightAction;
         _rsUpAction = string.IsNullOrWhiteSpace(settings.RightStickUpAction) ? "None" : settings.RightStickUpAction;
         _rsDownAction = string.IsNullOrWhiteSpace(settings.RightStickDownAction) ? "None" : settings.RightStickDownAction;
-        _fastForwardMult = effHardcore
-            ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
-            : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
+        float effFastForwardMult = _activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier;
+        _fastForwardMult = Math.Clamp(effFastForwardMult, 1f, 8f);
     }
 
     public void SetRewindHold(bool active)
@@ -262,6 +268,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         Stop();
         if (_ctx == nint.Zero || !File.Exists(rom.FilePath)) return false;
 
+        _activeRom = rom;
         _raService = raService;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
@@ -409,6 +416,7 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
             _runnerThread.Join(1500);
         }
         _runnerThread = null;
+        _activeRom = null;
         _gamepad.CurrentPlatform = StormPlatform.None;
         _gamepad.StopRumble();
         _audioOut.ResetQueue();
@@ -537,11 +545,35 @@ public sealed unsafe class GcwEmulatorSession : IDisposable
         }
     }
 
+    public void SetControllerMode(int playerIndex, StormGcwControllerMode mode)
+    {
+        lock (_coreLock)
+        {
+            if (_ctx != nint.Zero) NativeCoreBindings.storm_gcw_set_controller_mode(_ctx, Math.Clamp(playerIndex, 0, 3), (int)mode);
+        }
+    }
+
     public int DiscSwapNext()
     {
         lock (_coreLock)
         {
             return _ctx != nint.Zero ? NativeCoreBindings.storm_gcw_disc_swap_next(_ctx) : -1;
+        }
+    }
+
+    public bool TryGetDiscStatus(out int discIndex, out int totalDiscs)
+    {
+        discIndex = 0;
+        totalDiscs = 1;
+        lock (_coreLock)
+        {
+            if (_ctx == nint.Zero) return false;
+            int cur = 0, total = 1;
+            int rc = NativeCoreBindings.storm_gcw_disc_get_status(_ctx, &cur, &total);
+            if (rc != 0) return false;
+            discIndex = cur;
+            totalDiscs = Math.Max(1, total);
+            return true;
         }
     }
 

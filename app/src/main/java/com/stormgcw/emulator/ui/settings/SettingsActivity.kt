@@ -1043,10 +1043,11 @@ private fun SettingsScreen(
                         title = stringResource(R.string.aud_master),
                         valueText = "${(cfg.masterVolume * 100).roundToInt()}%",
                         value = cfg.masterVolume * 100f,
-                        valueRange = 0f..150f,
+                        valueRange = 0f..200f,
                         formatValue = { "${it.roundToInt()}%" },
+                        hintText = stringResource(R.string.aud_cat_output),
                         onValueChangeFinished = { v ->
-                            GcwPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+                            GcwPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 2.0f)) }
                         },
                     )
                     val latencySummary = when (cfg.audioLatencyMs) {
@@ -1084,9 +1085,17 @@ private fun SettingsScreen(
                             else -> R.string.aud_interp_linear
                         },
                     )
+                    val interpHint = stringResource(
+                        when (cfg.audioInterpMode) {
+                            NativeCore.INTERP_NEAREST -> R.string.aud_interp_nearest_desc
+                            NativeCore.INTERP_HERMITE -> R.string.aud_interp_hermite_desc
+                            else -> R.string.aud_interp_linear_desc
+                        },
+                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_interp_title),
                         summary = interpLabel,
+                        hintText = interpHint,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_INTERP },
                     )
                     val hpLabel = stringResource(
@@ -1096,14 +1105,23 @@ private fun SettingsScreen(
                             else -> R.string.off_label
                         },
                     )
+                    val hpHint = stringResource(
+                        when (cfg.audioHighpassMode) {
+                            NativeCore.HIGHPASS_ACCURATE -> R.string.aud_hp_accurate_desc
+                            NativeCore.HIGHPASS_REMOVE_DC -> R.string.aud_hp_dc_desc
+                            else -> R.string.aud_hp_off_desc
+                        },
+                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_highpass),
                         summary = hpLabel,
+                        hintText = hpHint,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_HIGHPASS },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_drc),
                         checked = cfg.dynamicRateControl,
+                        hintText = stringResource(R.string.aud_drc),
                         onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
                     )
                 }

@@ -942,7 +942,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormGcwUiState.Instance.Emulator;
         var settings = StormGcwUiState.Instance.Settings;
-        var effectiveFilter = settings.VideoFilter;
+        var effectiveFilter = emu.ResolveEffectiveVideoFilter(settings);
 
         var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.GameCube : emu.ActivePlatform;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
@@ -1286,8 +1286,14 @@ public class SingleScreenSessionView : Grid
 
     private void TriggerDiscSwap()
     {
-        StormGcwUiState.Instance.Emulator.DiscSwapNext();
-        StormGcwUiState.Instance.NotifyStatus(GcwLoc.T("HudDiscSwapDone"));
+        var emu = StormGcwUiState.Instance.Emulator;
+        emu.DiscSwapNext();
+        string msg = GcwLoc.T("HudDiscSwapDone");
+        if (emu.TryGetDiscStatus(out int discIdx, out int totalDiscs) && totalDiscs > 1)
+        {
+            msg = $"{msg} ({discIdx + 1}/{totalDiscs})";
+        }
+        StormGcwUiState.Instance.NotifyStatus(msg);
         Focus();
     }
 

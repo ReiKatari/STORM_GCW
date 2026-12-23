@@ -85,7 +85,7 @@ fun <T> StormIconDropdown(
         options.firstOrNull { it.value == selected } ?: options.firstOrNull()
     }
     val src = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Box(modifier = modifier) {
         Row(
@@ -93,10 +93,10 @@ fun <T> StormIconDropdown(
             horizontalArrangement = if (iconOnlyTrigger) Arrangement.Center else Arrangement.Start,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 36.dp else 42.dp)
+                .heightIn(min = if (compact) 40.dp else 42.dp)
                 .clip(shape)
                 .background(colors.surface2)
-                .border(1.1.dp, if (expanded) accent else colors.line, shape)
+                .border(1.dp, if (expanded) accent else accent.copy(alpha = 0.55f), shape)
                 .stormTvFocusRing(src, shape = shape)
                 .clickable(interactionSource = src, indication = null) { expanded = true }
                 .padding(horizontal = if (iconOnlyTrigger) 8.dp else 12.dp, vertical = if (compact) 6.dp else 8.dp),
@@ -107,18 +107,18 @@ fun <T> StormIconDropdown(
                     contentDescription = if (iconOnlyTrigger) activeOpt.label else null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(if (iconOnlyTrigger) 24.dp else 20.dp)
+                        .size(if (iconOnlyTrigger) 24.dp else 22.dp)
                         .clip(RoundedCornerShape(5.dp)),
                 )
-                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 9.dp))
+                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 10.dp))
             } else if (activeOpt?.vectorIcon != null) {
                 Icon(
                     imageVector = activeOpt.vectorIcon,
                     contentDescription = if (iconOnlyTrigger) activeOpt.label else null,
                     tint = accent,
-                    modifier = Modifier.size(if (iconOnlyTrigger) 20.dp else 18.dp),
+                    modifier = Modifier.size(if (iconOnlyTrigger) 22.dp else 20.dp),
                 )
-                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 9.dp))
+                Spacer(Modifier.width(if (iconOnlyTrigger) 4.dp else 8.dp))
             }
             if (!iconOnlyTrigger) {
                 if (!prefixLabel.isNullOrBlank()) {

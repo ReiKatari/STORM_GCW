@@ -132,6 +132,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableIntStateOf
 
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
@@ -149,7 +150,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private var nativeHandle: Long = 0L
     private var romEntry: RomEntry? = null
+    private var activeRomKey: String = ""
+    private val romFilterOverrideState = mutableIntStateOf(-1)
+    private val romAspectOverrideState = mutableIntStateOf(-1)
     private var activeSystem: ConsoleSystem = ConsoleSystem.GAMECUBE
+
+    private fun refreshRomOverrides() {
+        val key = activeRomKey
+        if (key.isBlank()) {
+            romFilterOverrideState.intValue = -1
+            romAspectOverrideState.intValue = -1
+            return
+        }
+        val uiPrefs = getSharedPreferences("storm_gcw_ui_prefs", MODE_PRIVATE)
+        romFilterOverrideState.intValue = uiPrefs.getInt("rom_override_filter_$key", -1)
+        romAspectOverrideState.intValue = uiPrefs.getInt("rom_override_aspect_$key", -1)
+    }
     private var glView: GLSurfaceView? = null
     private var vkView: SurfaceView? = null
     private var shaderSource: String = ""
@@ -319,6 +335,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             finish()
             return
         }
+        activeRomKey = RomRepository.getRomStorageKey(rom)
+        refreshRomOverrides()
         activeSystem = rom.consoleSystem
         videoWidthState.intValue = 256
         videoHeightState.intValue = 240
@@ -378,7 +396,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val baseSkinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled, autoOrient) {
                     if (coreCfg.consoleSkinEnabled || autoOrient) GcwSkinId.fromKey(skinKey, activeSystem) else GcwSkinId.NONE
                 }
-                val aspectMode = coreCfg.aspectMode
+                val aspectMode = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: coreCfg.aspectMode
+                val effectiveOverlayFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProfile.shaderOverlay
                 val isVulkanActive = useVulkanState.value
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
@@ -391,7 +410,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 LaunchedEffect(
-                    overlayProfile.shaderOverlay,
+                    effectiveOverlayFilter,
                     coreCfg.fsrSharpness,
                     coreCfg.fsrQualityMode,
                     coreCfg.frameGenerationEnabled,
@@ -972,11 +991,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (h == 0L) return
                 val cfg = GcwPrefs.coreConfigState.value
                 val overlayProf = GcwPrefs.getOverlayProfile(activeSystem)
-                val displayMode = overlayProf.shaderOverlay
+                val displayMode = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
                 val ghosting = 0f
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
                 val isGray = false
-                val intScale = cfg.aspectMode == 1
+                val effectiveAspect = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode
+                val intScale = effectiveAspect == 1
                 coreLock.withLock {
                     NativeCore.nativeGlesRender(
                         h, glVpX, glVpY, glVpW, glVpH,
@@ -1068,7 +1088,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             containerW = cw,
             containerH = ch,
             skinId = skinId,
-            aspectMode = cfg.aspectMode,
+            aspectMode = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode,
             nativeW = videoWidthState.intValue,
             nativeH = videoHeightState.intValue,
             customScreen = activeScreen,
@@ -1125,11 +1145,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (!vulkanReady.get() || nativeHandle == 0L) return
         val cfg = GcwPrefs.coreConfigState.value
         val overlayProf = GcwPrefs.getOverlayProfile(activeSystem)
-        val displayMode = overlayProf.shaderOverlay
+        val displayMode = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val ghosting = 0f
         val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
         val isGray = false
-        val intScale = cfg.aspectMode == 1
+        val effectiveAspect = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode
+        val intScale = effectiveAspect == 1
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
@@ -1402,7 +1423,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun syncPostProcessConfig() {
         val cfg = GcwPrefs.coreConfigState.value
         val overlayProf = GcwPrefs.getOverlayProfile(activeSystem)
-        val effectiveFilter = overlayProf.shaderOverlay
+        val effectiveFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val fsrMode = when (effectiveFilter) {
             NativeCore.FILTER_FSR1 -> 1
             NativeCore.FILTER_FSR3 -> 2
@@ -1567,15 +1588,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     touchTurbo = 0,
                 )
 
-                coreLock.withLock {
+                val rumbleStrength = coreLock.withLock {
                     if (nativeHandle != 0L) {
                         NativeCore.nativeSetPlayerKeys(nativeHandle, 0, p1Keys)
                         NativeCore.nativeSetPlayerKeys(nativeHandle, 1, p2Keys)
                         for (i in 0 until mult) {
                             NativeCore.nativeRunFrame(nativeHandle)
                         }
+                        if (!ff && !isSlowMo) NativeCore.nativeGetRumbleStrength(nativeHandle, 0) else 0f
+                    } else {
+                        0f
                     }
                 }
+                updateControllerRumble(rumbleStrength)
 
                 val skip = cfg.frameSkip.coerceIn(0, 4)
                 val thermalThrottle = isThermalThrottled.get()
@@ -1633,8 +1658,34 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }, "StormGcwEmuThread").apply { start() }
     }
 
+    private fun updateControllerRumble(strength: Float) {
+        val vib = vibrator ?: return
+        val enabled = GcwPrefs.getOverlayProfile(activeSystem).hapticsEnabled
+        if (!enabled || strength <= 0.05f) {
+            if (lastRumbleTimeMs != 0L) {
+                lastRumbleTimeMs = 0L
+                runCatching { vib.cancel() }
+            }
+            return
+        }
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastRumbleTimeMs < 48L) return
+        lastRumbleTimeMs = nowMs
+        runCatching {
+            if (!vib.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val amp = (strength.coerceIn(0f, 1f) * 255f).roundToInt().coerceIn(1, 255)
+                vib.vibrate(VibrationEffect.createOneShot(60L, amp))
+            } else {
+                @Suppress("DEPRECATION")
+                vib.vibrate(50L)
+            }
+        }
+    }
+
     private fun applyCoreConfig() {
         val rom = romEntry ?: return
+        refreshRomOverrides()
         coreLock.withLock {
             if (nativeHandle != 0L) applyCoreConfigLocked(nativeHandle, rom)
         }
@@ -1646,7 +1697,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
         val cfg = GcwPrefs.coreConfigState.value
         val overlayProf = GcwPrefs.getOverlayProfile(activeSystem)
-        val effFilter = overlayProf.shaderOverlay
+        val effFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
         val thermalThrottle = isThermalThrottled.get()
         val effRunAhead = if (thermalThrottle) 0 else cfg.runAheadFrames
@@ -2235,6 +2286,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         super.onPause()
         isActivityResumed = false
         isPaused.set(true)
+        lastRumbleTimeMs = 0L
+        runCatching { vibrator?.cancel() }
         shakeReleaseJob?.cancel()
         rewindHeld.set(false)
         rewindHeldState.value = false
@@ -2264,6 +2317,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onDestroy() {
         shakeReleaseJob?.cancel()
+        lastRumbleTimeMs = 0L
+        runCatching { vibrator?.cancel() }
         sensorKeyMask.set(0)
         rewindHeld.set(false)
         isRunning.set(false)

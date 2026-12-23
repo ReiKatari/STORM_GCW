@@ -237,11 +237,11 @@ public sealed class GcwAppSettings
     public string BiosDir { get; set; } = string.Empty;
 
     public int RunAheadFrames { get; set; } = 0;
-    public bool RewindEnabled { get; set; } = false;
+    public bool RewindEnabled { get; set; } = true;
     public int RewindBufferMb { get; set; } = 32;
-    public int RewindInterval { get; set; } = 4;
+    public int RewindInterval { get; set; } = 2;
     public float RewindSpeedMultiplier { get; set; } = 1.0f;
-    public float FastForwardMultiplier { get; set; } = 2.0f;
+    public float FastForwardMultiplier { get; set; } = 3.0f;
     public bool ShowTouchControls { get; set; } = true;
     public bool HideTouchOnGamepad { get; set; } = true;
     public string FastForwardMode { get; set; } = "toggle";
@@ -451,6 +451,10 @@ public sealed class GcwRomRecord
     public int SgwEntryId { get; set; }
     public string SgwDownloadUrl { get; set; } = string.Empty;
     public List<string> SgwFallbackUrls { get; set; } = [];
+    public StormVideoFilter? OverrideVideoFilter { get; set; }
+    public GcwScaleMode? OverrideScaleMode { get; set; }
+    public float? OverrideFastForwardMultiplier { get; set; }
+    public bool? OverrideRewindEnabled { get; set; }
 
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";

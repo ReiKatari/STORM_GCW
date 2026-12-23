@@ -205,20 +205,15 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform, Source/Team & Region Dropdown Selector Row (Rules 18 & 25)
+        // 2. Platform, Source/Team & Region Dropdown Selector Row (exact STORM DREAM parity)
         var dropdownRow = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
             Margin = new Thickness(0, 0, 0, 8),
             HorizontalAlignment = HorizontalAlignment.Left
         };
-        _filterDropdown = new ComboBox
-        {
-            MinWidth = 240,
-            Height = 36,
-            Margin = new Thickness(0, 0, 8, 4),
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _filterDropdown = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 230, maxWidth: 320);
+        _filterDropdown.Margin = new Thickness(0, 0, 8, 4);
         _filterDropdown.SelectionChanged += (_, _) =>
         {
             if (_suppressFilterEvents) return;
@@ -228,13 +223,8 @@ public sealed class CatalogView : Grid
             _activeFilter = _filterKinds[idx];
             RebuildCards();
         };
-        _sourceDropdown = new ComboBox
-        {
-            MinWidth = 190,
-            Height = 36,
-            Margin = new Thickness(0, 0, 8, 4),
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _sourceDropdown = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 200, maxWidth: 280);
+        _sourceDropdown.Margin = new Thickness(0, 0, 8, 4);
         _sourceDropdown.SelectionChanged += (_, _) =>
         {
             if (_suppressFilterEvents) return;
@@ -244,13 +234,8 @@ public sealed class CatalogView : Grid
             _activeSourceKey = _sourceKeys[idx];
             RebuildCards();
         };
-        _regionDropdown = new ComboBox
-        {
-            MinWidth = 155,
-            Height = 36,
-            Margin = new Thickness(0, 0, 0, 4),
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _regionDropdown = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 180, maxWidth: 240);
+        _regionDropdown.Margin = new Thickness(0, 0, 0, 4);
         _regionDropdown.SelectionChanged += (_, _) =>
         {
             if (_suppressFilterEvents) return;
@@ -478,34 +463,34 @@ public sealed class CatalogView : Grid
         _suppressFilterEvents = true;
         try
         {
-            var items = new List<ComboBoxItem>(_filterKinds.Length);
+            var items = new List<StormDropdownOptionItem>(_filterKinds.Length);
             foreach (var kind in _filterKinds)
             {
                 (string text, string? png, AuroraIconKind icon, Color color) = kind switch
                 {
-                    CatalogFilterKind.All => ($"{GcwLoc.T("FilterAllPlatforms")} ({allGames.Count})", StormDropdownIcons.IconFileNameFor(StormPlatform.None), AuroraIconKind.RomCartridge, Color.Parse("#10B981")),
-                    CatalogFilterKind.GameCube => ($"Nintendo GameCube ({gcCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.GameCube), AuroraIconKind.RomCartridge, Color.Parse("#6366F1")),
-                    CatalogFilterKind.PanasonicQ => ($"Panasonic Q ({qCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.PanasonicQ), AuroraIconKind.RomCartridge, Color.Parse("#64748B")),
-                    CatalogFilterKind.Wii => ($"Nintendo Wii ({wiiCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.Wii), AuroraIconKind.GamepadController, Color.Parse("#06B6D4")),
-                    CatalogFilterKind.Triforce => ($"Sega Triforce ({triCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.Triforce), AuroraIconKind.SpeedGauge, Color.Parse("#EA580C")),
-                    CatalogFilterKind.WiiBased => ($"Nintendo Wii Based ({wbCount})", StormDropdownIcons.IconFileNameFor(StormPlatform.WiiBased), AuroraIconKind.SpeedGauge, Color.Parse("#8B5CF6")),
+                    CatalogFilterKind.All => ($"{GcwLoc.T("FilterAllPlatforms")} ({allGames.Count})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.None), AuroraIconKind.RomCartridge, Color.Parse("#10B981")),
+                    CatalogFilterKind.GameCube => ($"Nintendo GameCube ({gcCount})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.GameCube), AuroraIconKind.RomCartridge, Color.Parse("#6366F1")),
+                    CatalogFilterKind.PanasonicQ => ($"Panasonic Q ({qCount})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.PanasonicQ), AuroraIconKind.RomCartridge, Color.Parse("#64748B")),
+                    CatalogFilterKind.Wii => ($"Nintendo Wii ({wiiCount})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.Wii), AuroraIconKind.GamepadController, Color.Parse("#06B6D4")),
+                    CatalogFilterKind.Triforce => ($"Sega Triforce ({triCount})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.Triforce), AuroraIconKind.SpeedGauge, Color.Parse("#EA580C")),
+                    CatalogFilterKind.WiiBased => ($"Nintendo Wii Based ({wbCount})", StormPlatformDropdownHelper.GetPlatformIconFile(StormPlatform.WiiBased), AuroraIconKind.SpeedGauge, Color.Parse("#8B5CF6")),
                     CatalogFilterKind.Translations => ($"{GcwLoc.T("CatalogFilterTranslations")} ({transCount})", "ic_cat_translations.png", AuroraIconKind.AiTranslatorSpark, Color.Parse("#EC4899")),
-                    _ => (string.Format(CultureInfo.InvariantCulture, GcwLoc.T("CatalogFilterUpdatesFmt"), updateCount), null, AuroraIconKind.UpdateRocket, Color.Parse("#10B981")),
+                    _ => (string.Format(CultureInfo.InvariantCulture, GcwLoc.T("CatalogFilterUpdatesFmt"), updateCount), "ic_cat_all_games.png", AuroraIconKind.UpdateRocket, Color.Parse("#10B981")),
                 };
-                items.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent(text, png, icon, color) });
+                items.Add(new StormDropdownOptionItem { Key = kind.ToString(), Label = text, IconFile = png, FallbackIcon = icon, FallbackTint = color });
             }
             _filterDropdown.ItemsSource = items;
             int selIdx = Array.IndexOf(_filterKinds, _activeFilter);
             _filterDropdown.SelectedIndex = Math.Clamp(selIdx, 0, Math.Max(0, items.Count - 1));
 
-            // Source / Team Dropdown (Rule 25)
+            // Source / Team Dropdown (exact STORM DREAM parity with TEAM: prefix and auto-reset)
             _sourceKeys.Clear();
-            var srcItems = new List<ComboBoxItem>();
+            var srcItems = new List<StormDropdownOptionItem>();
             void AddSourceOption(string key, string label, Color color)
             {
                 _sourceKeys.Add(key);
-                string png = StormDropdownIcons.IconFileNameForSource(key);
-                srcItems.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent(label, png, AuroraIconKind.FilterFunnel, color) });
+                string png = StormPlatformDropdownHelper.GetSourceTeamIconFile(key);
+                srcItems.Add(new StormDropdownOptionItem { Key = key, Label = label, IconFile = png, FallbackIcon = AuroraIconKind.FilterFunnel, FallbackTint = color });
             }
             AddSourceOption("ALL", GcwLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
             AddSourceOption("STORM_TEAM", "STORM TEAM", Color.Parse("#10B981"));
@@ -513,34 +498,32 @@ public sealed class CatalogView : Grid
             AddSourceOption("INSTALLED", GcwLoc.T("CatalogFilterInstalled"), Color.Parse("#38BDF8"));
 
             var otherTeams = allGames
-                .Select(g => g.EffectiveTranslator?.Trim() ?? string.Empty)
-                .Where(t => !string.IsNullOrWhiteSpace(t) && !t.Contains("STORM", StringComparison.OrdinalIgnoreCase))
+                .Where(g => !g.IsStormTeam && !string.IsNullOrWhiteSpace(g.EffectiveTranslator))
+                .Select(g => g.EffectiveTranslator.Trim())
+                .Where(t => !string.Equals(t, "STORM TEAM", StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (!_activeSourceKey.Equals("ALL", StringComparison.OrdinalIgnoreCase) &&
-                !_activeSourceKey.Equals("STORM_TEAM", StringComparison.OrdinalIgnoreCase) &&
-                !_activeSourceKey.Equals("TRANSLATIONS", StringComparison.OrdinalIgnoreCase) &&
-                !_activeSourceKey.Equals("INSTALLED", StringComparison.OrdinalIgnoreCase) &&
-                !otherTeams.Contains(_activeSourceKey, StringComparer.OrdinalIgnoreCase))
-            {
-                otherTeams.Add(_activeSourceKey);
-            }
             foreach (string team in otherTeams)
             {
-                AddSourceOption(team, team, Color.Parse("#A855F7"));
+                AddSourceOption("TEAM:" + team, team, Color.Parse("#A855F7"));
             }
             _sourceDropdown.ItemsSource = srcItems;
             int srcIdx = _sourceKeys.FindIndex(k => k.Equals(_activeSourceKey, StringComparison.OrdinalIgnoreCase));
-            _sourceDropdown.SelectedIndex = Math.Clamp(srcIdx, 0, Math.Max(0, srcItems.Count - 1));
+            if (srcIdx < 0)
+            {
+                _activeSourceKey = "ALL";
+                srcIdx = 0;
+            }
+            _sourceDropdown.SelectedIndex = srcIdx;
 
-            // Region Dropdown (Rule 25)
-            var regItems = new List<ComboBoxItem>(_regionOptions.Length);
+            // Region Dropdown
+            var regItems = new List<StormDropdownOptionItem>(_regionOptions.Length);
             foreach (var (code, locKey, fixedLabel) in _regionOptions)
             {
                 string label = locKey != null ? GcwLoc.T(locKey) : (fixedLabel ?? code);
-                string png = StormDropdownIcons.IconFileNameForRegion(code);
-                regItems.Add(new ComboBoxItem { Content = StormDropdownIcons.BuildOptionContent(label, png, AuroraIconKind.WifiGlobe, Color.Parse("#38BDF8")) });
+                string png = StormPlatformDropdownHelper.GetRegionIconFile(code);
+                regItems.Add(new StormDropdownOptionItem { Key = code, Label = label, IconFile = png, FallbackIcon = AuroraIconKind.WifiGlobe, FallbackTint = Color.Parse("#38BDF8") });
             }
             _regionDropdown.ItemsSource = regItems;
             int regIdx = Array.FindIndex(_regionOptions, r => r.Code.Equals(_activeRegionCode, StringComparison.OrdinalIgnoreCase));
@@ -587,17 +570,28 @@ public sealed class CatalogView : Grid
 
         if (!_activeSourceKey.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            filtered = _activeSourceKey.ToUpperInvariant() switch
+            if (string.Equals(_activeSourceKey, "STORM_TEAM", StringComparison.OrdinalIgnoreCase))
             {
-                "STORM_TEAM" => filtered.Where(g => g.IsStormTeam),
-                "TRANSLATIONS" => filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-                "INSTALLED" => filtered.Where(g =>
+                filtered = filtered.Where(g => g.IsStormTeam);
+            }
+            else if (string.Equals(_activeSourceKey, "TRANSLATIONS", StringComparison.OrdinalIgnoreCase))
+            {
+                filtered = filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
+            }
+            else if (string.Equals(_activeSourceKey, "INSTALLED", StringComparison.OrdinalIgnoreCase))
+            {
+                filtered = filtered.Where(g =>
                 {
                     var st = state.CatalogService.EvaluateGameStatus(g, library, updatesList);
                     return st == SgwEntryStatus.Installed || st == SgwEntryStatus.UpdateAvailable || updatesList.Any(u => MatchesUpdate(u, g));
-                }),
-                _ => filtered.Where(g => string.Equals(g.EffectiveTranslator?.Trim(), _activeSourceKey, StringComparison.OrdinalIgnoreCase)),
-            };
+                });
+            }
+            else if (_activeSourceKey.StartsWith("TEAM:", StringComparison.OrdinalIgnoreCase))
+            {
+                string targetTeam = _activeSourceKey.Substring("TEAM:".Length);
+                filtered = filtered.Where(g => !g.IsStormTeam &&
+                    string.Equals(g.EffectiveTranslator?.Trim(), targetTeam, StringComparison.OrdinalIgnoreCase));
+            }
         }
 
         if (!_activeRegionCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
