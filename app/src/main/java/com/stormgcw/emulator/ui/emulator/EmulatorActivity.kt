@@ -138,7 +138,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         private const val FRAME_DURATION_NS = 16_639_267L // 60.0988 Hz exact NTSC NES refresh
+        private val globalLifecycleLock = ReentrantLock()
+        private val activeSessionGen = java.util.concurrent.atomic.AtomicLong(0L)
     }
+
+    private val sessionGen: Long = activeSessionGen.incrementAndGet()
 
     private val json = Json { ignoreUnknownKeys = true }
     private val activityExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
@@ -148,7 +152,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val coreLock = ReentrantLock()
     private val vkLock = ReentrantLock()
 
-    private var nativeHandle: Long = 0L
+    @Volatile private var nativeHandle: Long = 0L
     private var romEntry: RomEntry? = null
     private var activeRomKey: String = ""
     private val romFilterOverrideState = mutableIntStateOf(-1)
@@ -1218,6 +1222,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             } else null
 
             NativeCore.nativeSetCacheDir(cacheDir.absolutePath)
+            GcwPrefs.ensureBundledBiosExtracted(this@EmulatorActivity)
+            java.io.File(filesDir, "bios").mkdirs()
+            java.io.File(filesDir, "storm_user/User/GC").mkdirs()
+            java.io.File(filesDir, "storm_user/User/Wii").mkdirs()
             if (useVulkanState.value) {
                 var waited = 0
                 while (useVulkanState.value && !vulkanReady.get() && waited < 30) {
@@ -1225,7 +1233,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     waited++
                 }
             }
-            val h = NativeCore.nativeCreate()
+            val h = globalLifecycleLock.withLock {
+                if (activeSessionGen.get() != sessionGen || isFinishing || isDestroyed) 0L
+                else NativeCore.nativeCreate()
+            }
             if (h == 0L) {
                 activityScope.launch(Dispatchers.Main) { finish() }
                 return@launch
@@ -1235,19 +1246,46 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             raHardcoreActive.set(raActiveHardcore)
             runOnUiThread { raHardcoreActiveState.value = raActiveHardcore }
 
-            coreLock.withLock {
-                nativeHandle = h
-                applyCoreConfigLocked(h, rom)
-                val rc = NativeCore.nativeLoadRomFile(h, cachedRom.absolutePath)
-                if (rc != 0) {
-                    NativeCore.nativeDestroy(h)
-                    nativeHandle = 0L
+            val loadRc = globalLifecycleLock.withLock {
+                coreLock.withLock {
+                    if (activeSessionGen.get() != sessionGen || isFinishing || isDestroyed) {
+                        NativeCore.nativeDestroy(h)
+                        return@withLock -99
+                    }
+                    nativeHandle = h
+                    applyCoreConfigLocked(h, rom)
+                    val rc = NativeCore.nativeLoadRomFile(h, cachedRom.absolutePath)
+                    if (rc != 0) {
+                        NativeCore.nativeDestroy(h)
+                        nativeHandle = 0L
+                        return@withLock rc
+                    }
+                    0
+                }
+            }
+            if (loadRc != 0) {
+                if (loadRc != -99) {
+                    val headHex = runCatching {
+                        java.io.FileInputStream(cachedRom).use { fis ->
+                            val b = ByteArray(16)
+                            val n = fis.read(b)
+                            if (n > 0) b.take(n).joinToString("") { "%02x".format(it) } else "empty"
+                        }
+                    }.getOrDefault("err")
+                    android.util.Log.e(
+                        "StormGcwBoot",
+                        "nativeLoadRomFile failed rc=$loadRc file=${cachedRom.absolutePath} size=${cachedRom.length()} head=$headHex",
+                    )
                     activityScope.launch(Dispatchers.Main) {
                         Toast.makeText(this@EmulatorActivity, getString(R.string.toast_core_start_fail), Toast.LENGTH_LONG).show()
                         finish()
                     }
-                    return@launch
                 }
+                return@launch
+            }
+
+            coreLock.withLock {
+                if (nativeHandle != h) return@launch
 
                 if (patchFile != null) {
                     NativeCore.nativeApplyPatchFile(h, patchFile.absolutePath)
@@ -2332,19 +2370,26 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val handleToDestroy = nativeHandle
         nativeHandle = 0L
         val romForFlush = romEntry
-        // Teardown nativeDestroy first, then Vulkan surface/device (never concurrent on main thread).
+        val myGen = sessionGen
+        // Serialize nativeDestroy with any newly-created EmulatorActivity; only tear down global Vulkan if still current.
         Thread({
-            if (handleToDestroy != 0L && romForFlush != null) {
-                coreLock.withLock {
-                    runCatching {
-                        val sramFile = RomRepository.getSramFile(applicationContext, romForFlush)
-                        NativeCore.nativeSaveSramFile(handleToDestroy, sramFile.absolutePath)
+            globalLifecycleLock.withLock {
+                if (handleToDestroy != 0L) {
+                    coreLock.withLock {
+                        if (romForFlush != null) {
+                            runCatching {
+                                val sramFile = RomRepository.getSramFile(applicationContext, romForFlush)
+                                NativeCore.nativeSaveSramFile(handleToDestroy, sramFile.absolutePath)
+                            }
+                        }
+                        runCatching { NativeCore.nativeDestroy(handleToDestroy) }
                     }
-                    runCatching { NativeCore.nativeDestroy(handleToDestroy) }
+                }
+                if (activeSessionGen.get() == myGen) {
+                    vulkanReady.set(false)
+                    vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
                 }
             }
-            vulkanReady.set(false)
-            vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
         }, "StormCoreTeardown").start()
         RetroAchievementsClient.currentCoreName = null
         activityScope.cancel()

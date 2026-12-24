@@ -1359,7 +1359,7 @@ private fun FilterDropdownBar(
         StormDropdownOption(RomFilter.RETRO_ACHIEVEMENTS, stringResource(R.string.library_filter_ra), iconRes = R.drawable.ic_cat_achievements),
     )
     val platformOptions = listOf(
-        StormDropdownOption(RomFilter.ALL, "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}", iconRes = R.drawable.ic_plat_all),
+        StormDropdownOption(RomFilter.ALL, stringResource(R.string.filter_all_platforms), iconRes = R.drawable.ic_plat_all),
         StormDropdownOption(RomFilter.GAMECUBE, stringResource(R.string.sgw_tab_gc), iconRes = R.drawable.ic_plat_gamecube),
         StormDropdownOption(RomFilter.PANASONIC_Q, stringResource(R.string.sgw_tab_panasonic_q), iconRes = R.drawable.ic_plat_panasonic_q),
         StormDropdownOption(RomFilter.WII, stringResource(R.string.sgw_tab_wii), iconRes = R.drawable.ic_plat_wii),

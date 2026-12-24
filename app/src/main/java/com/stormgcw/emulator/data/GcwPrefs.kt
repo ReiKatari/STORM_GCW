@@ -85,7 +85,7 @@ object GcwPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.GAMECUBE -> SystemOverlayProfile(
-            layoutVersion = 13,
+            layoutVersion = 14,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -97,7 +97,7 @@ object GcwPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.PANASONIC_Q -> SystemOverlayProfile(
-            layoutVersion = 13,
+            layoutVersion = 14,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -109,7 +109,7 @@ object GcwPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII -> SystemOverlayProfile(
-            layoutVersion = 13,
+            layoutVersion = 14,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -121,7 +121,7 @@ object GcwPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.TRIFORCE -> SystemOverlayProfile(
-            layoutVersion = 13,
+            layoutVersion = 14,
             buttonStyle = "arcade_neon_blue",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -133,7 +133,7 @@ object GcwPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_BASED -> SystemOverlayProfile(
-            layoutVersion = 13,
+            layoutVersion = 14,
             buttonStyle = "arcade_red_tent",
             shaderOverlay = NativeCore.FILTER_FSR3,
             showPlatformActions = true,
@@ -464,14 +464,14 @@ object GcwPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 13) {
+                if (decoded.layoutVersion < 14) {
                     val effMode = decoded.effectiveLeftControlMode(system)
                     val isPre12 = decoded.layoutVersion < 12
                     val migrated = decoded.copy(
-                        layoutVersion = 13,
+                        layoutVersion = 14,
                         leftControlMode = effMode,
                         useAnalogStick = effMode != 0,
-                        showTurboButtons = true,
+                        showTurboButtons = false,
                         showPlatformActions = if (isPre12) true else decoded.showPlatformActions,
                         rightStickMapping = if (isPre12 && decoded.rightStickMapping == com.stormgcw.emulator.model.RightStickMapping.AB_LR.key) {
                             com.stormgcw.emulator.model.RightStickMapping.C_STICK.key

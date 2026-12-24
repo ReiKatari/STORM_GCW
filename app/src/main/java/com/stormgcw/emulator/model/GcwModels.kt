@@ -192,7 +192,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 13,
+    val layoutVersion: Int = 14,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -228,7 +228,7 @@ data class SystemOverlayProfile(
     val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = true,
     val rightStickMapping: String = RightStickMapping.C_STICK.key,
-    val showTurboButtons: Boolean = true,
+    val showTurboButtons: Boolean = false,
     val wiimoteControllerMode: Int = NativeCore.CTRL_AUTO,
     val wiimoteGyroEnabled: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
@@ -315,7 +315,9 @@ data class RomEntry(
 
     val displayTitle: String get() {
         ArcadeTitleResolver.resolveOrNull(fileName)?.let { return it }
-        val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        val base = fileName.substringBeforeLast('.')
+            .replace(Regex("""(?i)\.nkit$"""), "")
+            .replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
         if (base.isNotBlank() && !com.stormgcw.emulator.data.RomRepository.isGenericRomTitle(base)) return base
         val cleanInternal = internalTitle.trim()
         if (cleanInternal.isNotBlank() && !com.stormgcw.emulator.data.RomRepository.isGenericRomTitle(cleanInternal)) {

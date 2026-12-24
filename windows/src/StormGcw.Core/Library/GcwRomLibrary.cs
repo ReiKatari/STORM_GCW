@@ -156,7 +156,7 @@ public sealed partial class GcwRomLibrary
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
         return ext is ".iso" or ".gcm" or ".gcz" or ".rvz" or ".ciso" or ".wia"
-            or ".wbfs" or ".wad" or ".dol" or ".elf" or ".m3u" or ".chd" or ".zip" or ".7z";
+            or ".wbfs" or ".wad" or ".dol" or ".elf" or ".tgc" or ".m3u" or ".m3u8" or ".chd" or ".zip" or ".7z";
     }
 
     public async Task ScanDirectoriesAsync(IEnumerable<string>? userFolders, CancellationToken ct = default)
@@ -187,8 +187,39 @@ public sealed partial class GcwRomLibrary
 
                 try
                 {
-                    var files = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
-                        .Where(IsSupportedRomExtension);
+                    var allFiles = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
+                        .Where(IsSupportedRomExtension)
+                        .ToList();
+                    var m3uReferenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string mf in allFiles)
+                    {
+                        string mext = Path.GetExtension(mf).ToLowerInvariant();
+                        if (mext is not (".m3u" or ".m3u8")) continue;
+                        try
+                        {
+                            string? mdir = Path.GetDirectoryName(mf);
+                            foreach (string rawLine in File.ReadLines(mf))
+                            {
+                                string line = rawLine.Trim();
+                                if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
+                                string resolved = Path.IsPathRooted(line) ? line : Path.Combine(mdir ?? dir, line);
+                                m3uReferenced.Add(Path.GetFullPath(resolved));
+                                m3uReferenced.Add(Path.GetFileName(line));
+                            }
+                        }
+                        catch { }
+                    }
+                    var files = allFiles.Where(f =>
+                    {
+                        string fext = Path.GetExtension(f).ToLowerInvariant();
+                        if (fext is ".m3u" or ".m3u8") return true;
+                        try
+                        {
+                            if (m3uReferenced.Contains(Path.GetFullPath(f))) return false;
+                        }
+                        catch { }
+                        return !m3uReferenced.Contains(Path.GetFileName(f));
+                    });
 
                     foreach (string file in files)
                     {

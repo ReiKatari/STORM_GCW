@@ -22,7 +22,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 object RomRepository {
-    private val ROM_EXTENSIONS = setOf("iso", "gcm", "gcz", "rvz", "ciso", "wia", "wbfs", "wad", "dol", "elf", "tgc", "chd", "m3u")
+    private val ROM_EXTENSIONS = setOf("iso", "gcm", "gcz", "rvz", "ciso", "wia", "wbfs", "wad", "dol", "elf", "tgc", "chd", "m3u", "m3u8")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "CONSOLES/Nintendo GameCube",
@@ -66,7 +66,7 @@ object RomRepository {
         if (t.isEmpty()) return true
         val clean = t.substringAfterLast('/').substringAfterLast('\\')
             .lowercase()
-            .replace(Regex("""\.(?:iso|gcm|gcz|rvz|ciso|wia|wbfs|wad|dol|elf|tgc|chd|m3u|cue|zip|7z)$"""), "")
+            .replace(Regex("""\.(?:nkit\.)?(?:iso|gcm|gcz|rvz|ciso|wia|wbfs|wad|dol|elf|tgc|chd|m3u|m3u8|cue|zip|7z)$"""), "")
             .replace('_', ' ')
             .replace('-', ' ')
             .replace(Regex("""\s+"""), " ")
@@ -260,6 +260,17 @@ object RomRepository {
         return null
     }
 
+    private fun parseM3uReferencedFiles(text: String): Set<String> {
+        val out = HashSet<String>()
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val base = line.replace('\\', '/').substringAfterLast('/').lowercase()
+            if (base.isNotEmpty()) out.add(base)
+        }
+        return out
+    }
+
     private fun scanLocalDir(
         context: Context,
         dir: File,
@@ -270,14 +281,24 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles() ?: return
-        for (child in children) {
-            if (child.isDirectory) {
-                scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
-                continue
+        val files = children.filter { it.isFile }
+        val dirs = children.filter { it.isDirectory }
+        val m3uReferenced = HashSet<String>()
+        for (f in files) {
+            val fExt = f.extension.lowercase()
+            if (fExt == "m3u" || fExt == "m3u8") {
+                val txt = runCatching { f.readText() }.getOrNull() ?: continue
+                m3uReferenced.addAll(parseM3uReferencedFiles(txt))
             }
+        }
+        for (sub in dirs) {
+            scanLocalDir(context, sub, existingByUri, out, depth + 1, forceRescan)
+        }
+        for (child in files) {
             val name = child.name
             val ext = name.substringAfterLast('.', "").lowercase()
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
+            if (ext != "m3u" && ext != "m3u8" && name.lowercase() in m3uReferenced) continue
             val uri = Uri.fromFile(child)
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
@@ -317,14 +338,31 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles()
+        val namedFiles = ArrayList<Pair<DocumentFile, String>>()
+        val namedDirs = ArrayList<DocumentFile>()
+        val m3uReferenced = HashSet<String>()
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
-                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
-                continue
+                namedDirs.add(child)
+            } else {
+                namedFiles.add(child to childName)
+                val cExt = childName.substringAfterLast('.', "").lowercase()
+                if (cExt == "m3u" || cExt == "m3u8") {
+                    val txt = runCatching {
+                        context.contentResolver.openInputStream(child.uri)?.use { readUpTo(it, 65536).toString(Charsets.UTF_8) }
+                    }.getOrNull()
+                    if (!txt.isNullOrBlank()) m3uReferenced.addAll(parseM3uReferencedFiles(txt))
+                }
             }
+        }
+        for (sub in namedDirs) {
+            scanDocumentDir(context, sub, existingByUri, out, depth + 1, forceRescan)
+        }
+        for ((child, childName) in namedFiles) {
             val ext = childName.substringAfterLast('.', "").lowercase()
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
+            if (ext != "m3u" && ext != "m3u8" && childName.lowercase() in m3uReferenced) continue
 
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
@@ -412,11 +450,27 @@ object RomRepository {
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
         if (uri.scheme == "file" && ext !in ARCHIVE_EXTENSIONS) {
             val f = uri.path?.let { File(it) }
-            if (f != null && f.isFile) return@withContext f
+            if (f != null && f.isFile && f.canRead()) return@withContext f
+        }
+        if (ext !in ARCHIVE_EXTENSIONS && uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+            if (docId != null && docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                val direct = File("/storage/emulated/0", rel)
+                if (direct.isFile && direct.canRead()) return@withContext direct
+            }
         }
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
         if (ext in ARCHIVE_EXTENSIONS) {
-            return@withContext runCatching { extractArchiveToCache(context, uri, rom.fileName, ext, cacheDir) }.getOrNull()
+            return@withContext runCatching {
+                extractArchiveToCache(context, uri, rom.fileName, ext, cacheDir)
+            }.onFailure { t ->
+                android.util.Log.e("StormGcwBoot", "extractArchiveToCache threw for ${rom.fileName} ($uri): ${t.message}", t)
+            }.getOrNull().also { res ->
+                if (res == null) {
+                    android.util.Log.e("StormGcwBoot", "extractArchiveToCache returned null for ${rom.fileName} ($uri)")
+                }
+            }
         }
         val safeName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val outFile = File(cacheDir, safeName)
@@ -460,19 +514,59 @@ object RomRepository {
         val uncompressedSize: Long = 0L,
     )
 
+    private fun resolveDirectReadableFile(uri: Uri): File? {
+        if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+            return File(uri.path!!).takeIf { it.isFile && it.canRead() }
+        }
+        if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
+            if (docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                return File("/storage/emulated/0", rel).takeIf { it.isFile && it.canRead() }
+            }
+        }
+        return null
+    }
+
+    private fun shortUriHash(uri: Uri): String {
+        val md = MessageDigest.getInstance("SHA-1").digest(uri.toString().toByteArray())
+        return md.take(4).joinToString("") { "%02x".format(it) }
+    }
+
     private fun extractRomHeadBytes(context: Context, uri: Uri, name: String, ext: String): HeadProbeResult? {
         val headMax = 65536
         if (ext == "zip") {
+            val directZip = resolveDirectReadableFile(uri)
+            if (directZip != null) {
+                runCatching {
+                    java.util.zip.ZipFile(directZip).use { zf ->
+                        for (entry in zf.entries()) {
+                            if (entry.isDirectory) continue
+                            val inner = entry.name.replace('\\', '/').substringAfterLast('/')
+                            val eExt = inner.substringAfterLast('.', "").lowercase()
+                            if (eExt in ROM_EXTENSIONS) {
+                                val head = zf.getInputStream(entry).use { readUpTo(it, headMax) }
+                                return HeadProbeResult(
+                                    bytes = head,
+                                    innerName = inner,
+                                    uncompressedSize = entry.size.coerceAtLeast(0L),
+                                )
+                            }
+                        }
+                    }
+                }.onFailure { /* fall back to ZipInputStream below */ }
+            }
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 ZipInputStream(stream).use { zis ->
                     while (true) {
                         val entry = zis.nextEntry ?: break
                         if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                        val inner = entry.name.replace('\\', '/').substringAfterLast('/')
+                        val eExt = inner.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
                             return HeadProbeResult(
                                 bytes = readUpTo(zis, headMax),
-                                innerName = entry.name.substringAfterLast('/'),
+                                innerName = inner,
                                 uncompressedSize = entry.size.coerceAtLeast(0L),
                             )
                         }
@@ -521,18 +615,81 @@ object RomRepository {
     }
 
     private fun extractArchiveToCache(context: Context, uri: Uri, name: String, ext: String, cacheDir: File): File? {
+        val uriPrefix = shortUriHash(uri)
         if (ext == "zip") {
+            val directZip = resolveDirectReadableFile(uri)
+            if (directZip != null) {
+                val fromZipFile = runCatching {
+                    java.util.zip.ZipFile(directZip).use { zf ->
+                        for (entry in zf.entries()) {
+                            if (entry.isDirectory) continue
+                            val inner = entry.name.replace('\\', '/').substringAfterLast('/')
+                            val eExt = inner.substringAfterLast('.', "").lowercase()
+                            if (eExt in ROM_EXTENSIONS) {
+                                val safeName = "${uriPrefix}_${inner.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
+                                val outFile = File(cacheDir, safeName)
+                                val expectedSize = entry.size
+                                if (outFile.isFile && expectedSize > 0L && outFile.length() == expectedSize) {
+                                    return@use outFile
+                                }
+                                if (expectedSize > 0L && cacheDir.usableSpace in 1L..(expectedSize + 64L * 1024L * 1024L)) {
+                                    android.util.Log.e("StormGcwBoot", "Not enough space for $inner ($expectedSize bytes, free=${cacheDir.usableSpace})")
+                                    return@use null
+                                }
+                                val tmpFile = File(cacheDir, "$safeName.tmp")
+                                try {
+                                    zf.getInputStream(entry).use { input ->
+                                        FileOutputStream(tmpFile).use { output -> input.copyTo(output, bufferSize = 262144) }
+                                    }
+                                    if (outFile.exists()) outFile.delete()
+                                    return@use if (tmpFile.renameTo(outFile)) outFile else {
+                                        tmpFile.copyTo(outFile, overwrite = true)
+                                        tmpFile.delete()
+                                        outFile
+                                    }
+                                } catch (t: Throwable) {
+                                    tmpFile.delete()
+                                    throw t
+                                }
+                            }
+                        }
+                        null
+                    }
+                }.onFailure { t ->
+                    android.util.Log.e("StormGcwBoot", "ZipFile failed for $directZip: ${t.message}", t)
+                }.getOrNull()
+                if (fromZipFile != null) return fromZipFile
+            }
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 ZipInputStream(stream).use { zis ->
                     while (true) {
                         val entry = zis.nextEntry ?: break
                         if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                        val inner = entry.name.replace('\\', '/').substringAfterLast('/')
+                        val eExt = inner.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            val safeName = entry.name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            val safeName = "${uriPrefix}_${inner.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
                             val outFile = File(cacheDir, safeName)
-                            FileOutputStream(outFile).use { output -> zis.copyTo(output, bufferSize = 65536) }
-                            return outFile
+                            val expectedSize = entry.size
+                            if (outFile.isFile && expectedSize > 0L && outFile.length() == expectedSize) {
+                                return outFile
+                            }
+                            if (expectedSize > 0L && cacheDir.usableSpace in 1L..(expectedSize + 64L * 1024L * 1024L)) {
+                                return null
+                            }
+                            val tmpFile = File(cacheDir, "$safeName.tmp")
+                            return try {
+                                FileOutputStream(tmpFile).use { output -> zis.copyTo(output, bufferSize = 262144) }
+                                if (outFile.exists()) outFile.delete()
+                                if (tmpFile.renameTo(outFile)) outFile else {
+                                    tmpFile.copyTo(outFile, overwrite = true)
+                                    tmpFile.delete()
+                                    outFile
+                                }
+                            } catch (_: Throwable) {
+                                tmpFile.delete()
+                                null
+                            }
                         }
                     }
                 }
@@ -540,33 +697,58 @@ object RomRepository {
             return null
         }
         if (ext == "7z") {
-            val tmpArchive = File.createTempFile("storm_gcw_", ".7z", context.cacheDir)
+            val direct7z = resolveDirectReadableFile(uri)
+            val tmpArchive = if (direct7z == null) File.createTempFile("storm_gcw_", ".7z", context.cacheDir) else null
             try {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output, bufferSize = 65536) }
-                } ?: return null
-                SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
+                val archiveFile = if (direct7z != null) {
+                    direct7z
+                } else {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tmpArchive!!).use { output -> input.copyTo(output, bufferSize = 262144) }
+                    } ?: return null
+                    tmpArchive!!
+                }
+                SevenZFile.builder().setFile(archiveFile).get().use { sz ->
                     while (true) {
                         val entry = sz.nextEntry ?: break
                         if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                        val inner = entry.name.replace('\\', '/').substringAfterLast('/')
+                        val eExt = inner.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            val safeName = entry.name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            val safeName = "${uriPrefix}_${inner.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
                             val outFile = File(cacheDir, safeName)
-                            FileOutputStream(outFile).use { output ->
-                                val buf = ByteArray(65536)
-                                while (true) {
-                                    val rd = sz.read(buf)
-                                    if (rd <= 0) break
-                                    output.write(buf, 0, rd)
-                                }
+                            val expectedSize = entry.size
+                            if (outFile.isFile && expectedSize > 0L && outFile.length() == expectedSize) {
+                                return outFile
                             }
-                            return outFile
+                            if (expectedSize > 0L && cacheDir.usableSpace in 1L..(expectedSize + 64L * 1024L * 1024L)) {
+                                return null
+                            }
+                            val tmpFile = File(cacheDir, "$safeName.tmp")
+                            return try {
+                                FileOutputStream(tmpFile).use { output ->
+                                    val buf = ByteArray(262144)
+                                    while (true) {
+                                        val rd = sz.read(buf)
+                                        if (rd <= 0) break
+                                        output.write(buf, 0, rd)
+                                    }
+                                }
+                                if (outFile.exists()) outFile.delete()
+                                if (tmpFile.renameTo(outFile)) outFile else {
+                                    tmpFile.copyTo(outFile, overwrite = true)
+                                    tmpFile.delete()
+                                    outFile
+                                }
+                            } catch (_: Throwable) {
+                                tmpFile.delete()
+                                null
+                            }
                         }
                     }
                 }
             } finally {
-                tmpArchive.delete()
+                tmpArchive?.delete()
             }
         }
         return null
