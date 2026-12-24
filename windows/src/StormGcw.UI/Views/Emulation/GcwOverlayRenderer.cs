@@ -112,7 +112,7 @@ public static class GcwOverlayRenderer
         double xyR = Math.Clamp(btnR * 0.78, 12, 22);
         double yCy = Math.Max(8 + xyR, bCy - btnR - xyR - 8);
         double xCy = Math.Max(8 + xyR, aCy - btnR - xyR - 8);
-        boxes.Add(new(StormKeyMask.Y, new Rect(bCx - xyR, yCy, xyR * 2, xyR * 2)));
+        boxes.Add(new(StormKeyMask.Y, new Rect(bCx - xyR, yCy - xyR, xyR * 2, xyR * 2)));
         boxes.Add(new(StormKeyMask.X, new Rect(aCx - xyR, xCy, xyR * 2, xyR * 2)));
 
         double topRowY = Math.Min(yCy, xCy) - xyR;
@@ -512,7 +512,7 @@ public static class GcwOverlayRenderer
         using var border = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = pressed ? 1.6f : 1.0f, Color = new SKColor((byte)(255), (byte)(255), (byte)(255), (byte)(110)), IsAntialias = true };
         canvas.DrawRoundRect(new SKRoundRect(rect, 5f), border);
 
-        using var tf = SKTypeface.FromFamilyName("Consolas", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
+        using var tf = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
         using var font = new SKFont(tf, Math.Clamp(rect.Height * 0.56f, 9f, 13f));
         using var tp = new SKPaint { Color = glyphCol, IsAntialias = true };
         var fm = font.Metrics;

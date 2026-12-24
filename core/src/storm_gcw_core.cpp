@@ -55,6 +55,31 @@ void vk_hw_unlock_queue();
 #include <sys/stat.h>
 #else
 #include <sys/stat.h>
+#include <csignal>
+#ifdef __ANDROID__
+namespace {
+struct ScopedDisableSigaltstack {
+    stack_t prev{};
+    bool restore = false;
+    ScopedDisableSigaltstack() {
+        if (sigaltstack(nullptr, &prev) == 0 &&
+            (prev.ss_flags & SS_DISABLE) == 0 &&
+            (prev.ss_flags & SS_ONSTACK) == 0) {
+            stack_t dis{};
+            dis.ss_flags = SS_DISABLE;
+            if (sigaltstack(&dis, nullptr) == 0) {
+                restore = true;
+            }
+        }
+    }
+    ~ScopedDisableSigaltstack() {
+        if (restore) {
+            sigaltstack(&prev, nullptr);
+        }
+    }
+};
+} // namespace
+#endif
 #endif
 
 namespace {
@@ -236,6 +261,10 @@ static std::string basename_no_ext(const char* path) {
     if (slash != std::string::npos) s = s.substr(slash + 1);
     auto dot = s.rfind('.');
     if (dot != std::string::npos) s = s.substr(0, dot);
+    std::string low = to_lower_str(s.c_str());
+    if (low.size() > 5 && low.compare(low.size() - 5, 5, ".nkit") == 0) {
+        s.erase(s.size() - 5);
+    }
     return s.empty() ? std::string("GCW") : s;
 }
 
@@ -243,7 +272,7 @@ static bool is_gcw_image_ext(const std::string& ext) {
     return ext == ".iso" || ext == ".gcm" || ext == ".gcz" || ext == ".rvz" ||
            ext == ".ciso" || ext == ".wia" || ext == ".wbfs" || ext == ".wad" ||
            ext == ".dol" || ext == ".elf" || ext == ".tgc" || ext == ".m3u" ||
-           ext == ".chd";
+           ext == ".m3u8" || ext == ".chd";
 }
 
 static bool is_small_memory_ext(const std::string& ext) {
@@ -1485,6 +1514,7 @@ static void unload_backend_locked(StormGcwContext* ctx) {
             if (ctx->hw_context_reset_done && ctx->hw_render.context_destroy) {
                 ctx->hw_render.context_destroy();
             }
+            ScopedDisableSigaltstack sig_guard_vk;
             ctx->libretro.unload_game();
             ctx->libretro.deinit();
             if (ctx->has_vk_neg_if && ctx->vk_neg_if.destroy_device) {
@@ -1499,13 +1529,20 @@ static void unload_backend_locked(StormGcwContext* ctx) {
                 if (ctx->hw_context_reset_done && ctx->hw_gl.make_current()) {
                     ctx->hw_render.context_destroy();
                 }
-                ctx->hw_gl.clear_current();
+            } else if (ctx->has_hw_render && ctx->hw_gl.is_ready()) {
+                ctx->hw_gl.make_current();
             }
+#ifdef __ANDROID__
+            // Guard against Dolphin retro_unload_game calling free() on ART's mmap'd sigaltstack.
+            ScopedDisableSigaltstack sig_guard;
+#endif
             ctx->libretro.unload_game();
+            ctx->hw_gl.clear_current();
             ctx->libretro.deinit();
             if (g_loaded_ctx == ctx) g_loaded_ctx = nullptr;
         }
     }
+    if (g_active_ctx == ctx) g_active_ctx = nullptr;
 #ifdef __ANDROID__
     if (ctx->has_hw_render && ctx->hw_render.context_type == RETRO_HW_CONTEXT_VULKAN) {
         storm::vk_set_hw_active(false);
@@ -1609,6 +1646,9 @@ static int init_backend_with_rom_locked(StormGcwContext* ctx, const std::vector<
 
     if (!ctx->libretro.load_game(&ginfo)) {
         ctx->hw_gl.clear_current();
+#ifdef __ANDROID__
+        ScopedDisableSigaltstack sig_guard_fail;
+#endif
         ctx->libretro.deinit();
         ctx->hw_gl.destroy();
         return -3;

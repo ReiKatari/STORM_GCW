@@ -143,9 +143,11 @@ fun computeOverlayControlRects(
     val bezelInvariantRail = isLandscape && preset != OverlayLayoutPreset.CUSTOM
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
-    val primaryLeftR = (minDim * (if (isLandscape) 0.114f else 0.128f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(36f), dpPx(62f))
+    val isWiiFamily = system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED
+    val rawPrimaryLeftR = (minDim * (if (isLandscape) 0.124f else 0.140f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(40f), dpPx(68f))
+    val primaryLeftR = if (isLandscape && isWiiFamily) minOf(rawPrimaryLeftR, dpPx(33f)) else rawPrimaryLeftR
     val rStickR = (minDim * (if (isLandscape) 0.094f else 0.106f) * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(32f), dpPx(52f))
-    val secDpadR = (minDim * (if (isLandscape) 0.088f else 0.098f) * baseScale).coerceIn(dpPx(30f), dpPx(48f))
+    val secDpadR = if (isLandscape && isWiiFamily) dpPx(25f) else (minDim * (if (isLandscape) 0.088f else 0.098f) * baseScale).coerceIn(dpPx(30f), dpPx(48f))
     val baseAbR = (minDim * (if (isLandscape) 0.056f else 0.064f) * baseScale).coerceIn(dpPx(19f), dpPx(30f))
     val abClusterScale = ctrlScale(activeControls.abPos.scale)
     val rawBtnAR = if (isGcFamily) baseAbR * 1.16f else baseAbR
@@ -279,7 +281,8 @@ fun computeOverlayControlRects(
     val baseTurboR = (baseAbR * 0.70f).coerceIn(dpPx(12f), dpPx(18f))
     val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(dpPx(11f), dpPx(26f))
     val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(dpPx(11f), dpPx(26f))
-    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(102f).coerceAtMost(safeH * 0.14f) else 0f
+    // Reserve exact 2x2 landscape wing hotkey height (6 top + 46 max btn + 6 gap + 46 max btn) + 12dp clearance
+    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(116f) else 0f
     val portraitHotkeyFloorPx = if (!isLandscape && profile.showQuickStrip) safeH * 0.528f else 0f
     val minShLY = safeTopPx + maxOf(landscapeHotkeyReservePx, portraitHotkeyFloorPx) + shLH * 0.5f + 6f
     val minShRY = safeTopPx + maxOf(landscapeHotkeyReservePx, portraitHotkeyFloorPx) + shRH * 0.5f + 6f
@@ -294,8 +297,13 @@ fun computeOverlayControlRects(
     )
     val hasRightAction = profile.showPlatformActions || profile.showShoulders
 
+    val wiiLeftMicroReservePx = when {
+        isLandscape && isWiiFamily -> dpPx(23f)
+        isLandscape && system == ConsoleSystem.TRIFORCE -> dpPx(23f)
+        else -> 0f
+    }
     val minPrimaryLeftY = if (isLandscape && profile.showShoulders) {
-        shLCenter.y + shLH * 0.5f + primaryLeftR + 8f
+        shLCenter.y + shLH * 0.5f + wiiLeftMicroReservePx + primaryLeftR + dpPx(4f)
     } else {
         safeTopPx + primaryLeftR + 6f
     }
@@ -313,8 +321,10 @@ fun computeOverlayControlRects(
     )
 
     val secCenterClamped: Offset? = if (!isArcade && effLeftMode != 0 && profile.showDpad) {
-        val minSecY = primaryLeftClamped.y + primaryLeftR + secDpadR + dpPx(18f)
-        val maxSecY = (selectCenterClamped.y - selectH * 0.5f - secDpadR - dpPx(10f)).coerceAtLeast(minSecY)
+        val minSecGap = if (isLandscape && isWiiFamily) dpPx(4f) else dpPx(18f)
+        val secBotReserve = if (isLandscape && system == ConsoleSystem.WII) dpPx(23f) else dpPx(10f)
+        val minSecY = primaryLeftClamped.y + primaryLeftR + secDpadR + minSecGap
+        val maxSecY = (selectCenterClamped.y - selectH * 0.5f - secDpadR - secBotReserve).coerceAtLeast(minSecY)
         val rawSecY = safeTopPx + safeH * (if (isLandscape) 0.720f else 0.840f)
         Offset(
             primaryLeftClamped.x.coerceIn(safeLeftPx + secDpadR + 6f, (w - safeRightPx - secDpadR - 6f).coerceAtLeast(safeLeftPx + secDpadR + 6f)),
@@ -360,11 +370,13 @@ fun computeOverlayControlRects(
     var resolvedBtnB = btnB
     if (profile.showABButtons) {
         val faceExtraR = (baseAbR * 0.80f).coerceIn(dpPx(17f), dpPx(25f))
+        val yHalfH = if (isGcFamily) faceExtraR * 0.74f else faceExtraR
+        val xHalfW = if (isGcFamily) faceExtraR * 0.74f else faceExtraR
         val gapPx = dpPx(7f)
         val wiiRow2Reserve = if (!isLandscape && (system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED)) dpPx(34f) else 0f
-        val minExtraY = (if (hasRightAction) shRCenter.y + shRH * 0.5f + wiiRow2Reserve + faceExtraR + dpPx(12f) else safeTopPx + faceExtraR + 8f)
-        val maxExtraX = (w - safeRightPx - faceExtraR - dpPx(6f)).coerceAtLeast(safeLeftPx + faceExtraR + 8f)
-        val neededRightSpan = btnAR + faceExtraR + gapPx
+        val minExtraY = (if (hasRightAction) shRCenter.y + shRH * 0.5f + wiiRow2Reserve + yHalfH + dpPx(12f) else safeTopPx + yHalfH + 8f)
+        val maxExtraX = (w - safeRightPx - xHalfW - dpPx(6f)).coerceAtLeast(safeLeftPx + xHalfW + 8f)
+        val neededRightSpan = btnAR + xHalfW + gapPx
         val maxAllowedAX = (maxExtraX - neededRightSpan).coerceAtLeast(safeLeftPx + btnAR + 8f)
         if (resolvedBtnA.x > maxAllowedAX) {
             val shift = resolvedBtnA.x - maxAllowedAX
@@ -380,13 +392,25 @@ fun computeOverlayControlRects(
                 (resolvedBtnA.y + minDistAB * 0.48f).coerceAtMost(h - safeBottomPx - btnBR - 8f),
             )
         }
+        val yCenterY = (resolvedBtnA.y - btnAR - yHalfH - gapPx).coerceIn(minExtraY, (h - safeBottomPx - yHalfH - 8f).coerceAtLeast(minExtraY))
+        val minAYAfterY = yCenterY + yHalfH + gapPx + btnAR
+        if (resolvedBtnA.y < minAYAfterY) {
+            val shiftY = minAYAfterY - resolvedBtnA.y
+            resolvedBtnA = resolvedBtnA.copy(y = (resolvedBtnA.y + shiftY).coerceAtMost(h - safeBottomPx - btnAR - 8f))
+            resolvedBtnB = resolvedBtnB.copy(y = (resolvedBtnB.y + shiftY).coerceAtMost(h - safeBottomPx - btnBR - 8f))
+        }
         val yPos = Offset(
             (resolvedBtnA.x - btnAR * 0.24f).coerceIn(safeLeftPx + faceExtraR + 8f, maxExtraX),
-            (resolvedBtnA.y - btnAR - faceExtraR - gapPx).coerceIn(minExtraY, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(minExtraY)),
+            yCenterY,
         )
+        val xHalfH = if (isGcFamily) faceExtraR * 1.14f else faceExtraR
+        val minXCenterX = resolvedBtnA.x + btnAR + xHalfW + gapPx
         val xPos = Offset(
-            (resolvedBtnA.x + btnAR + faceExtraR * 0.82f + gapPx).coerceIn(safeLeftPx + faceExtraR + 8f, maxExtraX),
-            (resolvedBtnA.y - btnAR * 0.28f).coerceIn(minExtraY, (h - safeBottomPx - faceExtraR - 8f).coerceAtLeast(minExtraY)),
+            minXCenterX.coerceIn(safeLeftPx + xHalfW + 8f, maxExtraX),
+            (resolvedBtnA.y - btnAR * 0.28f).coerceIn(
+                (if (hasRightAction) shRCenter.y + shRH * 0.5f + wiiRow2Reserve + xHalfH + dpPx(12f) else safeTopPx + xHalfH + 8f),
+                (h - safeBottomPx - xHalfH - 8f).coerceAtLeast(safeTopPx + xHalfH + 8f),
+            ),
         )
         if (isGcFamily) {
             extras += ExtraButtonSpec("Y", "Y", NativeCore.KEY_Y, yPos, faceExtraR * 2.28f, faceExtraR * 1.48f, isCircle = false, accentKind = 1)
@@ -460,8 +484,7 @@ fun computeOverlayControlRects(
                     val zX = (safeLeftPx + safeW * 0.848f).coerceAtMost(shRCenter.x - shRW - 10f)
                     val microW = (baseShW * 0.90f).coerceIn(dpPx(30f), dpPx(44f))
                     val microH = dpPx(15f)
-                    val testY = (shLCenter.y + shLH * 0.5f + microH * 0.5f + 12f)
-                        .coerceAtMost((primaryLeftClamped.y - primaryLeftR - microH * 0.5f - 10f).coerceAtLeast(shLCenter.y + shLH * 0.5f + microH * 0.5f + 8f))
+                    val testY = shLCenter.y + shLH * 0.5f + microH * 0.5f + dpPx(4f)
                     extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(coinX, shLCenter.y), shLW, shLH, isCircle = false, accentKind = 3)
                     extras += ExtraButtonSpec("Z", "Z", NativeCore.KEY_Z, Offset(zX, shRCenter.y), shRW, shRH, isCircle = false, accentKind = 2)
                     extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(primaryLeftClamped.x, testY), microW, microH, isCircle = false, accentKind = 3)
@@ -485,13 +508,12 @@ fun computeOverlayControlRects(
                     val availGutterW = (leftGutterRight - safeLeftPx - dpPx(6f)).coerceAtLeast(dpPx(84f))
                     val mGap = dpPx(3f)
                     val mW = minOf(dpPx(34f), (availGutterW - mGap * 2f) / 3f)
-                    val mH = dpPx(19f)
+                    val mH = dpPx(15f)
                     val mSpacing = mW + mGap
                     val minStripX = safeLeftPx + mSpacing + mW * 0.5f + dpPx(2f)
                     val maxStripX = (leftGutterRight - mSpacing - mW * 0.5f).coerceAtLeast(minStripX)
                     val stripX = primaryLeftClamped.x.coerceIn(minStripX, maxStripX)
-                    val topMicroY = (shLCenter.y + shLH * 0.5f + mH * 0.5f + 10f)
-                        .coerceAtMost((primaryLeftClamped.y - primaryLeftR - mH * 0.5f - 8f).coerceAtLeast(shLCenter.y + shLH * 0.5f + mH * 0.5f + 8f))
+                    val topMicroY = shLCenter.y + shLH * 0.5f + mH * 0.5f + dpPx(4f)
                     extras += ExtraButtonSpec("Z", "Z", NativeCore.KEY_Z, Offset(stripX - mSpacing, topMicroY), mW, mH, isCircle = false, accentKind = 2)
                     extras += ExtraButtonSpec("C", "C", NativeCore.KEY_C, Offset(stripX, topMicroY), mW, mH, isCircle = false, accentKind = 2)
                     extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(stripX + mSpacing, topMicroY), mW, mH, isCircle = false, accentKind = 4)
@@ -499,8 +521,8 @@ fun computeOverlayControlRects(
                     val secBot = (secCenterClamped?.let { it.y + secDpadR } ?: (primaryLeftClamped.y + primaryLeftR))
                     val selTop = selectCenterClamped.y - selectH * 0.5f
                     if (system == ConsoleSystem.WII_BASED) {
-                        val row2Y = (secBot + mH * 0.5f + 12f).coerceAtMost(selTop - mH * 1.5f - 16f)
-                        val row3Y = (row2Y + mH + 8f).coerceAtMost(selTop - mH * 0.5f - 8f)
+                        val row2Y = (secBot + mH * 0.5f + dpPx(8f)).coerceAtMost(selTop - mH * 1.5f - dpPx(10f))
+                        val row3Y = (row2Y + mH + dpPx(6f)).coerceAtMost(selTop - mH * 0.5f - dpPx(4f))
                         extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(stripX - mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 0)
                         extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(stripX, row2Y), mW, mH, isCircle = false, accentKind = 0)
                         extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 4)
@@ -508,7 +530,7 @@ fun computeOverlayControlRects(
                         extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(stripX - arcW * 0.68f, row3Y), arcW, mH, isCircle = false, accentKind = 3)
                         extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(stripX + arcW * 0.68f, row3Y), arcW, mH, isCircle = false, accentKind = 3)
                     } else {
-                        val row2Y = ((secBot + selTop) * 0.5f).coerceIn(secBot + mH * 0.5f + 8f, (selTop - mH * 0.5f - 8f).coerceAtLeast(secBot + mH * 0.5f + 8f))
+                        val row2Y = ((secBot + selTop) * 0.5f).coerceIn(secBot + mH * 0.5f + dpPx(3f), (selTop - mH * 0.5f - dpPx(3f)).coerceAtLeast(secBot + mH * 0.5f + dpPx(3f)))
                         extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(stripX - mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 0)
                         extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(stripX, row2Y), mW, mH, isCircle = false, accentKind = 0)
                         extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 4)

@@ -530,8 +530,8 @@ internal fun GcwOverlayHotkeyHost(
 
     val density = LocalDensity.current
     val hotkeyScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
-    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
-    val symmetricBtnDp = desiredBtnDp.coerceIn(36.dp, 54.dp)
+    val desiredBtnDp = (44.dp * hotkeyScale).coerceIn(38.dp, 46.dp)
+    val symmetricBtnDp = desiredBtnDp.coerceIn(38.dp, 46.dp)
     val dockHeightDp = 46.dp
     val dockHeightPx = with(density) { dockHeightDp.toPx() }
     val dockGapPx = with(density) { 6.dp.toPx() }

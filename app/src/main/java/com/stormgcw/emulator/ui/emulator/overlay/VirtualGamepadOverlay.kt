@@ -175,38 +175,12 @@ fun VirtualGamepadOverlay(
         val safeBottomPx = safeDrawing.getBottom(density).toFloat()
 
         val densityPx = density.density
-        val coreCfg = com.stormgcw.emulator.data.GcwPrefs.coreConfigState.value
-        val activeSkinKey = com.stormgcw.emulator.data.GcwPrefs.getSkinKey(system)
-        val screenCfg = (if (isLandscape) profile.landscapeScreen else profile.portraitScreen)
-        val isFullscreenMode = screenCfg.screenPreset == 1 || screenCfg.screenPreset == 2 ||
-            (screenCfg.useCustom && screenCfg.widthFraction >= 0.96f && screenCfg.heightFraction >= 0.88f)
-        val isSkin3DActive = coreCfg.consoleSkinEnabled &&
-            !activeSkinKey.equals("none", ignoreCase = true) &&
-            !(isFullscreenMode && screenCfg.hideSkinInFullscreen) &&
-            preset != OverlayLayoutPreset.CUSTOM
-        val skin3DQuery = if (isSkin3DActive) {
-            val skinEnum = com.stormgcw.emulator.ui.emulator.skin.GcwSkinId.fromKey(activeSkinKey, system)
-            val styleKey = com.stormgcw.emulator.ui.emulator.skin.Skin3DRepository.resolveStyleKey(skinEnum)
-            "${system.name.lowercase()}__${styleKey}"
-        } else null
-        val skin3DRegions = remember(skin3DQuery, isLandscape, w, h) {
-            if (skin3DQuery != null) {
-                com.stormgcw.emulator.ui.emulator.skin.Skin3DTouchAlignmentMapper.resolveRegions(
-                    context = context,
-                    skinAssetPathOrId = skin3DQuery,
-                    isLandscape = isLandscape,
-                    containerWidth = w,
-                    containerHeight = h,
-                )
-            } else {
-                emptyMap()
-            }
-        }
+        // E295: Keep overlay rects bezel- and 3D-skin-invariant so shoulders stay below hotkeys and START stays full-width on the right wing.
         val rects = remember(
             w, h, system, isLandscape, preset, profile, baseScale, activeControls,
-            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, densityPx, skin3DRegions,
+            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, densityPx,
         ) {
-            val base = computeOverlayControlRects(
+            computeOverlayControlRects(
                 width = w,
                 height = h,
                 system = system,
@@ -217,7 +191,6 @@ fun VirtualGamepadOverlay(
                 safeBottomPx = safeBottomPx,
                 densityPx = densityPx,
             )
-            applySkin3DRegions(base, skin3DRegions)
         }
 
         fun resolveStick8WayMask(dx: Float, dy: Float, stickR: Float): Int {
