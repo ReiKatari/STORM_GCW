@@ -23,6 +23,7 @@ import com.stormgcw.emulator.model.CustomControlPos
 import com.stormgcw.emulator.model.GcwCoreConfig
 import com.stormgcw.emulator.model.OrientationControlsLayout
 import com.stormgcw.emulator.model.OverlayLayoutPreset
+import com.stormgcw.emulator.model.PerGameGcwConfig
 import com.stormgcw.emulator.model.PhysicalAction
 import com.stormgcw.emulator.model.RomEntry
 import com.stormgcw.emulator.model.RomFilter
@@ -876,6 +877,39 @@ object GcwPrefs {
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)
     fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 5)
     fun isFrameGenerationEnabled(): Boolean = coreConfigState.value.frameGenerationEnabled
+
+    fun getPerGameConfig(romKey: String): PerGameGcwConfig {
+        if (!::prefs.isInitialized || romKey.isBlank()) return PerGameGcwConfig()
+        val raw = prefs.getString("per_game_gcw_json_$romKey", null)
+        val base = if (!raw.isNullOrBlank()) {
+            runCatching { json.decodeFromString<PerGameGcwConfig>(raw) }.getOrDefault(PerGameGcwConfig())
+        } else {
+            PerGameGcwConfig()
+        }
+        val legacyFilter = prefs.getInt("rom_override_filter_$romKey", -1)
+        val legacyAspect = prefs.getInt("rom_override_aspect_$romKey", -1)
+        return base.copy(
+            filterOverride = if (base.filterOverride != -1) base.filterOverride else legacyFilter,
+            aspectOverride = if (base.aspectOverride != -1) base.aspectOverride else legacyAspect,
+        )
+    }
+
+    fun savePerGameConfig(romKey: String, cfg: PerGameGcwConfig) {
+        if (!::prefs.isInitialized || romKey.isBlank()) return
+        val editor = prefs.edit().putString("per_game_gcw_json_$romKey", json.encodeToString(cfg))
+        if (cfg.filterOverride == -1) editor.remove("rom_override_filter_$romKey") else editor.putInt("rom_override_filter_$romKey", cfg.filterOverride)
+        if (cfg.aspectOverride == -1) editor.remove("rom_override_aspect_$romKey") else editor.putInt("rom_override_aspect_$romKey", cfg.aspectOverride)
+        editor.apply()
+    }
+
+    fun clearPerGameConfig(romKey: String) {
+        if (!::prefs.isInitialized || romKey.isBlank()) return
+        prefs.edit()
+            .remove("per_game_gcw_json_$romKey")
+            .remove("rom_override_filter_$romKey")
+            .remove("rom_override_aspect_$romKey")
+            .apply()
+    }
 
     fun exportAllPrefsJson(): String = buildString {
         appendLine("{")

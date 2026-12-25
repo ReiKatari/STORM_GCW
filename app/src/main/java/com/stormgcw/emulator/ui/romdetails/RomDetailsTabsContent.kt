@@ -88,7 +88,12 @@ import com.stormgcw.emulator.data.RaGameSession
 import com.stormgcw.emulator.data.RetroAchievementsClient
 import com.stormgcw.emulator.data.RomRepository
 import com.stormgcw.emulator.model.CheatItem
+import com.stormgcw.emulator.model.OverlayLayoutPreset
+import com.stormgcw.emulator.model.PerGameGcwConfig
 import com.stormgcw.emulator.model.RomEntry
+import com.stormgcw.emulator.ui.common.StormShaderGalleryDialog
+import com.stormgcw.emulator.ui.emulator.overlay.ButtonThemeManager
+import com.stormgcw.emulator.ui.emulator.skin.GcwSkinId
 import com.stormgcw.emulator.ui.common.StormChoiceOption
 import com.stormgcw.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgcw.emulator.ui.common.StormDsDialogScaffold
@@ -104,8 +109,6 @@ import com.stormgcw.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgcw.emulator.ui.emulator.skin.BezelRepository
 import com.stormgcw.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgcw.emulator.ui.emulator.skin.SystemBezelStyle
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.stormgcw.emulator.ui.ra.AchievementDetailOverlay
@@ -154,13 +157,56 @@ fun RomConfigTab(
     val romKey = remember(rom.uriString) { RomRepository.getRomStorageKey(rom) }
     val romUiPrefs = remember(context) { context.getSharedPreferences("storm_gcw_ui_prefs", Context.MODE_PRIVATE) }
 
-    var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
-    var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    var perGameCfg by remember(romKey) {
+        val base = GcwPrefs.getPerGameConfig(romKey)
+        mutableStateOf(
+            base.copy(
+                filterOverride = if (base.filterOverride != -1) base.filterOverride else romUiPrefs.getInt("rom_override_filter_$romKey", -1),
+                aspectOverride = if (base.aspectOverride != -1) base.aspectOverride else romUiPrefs.getInt("rom_override_aspect_$romKey", -1),
+            ),
+        )
+    }
+    fun updatePerGame(transform: (PerGameGcwConfig) -> PerGameGcwConfig) {
+        val next = transform(perGameCfg)
+        perGameCfg = next
+        GcwPrefs.savePerGameConfig(romKey, next)
+        val ed = romUiPrefs.edit()
+        if (next.filterOverride == -1) ed.remove("rom_override_filter_$romKey") else ed.putInt("rom_override_filter_$romKey", next.filterOverride)
+        if (next.aspectOverride == -1) ed.remove("rom_override_aspect_$romKey") else ed.putInt("rom_override_aspect_$romKey", next.aspectOverride)
+        ed.apply()
+    }
+
+    val romFilterOverride = perGameCfg.filterOverride
+    val romAspectOverride = perGameCfg.aspectOverride
+    val cpuCoreOverride = perGameCfg.cpuCoreOverride
+    val compilerOverride = perGameCfg.compilerModeOverride
+    val shaderPathOverride = perGameCfg.shaderPathOverride
+    val resScaleOverride = perGameCfg.resolutionScaleOverride
+    val skinKeyOverride = perGameCfg.skinKeyOverride
+    val bezelStyleOverride = perGameCfg.bezelStyleOverride
+    val audioMutedOverride = perGameCfg.audioMutedOverride
+    val audioLatencyOverride = perGameCfg.audioLatencyMsOverride
+    val audioPanoramaOverride = perGameCfg.audioStereoPanoramaOverride
+    val overlayPresetOverride = perGameCfg.overlayPresetOverride
+    val buttonStyleOverride = perGameCfg.buttonStyleOverride
+    val dpadStyleOverride = perGameCfg.dpadStyleOverride
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
+    var showCpuCoreDialog by remember { mutableStateOf(false) }
+    var showCompilerDialog by remember { mutableStateOf(false) }
     var showVideoFilterDialog by remember { mutableStateOf(false) }
+    var showShaderDialog by remember { mutableStateOf(false) }
     var showAspectDialog by remember { mutableStateOf(false) }
+    var showResScaleDialog by remember { mutableStateOf(false) }
+    var showAudioMuteDialog by remember { mutableStateOf(false) }
+    var showAudioLatencyDialog by remember { mutableStateOf(false) }
+    var showAudioPanoramaDialog by remember { mutableStateOf(false) }
+    var showSkinOverrideDialog by remember { mutableStateOf(false) }
+    var showBezelOverrideDialog by remember { mutableStateOf(false) }
+    var showOverlayPresetDialog by remember { mutableStateOf(false) }
+    var showButtonStyleDialog by remember { mutableStateOf(false) }
+    var showDpadStyleDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
     var showResetConfigDialog by remember { mutableStateOf(false) }
     var showSkinPicker by remember { mutableStateOf(false) }
@@ -202,23 +248,107 @@ fun RomConfigTab(
 
     val globalFilterRes = filterOptions.firstOrNull { it.first == cfg.videoFilter }?.second ?: R.string.filter_rgb_subpixel
     val globalAspectRes = aspectOptions.firstOrNull { it.first == cfg.aspectMode }?.second ?: R.string.vid_aspect_orig
+    val cpuCoreOptions = listOf(
+        -1 to R.string.use_global_setting,
+        NativeCore.CPU_AUTO to R.string.storm_compiler_mode_auto,
+        NativeCore.CPU_JIT to R.string.gcw_cpu_jit,
+        NativeCore.CPU_INTERP to R.string.gcw_cpu_interp,
+    )
+    val compilerOptions = listOf(
+        -1 to R.string.use_global_setting,
+        NativeCore.COMPILER_AUTO to R.string.storm_compiler_mode_auto,
+        NativeCore.COMPILER_LOW_LATENCY to R.string.storm_compiler_mode_low_latency,
+        NativeCore.COMPILER_BALANCED to R.string.storm_compiler_mode_balanced,
+        NativeCore.COMPILER_PERFORMANCE to R.string.storm_compiler_mode_performance,
+        NativeCore.COMPILER_MAXIMUM to R.string.storm_compiler_mode_maximum,
+        NativeCore.COMPILER_ACCURACY to R.string.storm_compiler_mode_accuracy,
+    )
+    val overlayProf = GcwPrefs.getOverlayProfile(rom.consoleSystem)
+    val globalCpuRes = cpuCoreOptions.firstOrNull { it.first == cfg.cpuCore }?.second ?: R.string.storm_compiler_mode_auto
+    val globalCompilerRes = compilerOptions.firstOrNull { it.first == cfg.stormCompilerMode }?.second ?: R.string.storm_compiler_mode_auto
+    val cpuSummary = if (cpuCoreOverride == -1) stringResource(R.string.use_global_with_value_fmt, stringResource(globalCpuRes))
+        else stringResource(cpuCoreOptions.firstOrNull { it.first == cpuCoreOverride }?.second ?: globalCpuRes)
+    val compilerSummary = if (compilerOverride == -1) stringResource(R.string.use_global_with_value_fmt, stringResource(globalCompilerRes))
+        else stringResource(compilerOptions.firstOrNull { it.first == compilerOverride }?.second ?: globalCompilerRes)
     val filterSummary = if (romFilterOverride == -1) {
         stringResource(R.string.use_global_with_value_fmt, stringResource(globalFilterRes))
     } else {
         stringResource(filterOptions.firstOrNull { it.first == romFilterOverride }?.second ?: globalFilterRes)
+    }
+    val shaderSummary = if (shaderPathOverride.isBlank()) {
+        val gLbl = overlayProf.retroArchShaderPath.takeIf { it.isNotBlank() }?.let { java.io.File(it).nameWithoutExtension }
+            ?: stringResource(R.string.shader_off_name)
+        stringResource(R.string.use_global_with_value_fmt, gLbl)
+    } else {
+        java.io.File(shaderPathOverride).nameWithoutExtension.ifBlank { shaderPathOverride }
     }
     val aspectSummary = if (romAspectOverride == -1) {
         stringResource(R.string.use_global_with_value_fmt, stringResource(globalAspectRes))
     } else {
         stringResource(aspectOptions.firstOrNull { it.first == romAspectOverride }?.second ?: globalAspectRes)
     }
+    val resScaleSummary = if (resScaleOverride == -1) {
+        stringResource(R.string.use_global_with_value_fmt, stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale))
+    } else {
+        stringResource(R.string.vid_scale_native_fmt, resScaleOverride)
+    }
+    val activeLatencyLabel: @Composable (Int) -> String = { ms ->
+        when (ms) {
+            6 -> stringResource(R.string.audio_latency_6ms)
+            12 -> stringResource(R.string.audio_latency_12ms)
+            else -> stringResource(R.string.aud_latency_ms_fmt, ms)
+        }
+    }
+    val audioMuteSummary = when (audioMutedOverride) {
+        1 -> stringResource(R.string.enabled)
+        0 -> stringResource(R.string.disabled)
+        else -> stringResource(R.string.use_global_with_value_fmt, stringResource(if (cfg.audioMuted) R.string.disabled else R.string.enabled))
+    }
+    val audioLatencySummary = if (audioLatencyOverride <= 0) {
+        stringResource(R.string.use_global_with_value_fmt, activeLatencyLabel(cfg.audioLatencyMs))
+    } else {
+        activeLatencyLabel(audioLatencyOverride)
+    }
+    val panoramaLabelFn: @Composable (Int) -> String = { lvl ->
+        if (lvl <= 0) stringResource(R.string.audio_stereo_panorama_off)
+        else stringResource(R.string.audio_stereo_panorama_level, lvl.coerceIn(1, 12))
+    }
+    val audioPanoramaSummary = if (audioPanoramaOverride < 0) {
+        stringResource(R.string.use_global_with_value_fmt, panoramaLabelFn(cfg.audioStereoPanorama))
+    } else {
+        panoramaLabelFn(audioPanoramaOverride)
+    }
+    val globalSkin = GcwSkinId.fromKey(GcwPrefs.getSkinKey(rom.consoleSystem), rom.consoleSystem)
+    val skinSummary = if (skinKeyOverride.isBlank()) {
+        stringResource(R.string.use_global_with_value_fmt, stringResource(globalSkin.labelRes))
+    } else {
+        stringResource(GcwSkinId.fromKey(skinKeyOverride, rom.consoleSystem).labelRes)
+    }
+    val bezelSummary = if (bezelStyleOverride.isBlank()) {
+        stringResource(R.string.use_global_with_value_fmt, stringResource(SystemBezelStyle.fromKey(overlayProf.bezelStyle).labelRes))
+    } else {
+        stringResource(SystemBezelStyle.fromKey(bezelStyleOverride).labelRes)
+    }
+    val overlayPresetSummary = if (overlayPresetOverride.isBlank()) {
+        stringResource(R.string.use_global_with_value_fmt, overlayProf.layoutPreset)
+    } else {
+        overlayPresetOverride
+    }
+    val buttonStyleSummary = if (buttonStyleOverride.isBlank()) {
+        stringResource(R.string.use_global_with_value_fmt, ButtonThemeManager.resolve(overlayProf.buttonStyle).localizedLabel())
+    } else {
+        ButtonThemeManager.resolve(buttonStyleOverride).localizedLabel()
+    }
+    val dpadStyleSummary = when (dpadStyleOverride) {
+        "sculpted" -> "3D"
+        "classic" -> stringResource(R.string.left_ctrl_dpad)
+        else -> stringResource(R.string.use_global_with_value_fmt, "3D")
+    }
+    val romCheatsList = remember(romKey) { GcwPrefs.getCheatsForRom(romKey) }
 
-    val activeOverridesCount = listOf(
-        rom.customName.isNotBlank(),
-        rom.softPatchUri.isNotBlank(),
-        romFilterOverride != -1,
-        romAspectOverride != -1,
-    ).count { it }
+    val activeOverridesCount = (if (rom.customName.isNotBlank()) 1 else 0) +
+        (if (rom.softPatchUri.isNotBlank()) 1 else 0) +
+        perGameCfg.activeOverridesCount()
 
     val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
     val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
@@ -352,13 +482,33 @@ fun RomConfigTab(
 
             ConfigSection(title = stringResource(R.string.rom_config_section_system)) {
                 ConfigRow(
+                    title = stringResource(R.string.gcw_cpu_core_title),
+                    value = cpuSummary,
+                    showDivider = false,
+                    onClick = { showCpuCoreDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.storm_compiler_mode_title),
+                    value = compilerSummary,
+                    showDivider = true,
+                    onClick = { showCompilerDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.rom_details_cheats_tab),
+                    value = stringResource(R.string.rom_cheats_count_fmt, romCheatsList.count { it.enabled }, romCheatsList.size),
+                    showDivider = true,
+                    onClick = {
+                        Toast.makeText(context, context.getString(R.string.rom_details_cheats_tab), Toast.LENGTH_SHORT).show()
+                    },
+                )
+                ConfigRow(
                     title = stringResource(R.string.ctx_patch),
                     value = if (rom.softPatchUri.isNotBlank()) {
                         rom.softPatchUri.substringAfterLast('/')
                     } else {
                         stringResource(R.string.rom_config_patch_none)
                     },
-                    showDivider = false,
+                    showDivider = true,
                     onClick = onPickSoftPatch,
                 )
                 if (rom.softPatchUri.isNotBlank()) {
@@ -382,11 +532,23 @@ fun RomConfigTab(
                     onClick = { showVideoFilterDialog = true },
                 )
                 ConfigRow(
+                    title = stringResource(R.string.shader_gallery_title),
+                    value = shaderSummary,
+                    showDivider = true,
+                    onClick = { showShaderDialog = true },
+                )
+                ConfigRow(
                     title = stringResource(R.string.vid_aspect),
                     value = aspectSummary,
                     showDivider = true,
                     hintText = stringResource(R.string.vid_aspect_orig_desc),
                     onClick = { showAspectDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.vid_scale),
+                    value = resScaleSummary,
+                    showDivider = true,
+                    onClick = { showResScaleDialog = true },
                 )
             }
         }
@@ -403,26 +565,58 @@ fun RomConfigTab(
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
-                    value = if (skinEnabled) stringResource(R.string.skin_subtitle) else stringResource(R.string.disabled),
+                    value = skinSummary,
                     showDivider = true,
-                    onClick = { showSkinPicker = true },
+                    onClick = { showSkinOverrideDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_bezel_fmt, rom.consoleSystem.label),
-                    value = stringResource(SystemBezelStyle.fromKey(GcwPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes),
+                    value = bezelSummary,
                     showDivider = true,
-                    onClick = { showBezelPicker = true },
+                    onClick = { showBezelOverrideDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
-                    value = stringResource(R.string.overlay_subtitle),
+                    value = overlayPresetSummary,
                     showDivider = true,
-                    onClick = { showOverlayPicker = true },
+                    onClick = { showOverlayPresetDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.overlay_kit_sec_btn_icons),
+                    value = buttonStyleSummary,
+                    showDivider = true,
+                    onClick = { showButtonStyleDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.left_ctrl_dpad),
+                    value = dpadStyleSummary,
+                    showDivider = true,
+                    onClick = { showDpadStyleDialog = true },
                 )
             }
         }
 
         if (showAudio) {
+            ConfigSection(title = stringResource(R.string.pause_audio)) {
+                ConfigRow(
+                    title = stringResource(R.string.aud_mute),
+                    value = audioMuteSummary,
+                    showDivider = false,
+                    onClick = { showAudioMuteDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.aud_latency_title),
+                    value = audioLatencySummary,
+                    showDivider = true,
+                    onClick = { showAudioLatencyDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.audio_stereo_panorama_title),
+                    value = audioPanoramaSummary,
+                    showDivider = true,
+                    onClick = { showAudioPanoramaDialog = true },
+                )
+            }
             ConfigSection(title = stringResource(R.string.rom_config_section_saves)) {
                 ConfigRow(
                     title = stringResource(R.string.rom_action_send_save_file),
@@ -581,6 +775,30 @@ fun RomConfigTab(
         }
     }
 
+    if (showCpuCoreDialog) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.gcw_cpu_core_title),
+            options = cpuCoreOptions.map { (id, resId) ->
+                StormChoiceOption(if (id == -1) stringResource(R.string.use_global_with_value_fmt, stringResource(globalCpuRes)) else stringResource(resId))
+            },
+            selectedIndex = cpuCoreOptions.indexOfFirst { it.first == cpuCoreOverride }.coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(cpuCoreOverride = cpuCoreOptions[idx].first) } },
+            onDismiss = { showCpuCoreDialog = false },
+        )
+    }
+
+    if (showCompilerDialog) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.storm_compiler_mode_title),
+            options = compilerOptions.map { (id, resId) ->
+                StormChoiceOption(if (id == -1) stringResource(R.string.use_global_with_value_fmt, stringResource(globalCompilerRes)) else stringResource(resId))
+            },
+            selectedIndex = compilerOptions.indexOfFirst { it.first == compilerOverride }.coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(compilerModeOverride = compilerOptions[idx].first) } },
+            onDismiss = { showCompilerDialog = false },
+        )
+    }
+
     if (showVideoFilterDialog) {
         val currentIdx = filterOptions.indexOfFirst { it.first == romFilterOverride }.coerceAtLeast(0)
         StormSettingsChoiceDialog(
@@ -597,14 +815,20 @@ fun RomConfigTab(
             selectedIndex = currentIdx,
             onSelect = { idx ->
                 val chosen = filterOptions.getOrElse(idx) { filterOptions.first() }.first
-                romFilterOverride = chosen
-                if (chosen == -1) {
-                    romUiPrefs.edit().remove("rom_override_filter_$romKey").apply()
-                } else {
-                    romUiPrefs.edit().putInt("rom_override_filter_$romKey", chosen).apply()
-                }
+                updatePerGame { it.copy(filterOverride = chosen) }
             },
             onDismiss = { showVideoFilterDialog = false },
+        )
+    }
+
+    if (showShaderDialog) {
+        StormShaderGalleryDialog(
+            initialSystem = rom.consoleSystem,
+            showSystemTabs = false,
+            onApplied = { _, filterId, presetPath ->
+                updatePerGame { it.copy(filterOverride = filterId, shaderPathOverride = presetPath) }
+            },
+            onDismiss = { showShaderDialog = false },
         )
     }
 
@@ -624,14 +848,150 @@ fun RomConfigTab(
             selectedIndex = currentIdx,
             onSelect = { idx ->
                 val chosen = aspectOptions.getOrElse(idx) { aspectOptions.first() }.first
-                romAspectOverride = chosen
-                if (chosen == -1) {
-                    romUiPrefs.edit().remove("rom_override_aspect_$romKey").apply()
-                } else {
-                    romUiPrefs.edit().putInt("rom_override_aspect_$romKey", chosen).apply()
-                }
+                updatePerGame { it.copy(aspectOverride = chosen) }
             },
             onDismiss = { showAspectDialog = false },
+        )
+    }
+
+    if (showResScaleDialog) {
+        val scales = listOf(-1, 1, 2, 3, 4)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_scale),
+            options = scales.map { sc ->
+                if (sc == -1) StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale)))
+                else StormChoiceOption(stringResource(R.string.vid_scale_native_fmt, sc))
+            },
+            selectedIndex = scales.indexOf(resScaleOverride).coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(resolutionScaleOverride = scales[idx]) } },
+            onDismiss = { showResScaleDialog = false },
+        )
+    }
+
+    if (showAudioMuteDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, stringResource(if (cfg.audioMuted) R.string.disabled else R.string.enabled))),
+            1 to StormChoiceOption(stringResource(R.string.enabled)),
+            0 to StormChoiceOption(stringResource(R.string.disabled)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.aud_mute),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == audioMutedOverride }.coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(audioMutedOverride = items[idx].first) } },
+            onDismiss = { showAudioMuteDialog = false },
+        )
+    }
+
+    if (showAudioLatencyDialog) {
+        val latencies = listOf(-1, 6, 12, 24, 32, 48, 64, 96)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.aud_latency_title),
+            options = latencies.map { ms ->
+                if (ms == -1) StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, activeLatencyLabel(cfg.audioLatencyMs)))
+                else StormChoiceOption(activeLatencyLabel(ms))
+            },
+            selectedIndex = latencies.indexOf(audioLatencyOverride).coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(audioLatencyMsOverride = latencies[idx]) } },
+            onDismiss = { showAudioLatencyDialog = false },
+        )
+    }
+
+    if (showAudioPanoramaDialog) {
+        val levels = listOf(-1) + (0..12).toList()
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.audio_stereo_panorama_title),
+            subtitle = stringResource(R.string.audio_stereo_panorama_desc),
+            options = levels.map { lvl ->
+                if (lvl == -1) StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, panoramaLabelFn(cfg.audioStereoPanorama)))
+                else StormChoiceOption(panoramaLabelFn(lvl))
+            },
+            selectedIndex = levels.indexOf(audioPanoramaOverride).coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(audioStereoPanoramaOverride = levels[idx]) } },
+            onDismiss = { showAudioPanoramaDialog = false },
+        )
+    }
+
+    if (showSkinOverrideDialog) {
+        val skins = GcwSkinId.forSystem(rom.consoleSystem)
+        val options = listOf(StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, stringResource(globalSkin.labelRes)))) +
+            skins.map { StormChoiceOption(stringResource(it.labelRes)) }
+        val selIdx = if (skinKeyOverride.isBlank()) 0 else (skins.indexOfFirst { it.key == skinKeyOverride }.let { if (it >= 0) it + 1 else 0 })
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
+            options = options,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosenKey = if (idx == 0) "" else skins.getOrNull(idx - 1)?.key.orEmpty()
+                updatePerGame { it.copy(skinKeyOverride = chosenKey) }
+            },
+            onDismiss = { showSkinOverrideDialog = false },
+        )
+    }
+
+    if (showBezelOverrideDialog) {
+        val styles = SystemBezelStyle.entries
+        val options = listOf(StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, stringResource(SystemBezelStyle.fromKey(overlayProf.bezelStyle).labelRes)))) +
+            styles.map { StormChoiceOption(stringResource(it.labelRes)) }
+        val selIdx = if (bezelStyleOverride.isBlank()) 0 else (styles.indexOfFirst { it.key == bezelStyleOverride }.let { if (it >= 0) it + 1 else 0 })
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ctrl_bezel_fmt, rom.consoleSystem.label),
+            options = options,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosenKey = if (idx == 0) "" else styles.getOrNull(idx - 1)?.key.orEmpty()
+                updatePerGame { it.copy(bezelStyleOverride = chosenKey) }
+            },
+            onDismiss = { showBezelOverrideDialog = false },
+        )
+    }
+
+    if (showOverlayPresetDialog) {
+        val presets = OverlayLayoutPreset.entries
+        val options = listOf(StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, overlayProf.layoutPreset))) +
+            presets.map { StormChoiceOption(it.key) }
+        val selIdx = if (overlayPresetOverride.isBlank()) 0 else (presets.indexOfFirst { it.key.equals(overlayPresetOverride, ignoreCase = true) }.let { if (it >= 0) it + 1 else 0 })
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
+            options = options,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosenKey = if (idx == 0) "" else presets.getOrNull(idx - 1)?.key.orEmpty()
+                updatePerGame { it.copy(overlayPresetOverride = chosenKey) }
+            },
+            onDismiss = { showOverlayPresetDialog = false },
+        )
+    }
+
+    if (showButtonStyleDialog) {
+        val styles = ButtonThemeManager.STYLES
+        val options = listOf(StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, ButtonThemeManager.resolve(overlayProf.buttonStyle).localizedLabel()))) +
+            styles.map { StormChoiceOption(it.localizedLabel()) }
+        val selIdx = if (buttonStyleOverride.isBlank()) 0 else (styles.indexOfFirst { it.key == buttonStyleOverride }.let { if (it >= 0) it + 1 else 0 })
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.overlay_kit_sec_btn_icons),
+            options = options,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosenKey = if (idx == 0) "" else styles.getOrNull(idx - 1)?.key.orEmpty()
+                updatePerGame { it.copy(buttonStyleOverride = chosenKey) }
+            },
+            onDismiss = { showButtonStyleDialog = false },
+        )
+    }
+
+    if (showDpadStyleDialog) {
+        val items = listOf(
+            "" to StormChoiceOption(stringResource(R.string.use_global_with_value_fmt, "3D")),
+            "sculpted" to StormChoiceOption("3D"),
+            "classic" to StormChoiceOption(stringResource(R.string.left_ctrl_dpad)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.left_ctrl_dpad),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == dpadStyleOverride }.coerceAtLeast(0),
+            onSelect = { idx -> updatePerGame { it.copy(dpadStyleOverride = items[idx].first) } },
+            onDismiss = { showDpadStyleDialog = false },
         )
     }
 
@@ -659,8 +1019,8 @@ fun RomConfigTab(
             onConfirm = {
                 onSetCoreOverride(-1)
                 if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
-                romFilterOverride = -1
-                romAspectOverride = -1
+                perGameCfg = PerGameGcwConfig()
+                GcwPrefs.clearPerGameConfig(romKey)
                 romUiPrefs.edit()
                     .remove("rom_override_filter_$romKey")
                     .remove("rom_override_aspect_$romKey")

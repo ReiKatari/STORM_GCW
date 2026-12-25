@@ -57,11 +57,9 @@ class StormGcwRules25To27Test {
                 "Android icon missing: $icon",
                 File(root, "app/src/main/res/drawable-nodpi/$icon").isFile,
             )
-            assertTrue(
-                "Windows icon missing: $icon",
-                File(root, "windows/src/StormGcw.UI/Assets/Icons/Dropdowns/$icon").isFile,
-            )
         }
+        assertTrue("Windows TV card asset missing", File(root, "windows/assets/tv_card_indian_head.png").isFile)
+        assertTrue("Windows guide asset missing", File(root, "windows/assets/guide/01_library.png").isFile)
 
         // Android Region mapping + fallback -> ic_reg_ww
         assertEquals(R.drawable.ic_reg_all, iconResForSgwRegion(null))
@@ -85,15 +83,15 @@ class StormGcwRules25To27Test {
         // Region normalization supports BRA & KOR
         assertEquals(listOf("BR", "KR"), SgwVersionMatcher.normalizeRegions(listOf("BRA", "Korea")))
 
-        // Windows Dropdown wiring checks
-        val winIcons = File(root, "windows/src/StormGcw.UI/Common/StormDropdownIcons.cs").readText(Charsets.UTF_8)
-        val winCatalog = File(root, "windows/src/StormGcw.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        assertTrue(winIcons.contains("IconFileNameForRegion"))
-        assertTrue(winIcons.contains("IconFileNameForSource"))
-        assertTrue(winCatalog.contains("_sourceDropdown"))
-        assertTrue(winCatalog.contains("_regionDropdown"))
-        assertTrue(winCatalog.contains("IconFileNameForSource") || winCatalog.contains("StormPlatformDropdownHelper.GetSourceTeamIconFile"))
-        assertTrue(winCatalog.contains("IconFileNameForRegion") || winCatalog.contains("StormPlatformDropdownHelper.GetRegionIconFile"))
+        // Windows Rust SGW catalog & filter wiring checks
+        val winSpec = File(root, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        val winI18n = File(root, "windows/ui/i18n.js").readText(Charsets.UTF_8)
+        assertTrue(winSpec.contains("SGW_SLUG: &str = \"STORM_GCW\""))
+        assertTrue(winSgw.contains("fetch_platforms") && winSgw.contains("fetch_games"))
+        assertTrue(winAppJs.contains("sgwPlatform") && winAppJs.contains("sgwLang") && winAppJs.contains("renderSgwView"))
+        assertTrue(winI18n.contains("\"sgw_all_langs\"") && winI18n.contains("\"filter_translated\""))
     }
 
     @Test
@@ -154,13 +152,13 @@ class StormGcwRules25To27Test {
         assertEquals("builtin_${NativeCore.FILTER_CRT_SCANLINES}", selBuiltinKey)
         assertEquals(1, entries.count { it.stableKey == selBuiltinKey })
 
-        // Windows strict selection & dedup checks
-        val winEngine = File(root, "windows/src/StormGcw.UI/Views/Emulation/RetroArchSkslShaderEngine.cs").readText(Charsets.UTF_8)
-        val winSettings = File(root, "windows/src/StormGcw.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winEngine.contains("CanonicalShaderKey"))
-        assertTrue(winEngine.contains("NormalizeShaderPath"))
-        assertTrue(winSettings.contains("selectedEntryId"))
-        assertTrue(winSettings.contains("string.Equals(entry.Id, selectedEntryId"))
+        // Windows Rust WebGL2 shader engine & UI checks
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        val winViewportJs = File(root, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("FRAG_PROGRAMS") && winShadersJs.contains("sharp_bilinear") && winShadersJs.contains("crt_royale"))
+        assertTrue(winViewportJs.contains("STORM_SHADERS") && winViewportJs.contains("setShader("))
+        assertTrue(winAppJs.contains("set_shader") && winAppJs.contains("data-psh"))
     }
 
     @Test
@@ -237,9 +235,12 @@ class StormGcwRules25To27Test {
         assertTrue(emuAct.contains("if (enabled && rewindHeld.get())"))
         assertTrue(emuAct.contains("if (paused && rewindHeld.get())"))
 
-        val winSession = File(root, "windows/src/StormGcw.Core/Engine/GcwEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSession.contains("SetRewindLatched"))
-        assertTrue(winSession.contains("_uiRewindLatched"))
-        assertNotNull(File(root, "windows/src/StormGcw.UI/Views/Emulation/SpeedHotkeyGestureController.cs"))
+        val winCoreAbi = File(root, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("pub fn rewind_step(") && winCoreAbi.contains("pub fn set_fast_forward("))
+        assertTrue(winCoreAbi.contains("flush_rewind_audio"))
+        assertTrue(winModels.contains("pub rewind_enabled: bool") && winModels.contains("pub fast_forward_mult: f32"))
+        assertTrue(winAppJs.contains("hk_rewind") && winAppJs.contains("hk_ff"))
     }
 }

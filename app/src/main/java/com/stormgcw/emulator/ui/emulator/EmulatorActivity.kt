@@ -157,6 +157,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private var activeRomKey: String = ""
     private val romFilterOverrideState = mutableIntStateOf(-1)
     private val romAspectOverrideState = mutableIntStateOf(-1)
+    private val perGameConfigState = androidx.compose.runtime.mutableStateOf(com.stormgcw.emulator.model.PerGameGcwConfig())
     private var activeSystem: ConsoleSystem = ConsoleSystem.GAMECUBE
 
     private fun refreshRomOverrides() {
@@ -164,11 +165,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (key.isBlank()) {
             romFilterOverrideState.intValue = -1
             romAspectOverrideState.intValue = -1
+            perGameConfigState.value = com.stormgcw.emulator.model.PerGameGcwConfig()
             return
         }
         val uiPrefs = getSharedPreferences("storm_gcw_ui_prefs", MODE_PRIVATE)
-        romFilterOverrideState.intValue = uiPrefs.getInt("rom_override_filter_$key", -1)
-        romAspectOverrideState.intValue = uiPrefs.getInt("rom_override_aspect_$key", -1)
+        val loaded = GcwPrefs.getPerGameConfig(key)
+        val merged = loaded.copy(
+            filterOverride = if (loaded.filterOverride != -1) loaded.filterOverride else uiPrefs.getInt("rom_override_filter_$key", -1),
+            aspectOverride = if (loaded.aspectOverride != -1) loaded.aspectOverride else uiPrefs.getInt("rom_override_aspect_$key", -1),
+        )
+        perGameConfigState.value = merged
+        romFilterOverrideState.intValue = merged.filterOverride
+        romAspectOverrideState.intValue = merged.aspectOverride
     }
     private var glView: GLSurfaceView? = null
     private var vkView: SurfaceView? = null
@@ -350,10 +358,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             assets.open("storm_gcw_lcd.glsl").bufferedReader().use { it.readText() }
         }.getOrDefault("")
 
-        // Apply active per-system RetroArch .slangp shader immediately before renderer creation
+        // Apply active per-game / per-system RetroArch .slangp shader immediately before renderer creation
         val initOverlay = GcwPrefs.getOverlayProfile(activeSystem)
+        val initPerGame = activeRomKey.takeIf { it.isNotBlank() }?.let { GcwPrefs.getPerGameConfig(it) }
+            ?: com.stormgcw.emulator.model.PerGameGcwConfig()
+        perGameConfigState.value = initPerGame
         NativeCore.nativeSetRetroArchShader(
-            ShaderRepository.resolvePlayableSlangpPath(this, initOverlay.retroArchShaderPath),
+            ShaderRepository.resolvePlayableSlangpPath(
+                this,
+                initPerGame.shaderPathOverride.ifBlank { initOverlay.retroArchShaderPath },
+            ),
         )
 
         refreshDisplayHz()
@@ -392,9 +406,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 initOverlayForTheme.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
             }
             StormWatermelonTheme(themeOverride = systemThemeOverride) {
-                val skinKey = GcwPrefs.skinStateFor(activeSystem).value
+                val pg = perGameConfigState.value
+                val skinKey = pg.skinKeyOverride.ifBlank { GcwPrefs.skinStateFor(activeSystem).value }
                 val skinDim = GcwPrefs.skinDimmingStateFor(activeSystem).intValue
-                val overlayProfile = GcwPrefs.overlayStateFor(activeSystem).value
+                val rawOverlayProfile = GcwPrefs.overlayStateFor(activeSystem).value
+                val overlayProfile = remember(rawOverlayProfile, pg) {
+                    rawOverlayProfile.copy(
+                        shaderOverlay = if (pg.filterOverride >= 0) pg.filterOverride else rawOverlayProfile.shaderOverlay,
+                        retroArchShaderPath = pg.shaderPathOverride.ifBlank { rawOverlayProfile.retroArchShaderPath },
+                        bezelStyle = pg.bezelStyleOverride.ifBlank { rawOverlayProfile.bezelStyle },
+                        layoutPreset = pg.overlayPresetOverride.ifBlank { rawOverlayProfile.layoutPreset },
+                        buttonStyle = pg.buttonStyleOverride.ifBlank { rawOverlayProfile.buttonStyle },
+                    )
+                }
                 val coreCfg = GcwPrefs.coreConfigState.value
                 val autoOrient by GcwPrefs.autoSkinBezelState
                 val baseSkinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled, autoOrient) {
@@ -558,6 +582,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         profile = overlayProfile,
                         fastForwardActive = fastForwardState.value,
                         gameRect = screenRect,
+                        dpadStyleOverride = pg.dpadStyleOverride,
                         onKeyMaskChanged = { mask ->
                             touchKeyMask.set(mask)
                             pushCombinedKeys(0)
@@ -1323,10 +1348,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     applyCheatsLocked(h, cheats)
                 }
 
-                NativeCore.nativeSetAudioLatencyMs(h, GcwPrefs.coreConfigState.value.audioLatencyMs)
-                NativeCore.nativeSetAudioStereoPanorama(h, GcwPrefs.coreConfigState.value.audioStereoPanorama)
+                val bootPg = perGameConfigState.value
+                val effBootLatency = if (bootPg.audioLatencyMsOverride > 0) bootPg.audioLatencyMsOverride else GcwPrefs.coreConfigState.value.audioLatencyMs
+                val effBootPanorama = if (bootPg.audioStereoPanoramaOverride >= 0) bootPg.audioStereoPanoramaOverride else GcwPrefs.coreConfigState.value.audioStereoPanorama
+                val effBootMuted = when (bootPg.audioMutedOverride) {
+                    0 -> true
+                    1 -> false
+                    else -> GcwPrefs.coreConfigState.value.audioMuted
+                }
+                NativeCore.nativeSetAudioLatencyMs(h, effBootLatency)
+                NativeCore.nativeSetAudioStereoPanorama(h, effBootPanorama)
                 NativeCore.nativeAudioStart(h)
-                if (GcwPrefs.coreConfigState.value.audioMuted) {
+                if (effBootMuted) {
                     NativeCore.nativeAudioPause(true)
                 }
             }
@@ -1735,12 +1768,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
         val cfg = GcwPrefs.coreConfigState.value
         val overlayProf = GcwPrefs.getOverlayProfile(activeSystem)
+        val pg = perGameConfigState.value
         val effFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
         val thermalThrottle = isThermalThrottled.get()
         val effRunAhead = if (thermalThrottle) 0 else cfg.runAheadFrames
         val effRewindEnabled = if (hc) false else cfg.rewindEnabled
-        val effCompilerMode = if (cfg.enableStormCompiler) cfg.stormCompilerMode else NativeCore.COMPILER_ACCURACY
+        val effCompilerMode = when {
+            pg.compilerModeOverride >= 0 -> pg.compilerModeOverride
+            cfg.enableStormCompiler -> cfg.stormCompilerMode
+            else -> NativeCore.COMPILER_ACCURACY
+        }
+        val effCpuCore = if (pg.cpuCoreOverride >= 0) pg.cpuCoreOverride else cfg.cpuCore
+        val effResScale = if (thermalThrottle) 1 else if (pg.resolutionScaleOverride in 1..4) pg.resolutionScaleOverride else cfg.resolutionScale
+        val effLatency = if (pg.audioLatencyMsOverride > 0) pg.audioLatencyMsOverride else cfg.audioLatencyMs
+        val effPanorama = if (pg.audioStereoPanoramaOverride >= 0) pg.audioStereoPanoramaOverride else cfg.audioStereoPanorama
         val effBiosDir = cfg.biosDir.ifBlank { java.io.File(filesDir, "bios").absolutePath }
         val effSaveDir = java.io.File(filesDir, "storm_user").apply { mkdirs() }.absolutePath
         val effCtrl1 = if (cfg.wiimoteControllerMode != NativeCore.CTRL_AUTO) {
@@ -1758,8 +1800,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             h,
             effCompilerMode,
             cfg.regionMode,
-            cfg.cpuCore,
-            if (thermalThrottle) 1 else cfg.resolutionScale,
+            effCpuCore,
+            effResScale,
             cfg.dualCore,
             cfg.fastDiscSpeed,
             cfg.skipGcBios,
@@ -1791,11 +1833,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         )
         NativeCore.nativeSetUpscale(
             h,
-            if (thermalThrottle) 1 else cfg.resolutionScale,
+            effResScale,
             if (thermalThrottle) NativeCore.UPSCALE_NONE else cfg.upscaleMode,
         )
-        NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs)
-        NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama)
+        NativeCore.nativeSetAudioLatencyMs(h, effLatency)
+        NativeCore.nativeSetAudioStereoPanorama(h, effPanorama)
         NativeCore.nativeSetPerformance(h, if (hc) 100 else cfg.cpuOverclockPct, cfg.frameSkip)
         val wh = IntArray(2)
         val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
@@ -2025,7 +2067,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun shouldMuteAudio(): Boolean {
         val cfg = GcwPrefs.coreConfigState.value
-        return isPaused.get() || cfg.audioMuted || rewindHeld.get() || (fastForward.get() && cfg.muteAudioOnFastForward)
+        val pgMuted = when (perGameConfigState.value.audioMutedOverride) {
+            0 -> true
+            1 -> false
+            else -> cfg.audioMuted
+        }
+        return isPaused.get() || pgMuted || rewindHeld.get() || (fastForward.get() && cfg.muteAudioOnFastForward)
     }
 
     private fun applyRewindState(enabled: Boolean): Boolean {

@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "1.3.13",
-  "version_code": 143,
-  "artifact_path": "F:\\STORM GCW\\app\\build\\outputs\\apk\\release\\STORM_GCW_1.3.13.apk",
-  "artifact_sha256": "bbbc81573bd1f6f9969ab69a70ed2bd7f726cefc3acabb90bdf0a0ab35046433",
+  "version": "1.3.14",
+  "version_code": 144,
+  "artifact_path": "F:\\STORM GCW\\Files\\STORM_GCW_1.3.14.apk",
+  "artifact_sha256": "5b7abbf3add5f5c299ae6112da5bc805ff4269a4664532e166d56d865983c160",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GCW_1.3.11.apk",
-      "sha256": "71055e92a667cf14679d3b6304ca60f4a6f8b24a26e568a71d229cb4759619b0",
-      "size_bytes": 39142780
+      "path": "Files/STORM_GCW_1.3.14.apk",
+      "sha256": "5b7abbf3add5f5c299ae6112da5bc805ff4269a4664532e166d56d865983c160",
+      "size_bytes": 39802817
     },
     "windows_setup": {
-      "path": "releases/STORM_GCW_1.3.11_Setup.exe",
-      "sha256": "00041eba28a78153dc979d70df752a6ef89eca56fd87c72c47d801c35799fedb",
-      "size_bytes": 155982752
+      "path": "Files/STORM_GCW_1.3.14_Setup.exe",
+      "sha256": "cdee1bd4e2a98655fef229c85891fe23696f7b73c80ff26873d18c360c64619b",
+      "size_bytes": 90240976
     },
     "windows_zip": {
-      "path": "releases/STORM_GCW_1.3.11_Windows.zip",
-      "sha256": "16f93ebeebea7a193cffab1fe3b01ffae812a11475feedf71f88df5212ebdb23",
-      "size_bytes": 103907668
+      "path": "Files/STORM_GCW_1.3.14_Portable.zip",
+      "sha256": "eec5e8619e9aa9ba3a193e5ee2caa4c02e060b599b623c0c05f221e4ca3ac46b",
+      "size_bytes": 37301091
     }
   },
-  "verified_at_utc": "2026-12-22T20:00:47Z",
-  "previous_version": "1.3.10",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "1.3.13",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",

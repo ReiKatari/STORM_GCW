@@ -83,6 +83,7 @@ fun VirtualGamepadOverlay(
     onRewindSpeedSelected: (Float) -> Unit = {},
     onShoulderAnalogChanged: (Int, Int) -> Unit = { _, _ -> },
     gameRect: Rect? = null,
+    dpadStyleOverride: String = "",
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -659,6 +660,7 @@ fun VirtualGamepadOverlay(
                                 radius = rects.dpadRadius,
                                 style = style,
                                 touchMaskProvider = touchMaskProvider,
+                                dpadStyle = dpadStyleOverride.ifBlank { "sculpted" },
                             )
                         }
                     }

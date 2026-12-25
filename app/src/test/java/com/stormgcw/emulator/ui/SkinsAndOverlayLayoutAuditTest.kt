@@ -14,6 +14,10 @@ import com.stormgcw.emulator.ui.emulator.overlay.computeOverlayControlRects
 import com.stormgcw.emulator.ui.emulator.skin.GcwSkinId
 import com.stormgcw.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormgcw.emulator.ui.library.resolveRomRegionBadge
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -138,34 +142,29 @@ class SkinsAndOverlayLayoutAuditTest {
         assertEquals(allAndroidNonNone.size, allAndroidNonNone.map { it.key }.distinct().size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GcwSettingsStore.cs")
-            .readText(Charsets.UTF_8)
+        val skinsManifest = Json.parseToJsonElement(
+            File(repoRoot, "windows/assets/skins3d/skins3d_manifest.json").readText(Charsets.UTF_8),
+        ).jsonObject["skins"]!!.jsonArray
 
-        fun countEnumMembers(enumName: String): Int {
-            val start = storeCs.indexOf("public enum $enumName")
-            assertTrue("Missing enum $enumName", start >= 0)
-            val openBrace = storeCs.indexOf('{', start)
-            val closeBrace = storeCs.indexOf('}', openBrace)
-            val body = storeCs.substring(openBrace + 1, closeBrace)
-            return body.lines()
-                .map { it.trim() }
-                .count { line -> line.isNotEmpty() && !line.startsWith("//") && !line.startsWith("None") && line.contains('=') }
+        val winPlatforms = listOf("gamecube", "panasonic_q", "wii", "triforce", "wii_based")
+        var winTotalAssets = 0
+        for (plat in winPlatforms) {
+            val entries = skinsManifest.filter { it.jsonObject["platform"]?.jsonPrimitive?.content == plat }
+            assertTrue("Windows $plat skins3d_manifest must have >= 5 skins (found ${entries.size})", entries.size >= 5)
+            entries.forEach { el ->
+                val obj = el.jsonObject
+                val pFile = obj["portraitAssetFile"]?.jsonPrimitive?.content ?: ""
+                val lFile = obj["landscapeAssetFile"]?.jsonPrimitive?.content ?: ""
+                assertTrue("Missing portrait skin3d asset $pFile", File(repoRoot, "windows/assets/skins3d/$pFile").isFile)
+                assertTrue("Missing landscape skin3d asset $lFile", File(repoRoot, "windows/assets/skins3d/$lFile").isFile)
+                winTotalAssets += 2
+            }
         }
-
-        val winEnums = listOf(
-            "GameCubeConsoleSkin",
-            "PanasonicQConsoleSkin",
-            "WiiConsoleSkin",
-            "TriforceConsoleSkin",
-            "WiiBasedConsoleSkin",
-        )
-        var winTotal = 0
-        winEnums.forEach { enumName ->
-            val count = countEnumMembers(enumName)
-            assertTrue("Windows $enumName skins must be >= 10 (found $count)", count >= 10)
-            winTotal += count
-        }
-        assertTrue("Expected >= 50 Windows console skins (found $winTotal)", winTotal >= 50)
+        assertTrue("Expected >= 50 Windows skin3d .webp assets (found $winTotalAssets)", winTotalAssets >= 50)
+        val bezelManifest = Json.parseToJsonElement(
+            File(repoRoot, "windows/assets/bezels/bezel_manifest.json").readText(Charsets.UTF_8),
+        ).jsonObject["bezels"]!!.jsonArray
+        assertTrue("Expected >= 30 Windows bezel entries (found ${bezelManifest.size})", bezelManifest.size >= 30)
     }
 
     @Test
@@ -271,14 +270,12 @@ class SkinsAndOverlayLayoutAuditTest {
     fun brandingCompilerTranslateDefaultAndPortalSlugHoldAcrossAllPlatforms() {
         val repoRoot = resolveRepoRoot()
 
-        // 1. Translate button hidden by default (false) on Android & Windows
+        // 1. Translate button hidden by default (false) on Android; Rust desktop defaults skins/bezels OFF
         val cfg = GcwCoreConfig()
         assertFalse("Android showTranslateButton must default to false", cfg.showTranslateButton)
-        val winStore = File(repoRoot, "windows/src/StormGcw.Core/Configuration/GcwSettingsStore.cs").readText(Charsets.UTF_8)
-        assertTrue(
-            "Windows ShowTranslateButton must default to false",
-            winStore.contains("public bool ShowTranslateButton { get; set; } = false;"),
-        )
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows skin3d_enabled must default to false", winModels.contains("skin3d_enabled: false"))
+        assertTrue("Windows bezel_enabled must default to false", winModels.contains("bezel_enabled: false"))
 
         // 2. No upstream core names in SettingsActivity credits
         val settingsKt = File(repoRoot, "app/src/main/java/com/stormgcw/emulator/ui/settings/SettingsActivity.kt")
@@ -288,32 +285,28 @@ class SkinsAndOverlayLayoutAuditTest {
         }
         assertFalse("SettingsActivity credits must NOT list STORM CORE", settingsKt.contains("\"STORM CORE\""))
 
-        // 3. Windows SettingsView wires STORM COMPILER profiles
-        val winSettings = File(repoRoot, "windows/src/StormGcw.UI/Views/Settings/SettingsView.cs")
-            .readText(Charsets.UTF_8)
-        listOf(
-            "StormCompilerModeAuto",
-            "StormCompilerModeCompatibility",
-            "StormCompilerModeBalanced",
-            "StormCompilerModePerformance",
-            "StormCompilerModeUltra",
-        ).forEach { key ->
-            assertTrue("Windows SettingsView missing $key", winSettings.contains(key))
-        }
+        // 3. Windows Rust core_abi & models wire STORM COMPILER auto mode
+        val winCoreAbi = File(repoRoot, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows models.rs missing STORM_COMPILER_AUTO", winModels.contains("STORM_COMPILER_AUTO") && winModels.contains("compiler_mode: 4"))
+        assertTrue("Windows core_abi.rs missing set_compiler_config", winCoreAbi.contains("set_compiler_config"))
 
-        // 4. Portal URLs use STORM_GCW across Android, Windows, and Docs
+        // 4. Portal URLs use STORM_GCW across Android, Windows Rust, and Docs
         val portalBadRegex = Regex("""stormgamesworld\.ru[^"'\s]*STORM_NES""")
         listOf(
             "app/src/main/java/com/stormgcw/emulator/update/StormUpdateMirrorClient.kt",
             "app/src/main/java/com/stormgcw/emulator/ui/settings/SettingsActivity.kt",
             "app/src/main/java/com/stormgcw/emulator/ui/library/RomBrowserScreen.kt",
-            "windows/src/Storm.AuroraFluid.Kit/Services/AuroraDualMirrorUpdater.cs",
+            "windows/src/spec.rs",
+            "windows/src/updater.rs",
+            "windows/src/sgw.rs",
             "README.md",
             "PRIVACY_POLICY.md",
         ).forEach { rel ->
             val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
             assertFalse("Portal URL in $rel must use STORM_GCW, not STORM_NES", portalBadRegex.containsMatchIn(txt))
         }
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows spec.rs must declare SGW_SLUG = STORM_GCW", winSpec.contains("SGW_SLUG: &str = \"STORM_GCW\""))
 
         // 5. Region badge resolution across GameCube / Panasonic Q / Wii / Triforce / Wii Based
         val testRoms = listOf(

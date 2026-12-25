@@ -166,8 +166,15 @@ internal fun Modern3DDpad(
     style: GcwButtonStyle,
     touchMaskProvider: () -> Int,
     overrideIcon: ImageVector? = null,
+    dpadStyle: String = "sculpted",
 ) {
     val density = LocalDensity.current
+    val resolvedStyle = remember(dpadStyle) {
+        when (dpadStyle.trim().lowercase()) {
+            "classic" -> "classic"
+            else -> "sculpted"
+        }
+    }
     val upPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_UP) != 0 } }
     val downPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_DOWN) != 0 } }
     val leftPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_LEFT) != 0 } }
@@ -246,18 +253,14 @@ internal fun Modern3DDpad(
         modifier = Modifier
             .offset { IntOffset((center.x - boxHalf).roundToInt(), (center.y - boxHalf).roundToInt()) }
             .size(boxDp)
-            .graphicsLayer {
-                val tiltX = rightAnim - leftAnim
-                val tiltY = downAnim - upAnim
-                val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
-                rotationX = -tiltY * 8.5f
-                rotationY = tiltX * 8.5f
-                cameraDistance = 28f * density.density
-                scaleX = 1f - 0.015f * press
-                scaleY = 1f - 0.015f * press
-                translationX = tiltX * skirtDepthPx * 0.14f
-                translationY = press * skirtDepthPx * 0.36f + tiltY * skirtDepthPx * 0.22f
-            },
+            .dpad3DTiltGraphicsLayer(
+                tiltXProvider = { rightAnim - leftAnim },
+                tiltYProvider = { downAnim - upAnim },
+                pressProvider = { maxOf(upAnim, downAnim, leftAnim, rightAnim) },
+                skirtDepthPx = skirtDepthPx,
+                densityPx = density.density,
+                resolvedStyle = resolvedStyle,
+            ),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(boxHalf, boxHalf)
