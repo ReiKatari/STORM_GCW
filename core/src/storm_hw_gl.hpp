@@ -41,6 +41,8 @@ private:
     uint32_t color_tex_ = 0;
     uint32_t depth_rbo_ = 0;
 
+    std::vector<uint32_t> row_tmp_;
+
     struct Impl;
     Impl* impl_ = nullptr;
 };

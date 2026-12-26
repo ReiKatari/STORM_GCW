@@ -909,7 +909,7 @@ static bool get_core_variable(StormGcwContext* ctx, struct retro_variable* var) 
         return true;
     }
     if (std::strcmp(k, "dolphin_shader_compilation_mode") == 0) {
-        return set_val("3"); // Asynchronous (Skip Drawing) - zero stutter & fastest mobile FPS
+        return set_val("2"); // Asynchronous (Ubershaders) - accurate rendering without shader pop-in
     }
     if (std::strcmp(k, "dolphin_cache_hires_textures") == 0) {
         return set_val("disabled");
