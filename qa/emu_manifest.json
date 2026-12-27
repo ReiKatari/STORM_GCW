@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "1.3.15",
-  "version_code": 145,
-  "artifact_path": "Files/STORM_GCW_1.3.15.apk",
-  "artifact_sha256": "f6ff05e425ed09998c48f31933f72897af8004231dcaa368f465a84be2dc5427",
+  "version": "1.3.16",
+  "version_code": 146,
+  "artifact_path": "Files/STORM_GCW_1.3.16.apk",
+  "artifact_sha256": "975a3c789349f33a8737518c298e3618f95eb50d6c1851851809e2cc5c1d4233",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GCW_1.3.15.apk",
-      "sha256": "f6ff05e425ed09998c48f31933f72897af8004231dcaa368f465a84be2dc5427",
-      "size_bytes": 39820008
+      "path": "Files/STORM_GCW_1.3.16.apk",
+      "sha256": "975a3c789349f33a8737518c298e3618f95eb50d6c1851851809e2cc5c1d4233",
+      "size_bytes": 39872025
     },
     "windows_setup": {
-      "path": "Files/STORM_GCW_1.3.15_Setup.exe",
-      "sha256": "851dd86fdbd25ea3956f06181dcd834c565c81c48963c6ec0e7cdd12c0624321",
-      "size_bytes": 156526152
+      "path": "Files/STORM_GCW_1.3.16_Setup.exe",
+      "sha256": "b85d0a05d322ca1334bde31677354a759685401635c0da70826e1599efb4c0d0",
+      "size_bytes": 158451272
     },
     "windows_zip": {
-      "path": "Files/STORM_GCW_1.3.15_Portable.zip",
-      "sha256": "8335cb86afa083b43b971279d1d26c9f6d39203d66600ee8c0e49dfb8268116b",
-      "size_bytes": 38016788
+      "path": "Files/STORM_GCW_1.3.16_Portable.zip",
+      "sha256": "0db82e3c926baa5578144f03ea93ee8269a0ce5dfdb70ea93b1268b9b6500b75",
+      "size_bytes": 40079954
     }
   },
-  "verified_at_utc": "2026-12-26T01:45:31Z",
-  "previous_version": "1.3.14",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "previous_version": "1.3.15",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",
@@ -97,6 +97,6 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 333-rule release 1.3.15 (STORM GCW): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.3.16 (STORM GCW): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
   "status": "release"
 }
