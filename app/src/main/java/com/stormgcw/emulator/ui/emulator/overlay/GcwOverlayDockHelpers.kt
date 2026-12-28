@@ -1,4 +1,5 @@
 package com.stormgcw.emulator.ui.emulator.overlay
+import androidx.compose.material.IconButton
 
 import android.os.Vibrator
 import androidx.compose.animation.animateColorAsState
@@ -55,6 +56,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -327,6 +331,11 @@ private fun GcwHotkeyIconButton(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(sizeDp)
+            .semantics {
+                if (spec.contentDesc.isNotBlank()) {
+                    this.contentDescription = spec.contentDesc
+                }
+            }
             .onGloballyPositioned { coords -> boundsInRoot = coords.boundsInRoot() }
             .drawBehind {
                 if (glowAlpha > 0.01f) {
@@ -548,15 +557,21 @@ internal fun GcwOverlayHotkeyHost(
     val dockBarRect = Rect(0f, dockTopPx, viewportW, dockTopPx + dockHeightPx)
 
     if (!isLandscape) {
-        // PortraitDockBar: unified full-width edge-to-edge rectangular hotkey bar below gameRect.bottom
-        val ordered = if (profile.useLeftHandedMode) hotkeys.reversed() else hotkeys
+        // PortraitDockBar: unified full-width edge-to-edge rectangular hotkey bar below gameRect.bottom (capped to 8 circles)
+        val cappedHotkeys = hotkeys.take(8)
+        val ordered = if (profile.useLeftHandedMode) cappedHotkeys.reversed() else cappedHotkeys
         Row(
             modifier = Modifier
                 .offset { IntOffset(0, dockBarRect.top.roundToInt()) }
                 .fillMaxWidth()
                 .height(dockHeightDp)
                 .background(Color(0xEB0B0F1A), RectangleShape)
-                .border(0.8.dp, nesCrimson.copy(alpha = 0.28f), RectangleShape)
+                .drawBehind {
+                    val strokePx = 0.8.dp.toPx()
+                    val hairline = nesCrimson.copy(alpha = 0.34f)
+                    drawRect(color = hairline, topLeft = Offset.Zero, size = Size(size.width, strokePx))
+                    drawRect(color = hairline, topLeft = Offset(0f, size.height - strokePx), size = Size(size.width, strokePx))
+                }
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,

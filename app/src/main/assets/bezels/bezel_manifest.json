@@ -26,7 +26,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 27632,
       "file": "gamecube/hardware_art.webp",
-      "portraitFile": "gamecube/hardware_art_portrait.webp"
+      "portraitFile": "gamecube/hardware_art_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "gamecube/classic_cartridge",
@@ -53,7 +54,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 18514,
       "file": "gamecube/classic_cartridge.webp",
-      "portraitFile": "gamecube/classic_cartridge_portrait.webp"
+      "portraitFile": "gamecube/classic_cartridge_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "gamecube/super_border",
@@ -80,7 +82,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 19588,
       "file": "gamecube/super_border.webp",
-      "portraitFile": "gamecube/super_border_portrait.webp"
+      "portraitFile": "gamecube/super_border_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "gamecube/cyber_arcade",
@@ -107,7 +110,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 25274,
       "file": "gamecube/cyber_arcade.webp",
-      "portraitFile": "gamecube/cyber_arcade_portrait.webp"
+      "portraitFile": "gamecube/cyber_arcade_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "gamecube/museum_dark",
@@ -134,7 +138,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 15064,
       "file": "gamecube/museum_dark.webp",
-      "portraitFile": "gamecube/museum_dark_portrait.webp"
+      "portraitFile": "gamecube/museum_dark_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "gamecube/retro_magazine",
@@ -161,7 +166,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 32774,
       "file": "gamecube/retro_magazine.webp",
-      "portraitFile": "gamecube/retro_magazine_portrait.webp"
+      "portraitFile": "gamecube/retro_magazine_portrait.webp",
+      "platform": "gamecube"
     },
     {
       "id": "panasonic_q/hardware_art",
@@ -188,7 +194,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 45104,
       "file": "panasonic_q/hardware_art.webp",
-      "portraitFile": "panasonic_q/hardware_art_portrait.webp"
+      "portraitFile": "panasonic_q/hardware_art_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "panasonic_q/classic_cartridge",
@@ -215,7 +222,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 30244,
       "file": "panasonic_q/classic_cartridge.webp",
-      "portraitFile": "panasonic_q/classic_cartridge_portrait.webp"
+      "portraitFile": "panasonic_q/classic_cartridge_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "panasonic_q/super_border",
@@ -242,7 +250,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 31854,
       "file": "panasonic_q/super_border.webp",
-      "portraitFile": "panasonic_q/super_border_portrait.webp"
+      "portraitFile": "panasonic_q/super_border_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "panasonic_q/cyber_arcade",
@@ -269,7 +278,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 41684,
       "file": "panasonic_q/cyber_arcade.webp",
-      "portraitFile": "panasonic_q/cyber_arcade_portrait.webp"
+      "portraitFile": "panasonic_q/cyber_arcade_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "panasonic_q/museum_dark",
@@ -296,7 +306,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 24846,
       "file": "panasonic_q/museum_dark.webp",
-      "portraitFile": "panasonic_q/museum_dark_portrait.webp"
+      "portraitFile": "panasonic_q/museum_dark_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "panasonic_q/retro_magazine",
@@ -323,7 +334,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 51330,
       "file": "panasonic_q/retro_magazine.webp",
-      "portraitFile": "panasonic_q/retro_magazine_portrait.webp"
+      "portraitFile": "panasonic_q/retro_magazine_portrait.webp",
+      "platform": "panasonic_q"
     },
     {
       "id": "wii/hardware_art",
@@ -339,18 +351,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 25098,
       "file": "wii/hardware_art.webp",
-      "portraitFile": "wii/hardware_art_portrait.webp"
+      "portraitFile": "wii/hardware_art_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii/classic_cartridge",
@@ -366,18 +385,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 17900,
       "file": "wii/classic_cartridge.webp",
-      "portraitFile": "wii/classic_cartridge_portrait.webp"
+      "portraitFile": "wii/classic_cartridge_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii/super_border",
@@ -393,18 +419,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 18386,
       "file": "wii/super_border.webp",
-      "portraitFile": "wii/super_border_portrait.webp"
+      "portraitFile": "wii/super_border_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii/cyber_arcade",
@@ -420,18 +453,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 24178,
       "file": "wii/cyber_arcade.webp",
-      "portraitFile": "wii/cyber_arcade_portrait.webp"
+      "portraitFile": "wii/cyber_arcade_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii/museum_dark",
@@ -447,18 +487,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 14826,
       "file": "wii/museum_dark.webp",
-      "portraitFile": "wii/museum_dark_portrait.webp"
+      "portraitFile": "wii/museum_dark_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii/retro_magazine",
@@ -474,18 +521,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 27788,
       "file": "wii/retro_magazine.webp",
-      "portraitFile": "wii/retro_magazine_portrait.webp"
+      "portraitFile": "wii/retro_magazine_portrait.webp",
+      "platform": "wii",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "triforce/hardware_art",
@@ -512,7 +566,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 56178,
       "file": "triforce/hardware_art.webp",
-      "portraitFile": "triforce/hardware_art_portrait.webp"
+      "portraitFile": "triforce/hardware_art_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "triforce/classic_cartridge",
@@ -539,7 +594,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 32740,
       "file": "triforce/classic_cartridge.webp",
-      "portraitFile": "triforce/classic_cartridge_portrait.webp"
+      "portraitFile": "triforce/classic_cartridge_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "triforce/super_border",
@@ -566,7 +622,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 37050,
       "file": "triforce/super_border.webp",
-      "portraitFile": "triforce/super_border_portrait.webp"
+      "portraitFile": "triforce/super_border_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "triforce/cyber_arcade",
@@ -593,7 +650,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 47980,
       "file": "triforce/cyber_arcade.webp",
-      "portraitFile": "triforce/cyber_arcade_portrait.webp"
+      "portraitFile": "triforce/cyber_arcade_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "triforce/museum_dark",
@@ -620,7 +678,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 27450,
       "file": "triforce/museum_dark.webp",
-      "portraitFile": "triforce/museum_dark_portrait.webp"
+      "portraitFile": "triforce/museum_dark_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "triforce/retro_magazine",
@@ -647,7 +706,8 @@
       "portraitCutoutBottom": 0.4675,
       "sizeBytes": 65072,
       "file": "triforce/retro_magazine.webp",
-      "portraitFile": "triforce/retro_magazine_portrait.webp"
+      "portraitFile": "triforce/retro_magazine_portrait.webp",
+      "platform": "triforce"
     },
     {
       "id": "wii_based/hardware_art",
@@ -663,18 +723,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 52176,
       "file": "wii_based/hardware_art.webp",
-      "portraitFile": "wii_based/hardware_art_portrait.webp"
+      "portraitFile": "wii_based/hardware_art_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii_based/classic_cartridge",
@@ -690,18 +757,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 36280,
       "file": "wii_based/classic_cartridge.webp",
-      "portraitFile": "wii_based/classic_cartridge_portrait.webp"
+      "portraitFile": "wii_based/classic_cartridge_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii_based/super_border",
@@ -717,18 +791,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 37066,
       "file": "wii_based/super_border.webp",
-      "portraitFile": "wii_based/super_border_portrait.webp"
+      "portraitFile": "wii_based/super_border_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii_based/cyber_arcade",
@@ -744,18 +825,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 47590,
       "file": "wii_based/cyber_arcade.webp",
-      "portraitFile": "wii_based/cyber_arcade_portrait.webp"
+      "portraitFile": "wii_based/cyber_arcade_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii_based/museum_dark",
@@ -771,18 +859,25 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 30286,
       "file": "wii_based/museum_dark.webp",
-      "portraitFile": "wii_based/museum_dark_portrait.webp"
+      "portraitFile": "wii_based/museum_dark_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     },
     {
       "id": "wii_based/retro_magazine",
@@ -798,18 +893,26 @@
       "width": 1600,
       "height": 900,
       "cutoutLeft": 0.1719,
-      "cutoutTop": 0.0622,
+      "cutoutTop": 0.1722,
       "cutoutRight": 0.8281,
-      "cutoutBottom": 0.9378,
+      "cutoutBottom": 0.8278,
       "portraitWidth": 720,
       "portraitHeight": 1600,
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.17,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4675,
+      "portraitCutoutBottom": 0.3931,
       "sizeBytes": 57988,
       "file": "wii_based/retro_magazine.webp",
-      "portraitFile": "wii_based/retro_magazine_portrait.webp"
+      "portraitFile": "wii_based/retro_magazine_portrait.webp",
+      "platform": "wii_based",
+      "cutTop": 155,
+      "cutBottom": 745,
+      "screenTop": 0.1722,
+      "screenBottom": 0.8278,
+      "portraitScreenTop": 0.17,
+      "portraitScreenBottom": 0.3931
     }
-  ]
+  ],
+  "perPlatform": true
 }

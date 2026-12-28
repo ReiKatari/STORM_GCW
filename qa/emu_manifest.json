@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "1.3.16",
-  "version_code": 146,
-  "artifact_path": "Files/STORM_GCW_1.3.16.apk",
-  "artifact_sha256": "975a3c789349f33a8737518c298e3618f95eb50d6c1851851809e2cc5c1d4233",
+  "version": "1.3.17",
+  "version_code": 147,
+  "artifact_path": "Files/STORM_GCW_1.3.17.apk",
+  "artifact_sha256": "de2665637b18432c660d4ff5c74517117904878feb098923f344a4f88d4ac4cb",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GCW_1.3.16.apk",
-      "sha256": "975a3c789349f33a8737518c298e3618f95eb50d6c1851851809e2cc5c1d4233",
-      "size_bytes": 39872025
+      "path": "Files/STORM_GCW_1.3.17.apk",
+      "sha256": "de2665637b18432c660d4ff5c74517117904878feb098923f344a4f88d4ac4cb",
+      "size_bytes": 40146161
     },
     "windows_setup": {
-      "path": "Files/STORM_GCW_1.3.16_Setup.exe",
-      "sha256": "b85d0a05d322ca1334bde31677354a759685401635c0da70826e1599efb4c0d0",
-      "size_bytes": 158451272
+      "path": "Files/STORM_GCW_1.3.17_Setup.exe",
+      "sha256": "e376fea23d3af0b19fc98e1f35d2067431b2e168e8c6652f79d1217fd3ba51cb",
+      "size_bytes": 158836296
     },
     "windows_zip": {
-      "path": "Files/STORM_GCW_1.3.16_Portable.zip",
-      "sha256": "0db82e3c926baa5578144f03ea93ee8269a0ce5dfdb70ea93b1268b9b6500b75",
-      "size_bytes": 40079954
+      "path": "Files/STORM_GCW_1.3.17_Portable.zip",
+      "sha256": "cbad8c49426ae74f25f32e2f2955cd6f2b9b3b7d4671e179cc139a4ded38de4f",
+      "size_bytes": 40462125
     }
   },
-  "verified_at_utc": "2026-12-27T20:27:55Z",
-  "previous_version": "1.3.15",
+  "verified_at_utc": "2026-12-28T21:38:25Z",
+  "previous_version": "1.3.16",
   "platforms_verified": [
     {
       "platform": "Nintendo GameCube",
@@ -97,6 +97,7 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.3.16 (STORM GCW): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
-  "status": "release"
+  "notes": "EQ8 Ultra 333-rule Wave 3 release 1.3.17 (STORM GCW): Canonical circular hotkey dock bar across all 18 Android & Windows apps; Virtual Boy single-screen 384:224 fix & authentic multi-platform 3D-skins/bezels/controls; full speeds 0.5X..6X/MAX, smooth rewind & glitch-free audio (WSOLA/Oboe/WASAPI); bottom-center UnifiedBackButton & hidden system bars; STORM HYPER VELVET 2.0.0 (Laws 1-76, Win11 Snap, live Drag-and-Drop); 797/797 STORM TEAM audit findings fixed & verified.",
+  "status": "release",
+  "build_sha256": null
 }

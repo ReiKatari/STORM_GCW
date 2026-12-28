@@ -81,9 +81,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Devices
 import com.stormgcw.emulator.ui.common.isSoftwareKeyboardVisible
 import com.stormgcw.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgcw.emulator.ui.theme.StormTvCalibrationBackgroundLayer
@@ -448,6 +445,7 @@ private enum class SettingsChoiceKind {
     SHADER_PRESET,
     CONTROLS_SYSTEM,
     COLOR_CORRECTION,
+    FAST_FORWARD_SPEED,
     REWIND_SPEED,
     GCW_REGION,
     FRAME_SKIP,
@@ -2115,6 +2113,16 @@ StormDsSwitchPreferenceCard(
     checked = cfg.screenViewLocked,
     onCheckedChange = { c -> GcwPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
 )
+val ffSpeedFmt = when {
+    cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 10f -> stringResource(R.string.ff_speed_unlimited)
+    cfg.fastForwardMultiplier < 0.75f -> "0.5x"
+    else -> "${cfg.fastForwardMultiplier.toInt()}x"
+}
+StormDsPreferenceCard(
+    title = stringResource(R.string.pause_fast_forward),
+    summary = ffSpeedFmt,
+    onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
+)
 StormDsSwitchPreferenceCard(
     title = stringResource(R.string.ff_mode_hold_title),
     summary = stringResource(R.string.ff_mode_hold_sub),
@@ -2624,6 +2632,27 @@ private fun SettingsChoiceDialogHost(
             onSelect = { idx ->
                 val chosen = ccModes.getOrElse(idx) { ccModes[0] }.first
                 GcwPrefs.updateCoreConfig { it.copy(colorCorrectionMode = chosen) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.FAST_FORWARD_SPEED) {
+        val speeds = com.stormgcw.emulator.ui.emulator.overlay.STORM_FF_SPEED_PRESETS
+        val unlimitedLabel = stringResource(R.string.ff_speed_unlimited)
+        val selIdx = com.stormgcw.emulator.ui.emulator.overlay.findClosestFastForwardPresetIndex(cfg.fastForwardMultiplier)
+        val opts = speeds.map { sp ->
+            StormChoiceOption(title = com.stormgcw.emulator.ui.emulator.overlay.formatFastForwardSpeedLabel(sp, unlimitedLabel))
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.pause_fast_forward),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = speeds.getOrElse(idx) { 2.0f }
+                GcwPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
             },
             onDismiss = onDismiss,
         )

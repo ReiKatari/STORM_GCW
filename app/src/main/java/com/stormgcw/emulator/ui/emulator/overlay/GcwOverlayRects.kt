@@ -508,7 +508,7 @@ fun computeOverlayControlRects(
                     val availGutterW = (leftGutterRight - safeLeftPx - dpPx(6f)).coerceAtLeast(dpPx(84f))
                     val mGap = dpPx(3f)
                     val mW = minOf(dpPx(34f), (availGutterW - mGap * 2f) / 3f)
-                    val mH = dpPx(15f)
+                    val mH = dpPx(13f)
                     val mSpacing = mW + mGap
                     val minStripX = safeLeftPx + mSpacing + mW * 0.5f + dpPx(2f)
                     val maxStripX = (leftGutterRight - mSpacing - mW * 0.5f).coerceAtLeast(minStripX)
@@ -520,20 +520,30 @@ fun computeOverlayControlRects(
 
                     val secBot = (secCenterClamped?.let { it.y + secDpadR } ?: (primaryLeftClamped.y + primaryLeftR))
                     val selTop = selectCenterClamped.y - selectH * 0.5f
+                    val availBotH = (selTop - secBot).coerceAtLeast(dpPx(20f))
                     if (system == ConsoleSystem.WII_BASED) {
-                        val row2Y = (secBot + mH * 0.5f + dpPx(8f)).coerceAtMost(selTop - mH * 1.5f - dpPx(10f))
-                        val row3Y = (row2Y + mH + dpPx(6f)).coerceAtMost(selTop - mH * 0.5f - dpPx(4f))
-                        extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(stripX - mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 0)
-                        extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(stripX, row2Y), mW, mH, isCircle = false, accentKind = 0)
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 4)
-                        val arcW = dpPx(36f)
-                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(stripX - arcW * 0.68f, row3Y), arcW, mH, isCircle = false, accentKind = 3)
-                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(stripX + arcW * 0.68f, row3Y), arcW, mH, isCircle = false, accentKind = 3)
+                        val gapV = dpPx(2f)
+                        val rowH = ((availBotH - gapV * 3f) * 0.5f).coerceIn(dpPx(7f), mH)
+                        val row2Y = secBot + gapV + rowH * 0.5f
+                        val row3Y = row2Y + rowH + gapV
+                        extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(stripX - mSpacing, row2Y), mW, rowH, isCircle = false, accentKind = 0)
+                        extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(stripX, row2Y), mW, rowH, isCircle = false, accentKind = 0)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, rowH, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(stripX - mSpacing, row3Y), mW, rowH, isCircle = false, accentKind = 3)
+                        extras += ExtraButtonSpec("IR_CENTER", "IR", 0, Offset(stripX, row3Y), mW, rowH, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(stripX + mSpacing, row3Y), mW, rowH, isCircle = false, accentKind = 3)
                     } else {
-                        val row2Y = ((secBot + selTop) * 0.5f).coerceIn(secBot + mH * 0.5f + dpPx(3f), (selTop - mH * 0.5f - dpPx(3f)).coerceAtLeast(secBot + mH * 0.5f + dpPx(3f)))
-                        extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(stripX - mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 0)
-                        extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(stripX, row2Y), mW, mH, isCircle = false, accentKind = 0)
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(stripX + mSpacing, row2Y), mW, mH, isCircle = false, accentKind = 4)
+                        val rowH = (availBotH - dpPx(6f)).coerceIn(dpPx(10f), mH)
+                        val row2Y = secBot + availBotH * 0.5f
+                        val w4 = minOf(dpPx(30f), (availGutterW - mGap * 3f) / 4f)
+                        val sp4 = w4 + mGap
+                        val minX4 = safeLeftPx + sp4 * 1.5f + w4 * 0.5f + dpPx(2f)
+                        val maxX4 = (leftGutterRight - sp4 * 1.5f - w4 * 0.5f).coerceAtLeast(minX4)
+                        val cx4 = primaryLeftClamped.x.coerceIn(minX4, maxX4)
+                        extras += ExtraButtonSpec("1", "1", NativeCore.KEY_ONE, Offset(cx4 - sp4 * 1.5f, row2Y), w4, rowH, isCircle = false, accentKind = 0)
+                        extras += ExtraButtonSpec("2", "2", NativeCore.KEY_TWO, Offset(cx4 - sp4 * 0.5f, row2Y), w4, rowH, isCircle = false, accentKind = 0)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(cx4 + sp4 * 0.5f, row2Y), w4, rowH, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("IR_CENTER", "IR", 0, Offset(cx4 + sp4 * 1.5f, row2Y), w4, rowH, isCircle = false, accentKind = 4)
                     }
                 } else {
                     val pW = (minDim * 0.135f * baseScale).coerceIn(dpPx(42f), dpPx(56f))
@@ -547,17 +557,19 @@ fun computeOverlayControlRects(
                     val row2H = dpPx(20f)
                     val row2Y = (shLCenter.y + shLH * 0.5f + row2H * 0.5f + dpPx(10f))
                         .coerceAtMost((primaryLeftClamped.y - primaryLeftR - row2H * 0.5f - dpPx(8f)).coerceAtLeast(shLCenter.y + shLH * 0.5f + row2H * 0.5f + dpPx(8f)))
-                    val bW = dpPx(56f)
+                    val bW = dpPx(46f)
                     if (system == ConsoleSystem.WII_BASED) {
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.16f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.39f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(safeLeftPx + safeW * 0.62f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
-                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(safeLeftPx + safeW * 0.84f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.13f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.315f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("IR_CENTER", "IR", 0, Offset(safeLeftPx + safeW * 0.50f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("COIN", "COIN", NativeCore.KEY_COIN, Offset(safeLeftPx + safeW * 0.685f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
+                        extras += ExtraButtonSpec("TEST", "TEST", NativeCore.KEY_TEST, Offset(safeLeftPx + safeW * 0.87f, row2Y), bW, row2H, isCircle = false, accentKind = 3)
                     } else {
-                        extras += ExtraButtonSpec("ZL", "ZL", NativeCore.KEY_L2, Offset(safeLeftPx + safeW * 0.16f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
-                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.39f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.62f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
-                        extras += ExtraButtonSpec("ZR", "ZR", NativeCore.KEY_R2, Offset(safeLeftPx + safeW * 0.84f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
+                        extras += ExtraButtonSpec("ZL", "ZL", NativeCore.KEY_L2, Offset(safeLeftPx + safeW * 0.13f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
+                        extras += ExtraButtonSpec("HOME", "HOME", NativeCore.KEY_HOME, Offset(safeLeftPx + safeW * 0.315f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("SHAKE", "SHAKE", NativeCore.KEY_SHAKE, Offset(safeLeftPx + safeW * 0.50f, row2Y), bW, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("IR_CENTER", "IR", 0, Offset(safeLeftPx + safeW * 0.685f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 4)
+                        extras += ExtraButtonSpec("ZR", "ZR", NativeCore.KEY_R2, Offset(safeLeftPx + safeW * 0.87f, row2Y), bW * 0.86f, row2H, isCircle = false, accentKind = 2)
                     }
                 }
             }

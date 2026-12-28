@@ -165,7 +165,7 @@ class StormGcwRules25To27Test {
     fun rule27_unifiedSpeedHotkeyGesturesWorkForTapHoldAndDoubleTap() {
         assertEquals(260L, SPEED_HOTKEY_HOLD_THRESHOLD_MS)
         assertEquals(450L, SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS)
-        assertEquals(listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f), STORM_FF_SPEED_PRESETS)
+        assertEquals(listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f), STORM_FF_SPEED_PRESETS)
         assertEquals(listOf(0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f), STORM_RW_SPEED_PRESETS)
 
         var active = false
@@ -241,6 +241,6 @@ class StormGcwRules25To27Test {
         assertTrue(winCoreAbi.contains("pub fn rewind_step(") && winCoreAbi.contains("pub fn set_fast_forward("))
         assertTrue(winCoreAbi.contains("flush_rewind_audio"))
         assertTrue(winModels.contains("pub rewind_enabled: bool") && winModels.contains("pub fast_forward_mult: f32"))
-        assertTrue(winAppJs.contains("hk_rewind") && winAppJs.contains("hk_ff"))
+        assertTrue(winAppJs.contains("hk_rewind") && (winAppJs.contains("hk_ff") || winAppJs.contains("hk_speed_cycle")))
     }
 }

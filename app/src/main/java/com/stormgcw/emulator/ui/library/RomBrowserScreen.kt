@@ -192,7 +192,6 @@ import coil.request.ImageRequest
 import com.stormgcw.emulator.BuildConfig
 import com.stormgcw.emulator.R
 import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRequester
 import com.stormgcw.emulator.data.GcwPrefs
 import com.stormgcw.emulator.ui.theme.StormTvCalibrationBackgroundLayer
 import com.stormgcw.emulator.ui.theme.TvCalibrationMode
@@ -1048,7 +1047,7 @@ private fun WatermelonLibraryHeader(
                     onClick = { onSearchOpenChange(false) },
                     modifier = Modifier.size(38.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.text2, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.text2, modifier = Modifier.size(20.dp))
                 }
                 BasicTextField(
                     value = searchQuery,

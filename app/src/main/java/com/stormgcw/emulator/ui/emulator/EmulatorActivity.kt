@@ -237,6 +237,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private var thermalListenerObj: Any? = null
     private var vibrator: Vibrator? = null
     private var lastRumbleTimeMs = 0L
+    private var lastPeriodicSaveMs = 0L
+    private val autoSavedOnExit = AtomicBoolean(false)
     @Volatile private var lastShakeTriggerMs = 0L
     private var shakeReleaseJob: Job? = null
     private var sessionStartMs = 0L
@@ -493,6 +495,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             safeTopPx = vpSafeT,
                             safeRightPx = vpSafeR,
                             safeBottomPx = vpSafeB,
+                            system = activeSystem,
+                            widescreen169 = (activeSystem == ConsoleSystem.WII || activeSystem == ConsoleSystem.WII_BASED || coreCfg.widescreen169),
                         )
                     }
 
@@ -626,6 +630,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onShoulderAnalogChanged = { trigLByte, trigRByte ->
                             inputHelper.updateTouchShoulders(trigLByte, trigRByte)
                             inputHelper.pushAnalogForPlayer(nativeHandle, coreLock, 0)
+                        },
+                        onRecenterWiimoteIr = {
+                            coreLock.withLock {
+                                if (nativeHandle != 0L) {
+                                    NativeCore.nativeSetWiimoteIr(nativeHandle, 0, 0.5f, 0.5f, false)
+                                }
+                            }
+                            showToast("IR")
                         },
                     )
                     }
@@ -902,6 +914,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 setPaused(false)
                             },
                             onExit = {
+                                performAutoSaveIfConfigured(force = true)
                                 flushSram()
                                 finish()
                             },
@@ -1146,6 +1159,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             nativeW = videoWidthState.intValue,
             nativeH = videoHeightState.intValue,
             customScreen = activeScreen,
+            system = activeSystem,
+            widescreen169 = (activeSystem == ConsoleSystem.WII || activeSystem == ConsoleSystem.WII_BASED || cfg.widescreen169),
         )
         glVpX = kotlin.math.round(rect.left).toInt()
         glVpY = kotlin.math.round(ch - rect.bottom).toInt().coerceAtLeast(0)
@@ -1387,6 +1402,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (effBootMuted) {
                     NativeCore.nativeAudioPause(true)
                 }
+                val bootCfg = GcwPrefs.coreConfigState.value
+                lastPeriodicSaveMs = System.currentTimeMillis()
+                autoSavedOnExit.set(false)
+                if (bootCfg.autoLoadOnStart && !raActiveHardcore) {
+                    val autoFile = RomRepository.getStateFile(this@EmulatorActivity, rom, 0)
+                    if (autoFile.exists() && autoFile.length() > 0L) {
+                        if (NativeCore.nativeLoadStateFile(h, autoFile.absolutePath) == 0) {
+                            requestVideoRender()
+                        }
+                    }
+                }
             }
 
             sessionStartMs = System.currentTimeMillis()
@@ -1584,17 +1610,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val ff = fastForward.get()
                 val isSlowMo = slowMotion.get() && !ff
                 val cfg = GcwPrefs.coreConfigState.value
-                val mult = if (ff) {
-                    val fm = cfg.fastForwardMultiplier
-                    if (fm <= 0f || fm >= 10f) 8 else {
-                        ffStepAccum += fm.coerceIn(1.5f, 8.0f)
-                        val s = ffStepAccum.toInt().coerceIn(1, 8)
+                val fm = cfg.fastForwardMultiplier
+                val ffIsMax = ff && (fm <= 0f || fm >= 10f)
+                val ffIsSlow = ff && !ffIsMax && fm < 0.75f
+                val mult = when {
+                    ffIsMax -> 8
+                    ffIsSlow -> 1
+                    ff -> {
+                        ffStepAccum += fm.coerceIn(1.0f, 6.0f)
+                        val s = ffStepAccum.toInt().coerceIn(1, 6)
                         ffStepAccum -= s.toFloat()
-                        s
+                        s.coerceAtLeast(1)
                     }
-                } else {
-                    ffStepAccum = 0f
-                    1
+                    else -> {
+                        ffStepAccum = 0f
+                        1
+                    }
                 }
                 val isRewindingHeld = rewindHeld.get() && !raHardcoreActive.get()
 
@@ -1655,8 +1686,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 val effFfMult = when {
-                    ff -> mult.toFloat()
-                    isSlowMo -> 0.5f
+                    ffIsMax -> 16.0f
+                    ffIsSlow || isSlowMo -> 0.5f
+                    ff -> fm.coerceIn(1.0f, 6.0f)
                     else -> 1.0f
                 }
                 if (effFfMult != lastFastForwardMult) {
@@ -1727,10 +1759,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
                 if (frameCounter % 300 == 0) {
                     flushSramIfDirty()
+                    performAutoSaveIfConfigured(force = false)
                 }
 
-                val stepDurationNs = if (isSlowMo) targetFrameDurationNs * 2L else targetFrameDurationNs
-                if (!ff) {
+                val stepDurationNs = if (isSlowMo || ffIsSlow) targetFrameDurationNs * 2L else targetFrameDurationNs
+                if (!ffIsMax) {
                     nextTickNs += stepDurationNs
                     val remainingBefore = nextTickNs - System.nanoTime()
                     if (remainingBefore < -stepDurationNs * 4) {
@@ -2128,6 +2161,27 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return enabled
     }
 
+    private fun performAutoSaveIfConfigured(force: Boolean) {
+        val rom = romEntry ?: return
+        if (nativeHandle == 0L || raHardcoreActive.get()) return
+        val cfg = GcwPrefs.coreConfigState.value
+        val now = System.currentTimeMillis()
+        val shouldSave = if (force) {
+            cfg.autoSaveOnExit && autoSavedOnExit.compareAndSet(false, true)
+        } else {
+            val min = cfg.periodicAutoSaveMin
+            min > 0 && (now - lastPeriodicSaveMs) >= min * 60_000L
+        }
+        if (!shouldSave) return
+        val autoFile = RomRepository.getStateFile(this, rom, 0)
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.nativeSaveStateFile(nativeHandle, autoFile.absolutePath)
+                lastPeriodicSaveMs = now
+            }
+        }
+    }
+
     private fun applyFastForwardState(enabled: Boolean): Float {
         if (enabled && rewindHeld.get()) {
             applyRewindState(false)
@@ -2136,8 +2190,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         fastForwardState.value = enabled
         val cfg = GcwPrefs.coreConfigState.value
         val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
-        val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-        val nativeMult = if (enabled) mult.roundToInt().coerceIn(2, 8).toFloat() else 1.0f
+        val mult = if (raHardcoreActive.get() && rawMult in 0.01f..0.99f) 1.0f else rawMult
+        val nativeMult = when {
+            !enabled -> 1.0f
+            mult <= 0f || mult >= 10.0f -> 16.0f
+            mult < 0.75f -> 0.5f
+            else -> mult.coerceIn(1.0f, 6.0f)
+        }
         coreLock.withLock {
             if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, nativeMult)
         }
@@ -2407,6 +2466,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         inputHelper.resetRuntimeMasks()
         pushCombinedKeys()
         NativeCore.nativeAudioPause(true)
+        if (isFinishing) {
+            performAutoSaveIfConfigured(force = true)
+        }
         flushSram()
         sensorManager?.unregisterListener(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -2426,6 +2488,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        performAutoSaveIfConfigured(force = true)
         shakeReleaseJob?.cancel()
         lastRumbleTimeMs = 0L
         runCatching { vibrator?.cancel() }
@@ -2437,14 +2500,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val thread = emuThread
         emuThread = null
         thread?.interrupt()
-        // Stop & join emulation thread BEFORE tearing down nativeHandle / Vulkan!
-        runCatching { thread?.join(2500L) }
         val handleToDestroy = nativeHandle
         nativeHandle = 0L
         val romForFlush = romEntry
         val myGen = sessionGen
-        // Serialize nativeDestroy with any newly-created EmulatorActivity; only tear down global Vulkan if still current.
+        // Serialize nativeDestroy with any newly-created EmulatorActivity off the UI thread; only tear down global Vulkan if still current.
         Thread({
+            runCatching { thread?.join(2500L) }
             globalLifecycleLock.withLock {
                 if (handleToDestroy != 0L) {
                     coreLock.withLock {

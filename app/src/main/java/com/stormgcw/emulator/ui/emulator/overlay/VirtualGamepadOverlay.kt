@@ -84,6 +84,7 @@ fun VirtualGamepadOverlay(
     onShoulderAnalogChanged: (Int, Int) -> Unit = { _, _ -> },
     gameRect: Rect? = null,
     dpadStyleOverride: String = "",
+    onRecenterWiimoteIr: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -360,6 +361,7 @@ fun VirtualGamepadOverlay(
             if (showPlatActions && lBtnBit != 0 && insideRect(rects.shoulderLCenter, rects.shoulderLW, rects.shoulderLH)) return lBtnBit
             if (showPlatActions && rBtnBit != 0 && insideRect(rects.shoulderRCenter, rects.shoulderRW, rects.shoulderRH)) return rBtnBit
             for (eb in rects.extraButtons) {
+                if (eb.keyBit == 0) continue
                 if (eb.isCircle) {
                     val rHit = eb.width * 0.5f * 1.18f
                     if (distSqTo(eb.center) <= rHit * rHit) return eb.keyBit
@@ -368,6 +370,14 @@ fun VirtualGamepadOverlay(
                 }
             }
             return 0
+        }
+
+        fun isIrResetHit(pt: Offset): Boolean {
+            return rects.extraButtons.any { eb ->
+                eb.id == "IR_CENTER" &&
+                    abs(pt.x - eb.center.x) <= eb.width * 0.60f &&
+                    abs(pt.y - eb.center.y) <= eb.height * 0.85f
+            }
         }
 
         fun resolveTurboMaskAt(pt: Offset): Int {
@@ -470,6 +480,9 @@ fun VirtualGamepadOverlay(
                                 if (rm != 0) pointerButtons[pid] = rm
                                 if (rtm != 0) pointerTurboButtons[pid] = rtm
                                 changed = true
+                            } else if (isIrResetHit(pt)) {
+                                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                                onRecenterWiimoteIr()
                             } else {
                                 val mask = resolveNonDpadMaskAt(pt)
                                 if (mask != 0) {

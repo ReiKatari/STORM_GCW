@@ -98,7 +98,7 @@ internal object Skin3DRepository {
         }
     }
 
-    internal data class Skin3DCutout(
+    data class Skin3DCutout(
         val left: Float,
         val top: Float,
         val right: Float,
@@ -568,12 +568,19 @@ fun computeGameViewportRect(
     safeTopPx: Float = 0f,
     safeRightPx: Float = 0f,
     safeBottomPx: Float = 0f,
+    system: ConsoleSystem = skinId.system ?: ConsoleSystem.GAMECUBE,
+    widescreen169: Boolean = (system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED),
 ): Rect {
     val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
     val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(64).toFloat()
     val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(64).toFloat()
-    // Authentic NES 4:3 DAR when aspectMode == 0
-    val srcAspect = if ((customScreen?.aspectMode ?: aspectMode) == 0) (4f / 3f) else (srcW / srcH)
+    val isWiiPlatform = system == ConsoleSystem.WII || system == ConsoleSystem.WII_BASED
+    val dar = if (isWiiPlatform || widescreen169) (16f / 9f) else (4f / 3f)
+    val srcAspect = if ((customScreen?.aspectMode ?: aspectMode) == 0) {
+        if (rotated) (1f / dar) else dar
+    } else {
+        srcW / srcH
+    }
     val cw = (containerW.toFloat() - safeLeftPx - safeRightPx).coerceAtLeast(64f)
     val ch = (containerH.toFloat() - safeTopPx - safeBottomPx).coerceAtLeast(64f)
     val originX = safeLeftPx

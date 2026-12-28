@@ -2186,7 +2186,7 @@ STORM_GCW_API int storm_gcw_run_frame(StormGcwContext* ctx) {
 
 STORM_GCW_API void storm_gcw_set_fast_forward(StormGcwContext* ctx, float mult) {
     if (!ctx) return;
-    float m = std::clamp(mult, 1.0f, 8.0f);
+    float m = (mult <= 0.0f || !(mult == mult)) ? 16.0f : std::clamp(mult, 0.25f, 16.0f);
     ctx->fast_forward.store(m, std::memory_order_relaxed);
     ctx->audio_dsp.set_fast_forward_mult(m);
 }

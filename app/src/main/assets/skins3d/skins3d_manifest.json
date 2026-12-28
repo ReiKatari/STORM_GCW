@@ -5,7 +5,7 @@
       "id": "gamecube__atomic_smoke_3d",
       "platform": "gamecube",
       "style": "atomic_smoke_3d",
-      "assetFile": "gamecube/atomic_smoke_3d.webp",
+      "assetFile": "gamecube/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "gamecube/atomic_smoke_3d.webp",
       "landscapeAssetFile": "gamecube/atomic_smoke_3d_landscape.webp",
       "file": "gamecube/atomic_smoke_3d_landscape.webp",
@@ -169,7 +169,7 @@
       "id": "gamecube__classic_3d",
       "platform": "gamecube",
       "style": "classic_3d",
-      "assetFile": "gamecube/classic_3d.webp",
+      "assetFile": "gamecube/classic_3d_landscape.webp",
       "portraitAssetFile": "gamecube/classic_3d.webp",
       "landscapeAssetFile": "gamecube/classic_3d_landscape.webp",
       "file": "gamecube/classic_3d_landscape.webp",
@@ -333,7 +333,7 @@
       "id": "gamecube__cobalt_matte_3d",
       "platform": "gamecube",
       "style": "cobalt_matte_3d",
-      "assetFile": "gamecube/cobalt_matte_3d.webp",
+      "assetFile": "gamecube/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "gamecube/cobalt_matte_3d.webp",
       "landscapeAssetFile": "gamecube/cobalt_matte_3d_landscape.webp",
       "file": "gamecube/cobalt_matte_3d_landscape.webp",
@@ -497,7 +497,7 @@
       "id": "gamecube__obsidian_3d",
       "platform": "gamecube",
       "style": "obsidian_3d",
-      "assetFile": "gamecube/obsidian_3d.webp",
+      "assetFile": "gamecube/obsidian_3d_landscape.webp",
       "portraitAssetFile": "gamecube/obsidian_3d.webp",
       "landscapeAssetFile": "gamecube/obsidian_3d_landscape.webp",
       "file": "gamecube/obsidian_3d_landscape.webp",
@@ -661,7 +661,7 @@
       "id": "gamecube__pearl_white_3d",
       "platform": "gamecube",
       "style": "pearl_white_3d",
-      "assetFile": "gamecube/pearl_white_3d.webp",
+      "assetFile": "gamecube/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "gamecube/pearl_white_3d.webp",
       "landscapeAssetFile": "gamecube/pearl_white_3d_landscape.webp",
       "file": "gamecube/pearl_white_3d_landscape.webp",
@@ -825,7 +825,7 @@
       "id": "panasonic_q__atomic_smoke_3d",
       "platform": "panasonic_q",
       "style": "atomic_smoke_3d",
-      "assetFile": "panasonic_q/atomic_smoke_3d.webp",
+      "assetFile": "panasonic_q/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "panasonic_q/atomic_smoke_3d.webp",
       "landscapeAssetFile": "panasonic_q/atomic_smoke_3d_landscape.webp",
       "file": "panasonic_q/atomic_smoke_3d_landscape.webp",
@@ -989,7 +989,7 @@
       "id": "panasonic_q__classic_3d",
       "platform": "panasonic_q",
       "style": "classic_3d",
-      "assetFile": "panasonic_q/classic_3d.webp",
+      "assetFile": "panasonic_q/classic_3d_landscape.webp",
       "portraitAssetFile": "panasonic_q/classic_3d.webp",
       "landscapeAssetFile": "panasonic_q/classic_3d_landscape.webp",
       "file": "panasonic_q/classic_3d_landscape.webp",
@@ -1153,7 +1153,7 @@
       "id": "panasonic_q__cobalt_matte_3d",
       "platform": "panasonic_q",
       "style": "cobalt_matte_3d",
-      "assetFile": "panasonic_q/cobalt_matte_3d.webp",
+      "assetFile": "panasonic_q/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "panasonic_q/cobalt_matte_3d.webp",
       "landscapeAssetFile": "panasonic_q/cobalt_matte_3d_landscape.webp",
       "file": "panasonic_q/cobalt_matte_3d_landscape.webp",
@@ -1317,7 +1317,7 @@
       "id": "panasonic_q__obsidian_3d",
       "platform": "panasonic_q",
       "style": "obsidian_3d",
-      "assetFile": "panasonic_q/obsidian_3d.webp",
+      "assetFile": "panasonic_q/obsidian_3d_landscape.webp",
       "portraitAssetFile": "panasonic_q/obsidian_3d.webp",
       "landscapeAssetFile": "panasonic_q/obsidian_3d_landscape.webp",
       "file": "panasonic_q/obsidian_3d_landscape.webp",
@@ -1481,7 +1481,7 @@
       "id": "panasonic_q__pearl_white_3d",
       "platform": "panasonic_q",
       "style": "pearl_white_3d",
-      "assetFile": "panasonic_q/pearl_white_3d.webp",
+      "assetFile": "panasonic_q/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "panasonic_q/pearl_white_3d.webp",
       "landscapeAssetFile": "panasonic_q/pearl_white_3d_landscape.webp",
       "file": "panasonic_q/pearl_white_3d_landscape.webp",
@@ -1645,7 +1645,7 @@
       "id": "triforce__atomic_smoke_3d",
       "platform": "triforce",
       "style": "atomic_smoke_3d",
-      "assetFile": "triforce/atomic_smoke_3d.webp",
+      "assetFile": "triforce/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "triforce/atomic_smoke_3d.webp",
       "landscapeAssetFile": "triforce/atomic_smoke_3d_landscape.webp",
       "file": "triforce/atomic_smoke_3d_landscape.webp",
@@ -1809,7 +1809,7 @@
       "id": "triforce__classic_3d",
       "platform": "triforce",
       "style": "classic_3d",
-      "assetFile": "triforce/classic_3d.webp",
+      "assetFile": "triforce/classic_3d_landscape.webp",
       "portraitAssetFile": "triforce/classic_3d.webp",
       "landscapeAssetFile": "triforce/classic_3d_landscape.webp",
       "file": "triforce/classic_3d_landscape.webp",
@@ -1973,7 +1973,7 @@
       "id": "triforce__cobalt_matte_3d",
       "platform": "triforce",
       "style": "cobalt_matte_3d",
-      "assetFile": "triforce/cobalt_matte_3d.webp",
+      "assetFile": "triforce/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "triforce/cobalt_matte_3d.webp",
       "landscapeAssetFile": "triforce/cobalt_matte_3d_landscape.webp",
       "file": "triforce/cobalt_matte_3d_landscape.webp",
@@ -2137,7 +2137,7 @@
       "id": "triforce__obsidian_3d",
       "platform": "triforce",
       "style": "obsidian_3d",
-      "assetFile": "triforce/obsidian_3d.webp",
+      "assetFile": "triforce/obsidian_3d_landscape.webp",
       "portraitAssetFile": "triforce/obsidian_3d.webp",
       "landscapeAssetFile": "triforce/obsidian_3d_landscape.webp",
       "file": "triforce/obsidian_3d_landscape.webp",
@@ -2301,7 +2301,7 @@
       "id": "triforce__pearl_white_3d",
       "platform": "triforce",
       "style": "pearl_white_3d",
-      "assetFile": "triforce/pearl_white_3d.webp",
+      "assetFile": "triforce/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "triforce/pearl_white_3d.webp",
       "landscapeAssetFile": "triforce/pearl_white_3d_landscape.webp",
       "file": "triforce/pearl_white_3d_landscape.webp",
@@ -2465,7 +2465,7 @@
       "id": "wii__atomic_smoke_3d",
       "platform": "wii",
       "style": "atomic_smoke_3d",
-      "assetFile": "wii/atomic_smoke_3d.webp",
+      "assetFile": "wii/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "wii/atomic_smoke_3d.webp",
       "landscapeAssetFile": "wii/atomic_smoke_3d_landscape.webp",
       "file": "wii/atomic_smoke_3d_landscape.webp",
@@ -2623,13 +2623,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii__classic_3d",
       "platform": "wii",
       "style": "classic_3d",
-      "assetFile": "wii/classic_3d.webp",
+      "assetFile": "wii/classic_3d_landscape.webp",
       "portraitAssetFile": "wii/classic_3d.webp",
       "landscapeAssetFile": "wii/classic_3d_landscape.webp",
       "file": "wii/classic_3d_landscape.webp",
@@ -2787,13 +2795,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii__cobalt_matte_3d",
       "platform": "wii",
       "style": "cobalt_matte_3d",
-      "assetFile": "wii/cobalt_matte_3d.webp",
+      "assetFile": "wii/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "wii/cobalt_matte_3d.webp",
       "landscapeAssetFile": "wii/cobalt_matte_3d_landscape.webp",
       "file": "wii/cobalt_matte_3d_landscape.webp",
@@ -2951,13 +2967,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii__obsidian_3d",
       "platform": "wii",
       "style": "obsidian_3d",
-      "assetFile": "wii/obsidian_3d.webp",
+      "assetFile": "wii/obsidian_3d_landscape.webp",
       "portraitAssetFile": "wii/obsidian_3d.webp",
       "landscapeAssetFile": "wii/obsidian_3d_landscape.webp",
       "file": "wii/obsidian_3d_landscape.webp",
@@ -3115,13 +3139,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii__pearl_white_3d",
       "platform": "wii",
       "style": "pearl_white_3d",
-      "assetFile": "wii/pearl_white_3d.webp",
+      "assetFile": "wii/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "wii/pearl_white_3d.webp",
       "landscapeAssetFile": "wii/pearl_white_3d_landscape.webp",
       "file": "wii/pearl_white_3d_landscape.webp",
@@ -3279,13 +3311,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii_based__atomic_smoke_3d",
       "platform": "wii_based",
       "style": "atomic_smoke_3d",
-      "assetFile": "wii_based/atomic_smoke_3d.webp",
+      "assetFile": "wii_based/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "wii_based/atomic_smoke_3d.webp",
       "landscapeAssetFile": "wii_based/atomic_smoke_3d_landscape.webp",
       "file": "wii_based/atomic_smoke_3d_landscape.webp",
@@ -3443,13 +3483,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii_based__classic_3d",
       "platform": "wii_based",
       "style": "classic_3d",
-      "assetFile": "wii_based/classic_3d.webp",
+      "assetFile": "wii_based/classic_3d_landscape.webp",
       "portraitAssetFile": "wii_based/classic_3d.webp",
       "landscapeAssetFile": "wii_based/classic_3d_landscape.webp",
       "file": "wii_based/classic_3d_landscape.webp",
@@ -3607,13 +3655,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii_based__cobalt_matte_3d",
       "platform": "wii_based",
       "style": "cobalt_matte_3d",
-      "assetFile": "wii_based/cobalt_matte_3d.webp",
+      "assetFile": "wii_based/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "wii_based/cobalt_matte_3d.webp",
       "landscapeAssetFile": "wii_based/cobalt_matte_3d_landscape.webp",
       "file": "wii_based/cobalt_matte_3d_landscape.webp",
@@ -3771,13 +3827,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii_based__obsidian_3d",
       "platform": "wii_based",
       "style": "obsidian_3d",
-      "assetFile": "wii_based/obsidian_3d.webp",
+      "assetFile": "wii_based/obsidian_3d_landscape.webp",
       "portraitAssetFile": "wii_based/obsidian_3d.webp",
       "landscapeAssetFile": "wii_based/obsidian_3d_landscape.webp",
       "file": "wii_based/obsidian_3d_landscape.webp",
@@ -3935,13 +3999,21 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     },
     {
       "id": "wii_based__pearl_white_3d",
       "platform": "wii_based",
       "style": "pearl_white_3d",
-      "assetFile": "wii_based/pearl_white_3d.webp",
+      "assetFile": "wii_based/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "wii_based/pearl_white_3d.webp",
       "landscapeAssetFile": "wii_based/pearl_white_3d_landscape.webp",
       "file": "wii_based/pearl_white_3d_landscape.webp",
@@ -4099,7 +4171,15 @@
       "cutoutLeft": 0.185,
       "cutoutTop": 0.08,
       "cutoutRight": 0.815,
-      "cutoutBottom": 0.92
+      "cutoutBottom": 0.92,
+      "landCutouts": [
+        {
+          "left": 0.185,
+          "top": 0.1844,
+          "right": 0.815,
+          "bottom": 0.8144
+        }
+      ]
     }
   ]
 }
